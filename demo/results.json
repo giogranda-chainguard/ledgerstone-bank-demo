@@ -1,5 +1,5 @@
 {
- "captured_at": "2026-12-07T09:58-05:00",
+ "captured_at": "2026-12-07T10:44-05:00",
  "tools": {
   "grype": "0.119.0"
  },
@@ -402,7 +402,7 @@
    "id": "payments-api",
    "before": {
     "image": "ledgerstone/payments-api:before",
-    "digest": "sha256:b2b5a0992a41b525c7e6d72610aad900025ae2c757e165c5359c9a36b704a3e5",
+    "digest": "sha256:07f5dc2d506c7a152955c603cde46aac2f7aec629cbf21dc2925a702422cf4bb",
     "size_mb": 520.4,
     "total": 305,
     "by_severity": {
@@ -531,13 +531,145 @@
       "fix": true
      }
     ]
+   },
+   "after": {
+    "image": "ledgerstone/payments-api:after",
+    "digest": "sha256:25d95c5927ade2afce811b983dd358af563d242e95fcc9ac886d8117353b0339",
+    "size_mb": 395.7,
+    "total": 155,
+    "by_severity": {
+     "Critical": 28,
+     "High": 66,
+     "Medium": 44,
+     "Low": 17,
+     "Negligible": 0,
+     "Unknown": 0
+    },
+    "fixable": 131,
+    "has_shell": false,
+    "by_layer": {
+     "language": {
+      "Critical": 28,
+      "High": 66,
+      "Medium": 41,
+      "Low": 17,
+      "Negligible": 0,
+      "Unknown": 0
+     },
+     "os": {
+      "Critical": 0,
+      "High": 0,
+      "Medium": 3,
+      "Low": 0,
+      "Negligible": 0,
+      "Unknown": 0
+     }
+    },
+    "critical_high": [
+     {
+      "id": "GHSA-pc63-qcmh-9cmg",
+      "sev": "Critical",
+      "pkg": "spring-webmvc",
+      "ver": "6.1.15",
+      "layer": "language",
+      "fix": false
+     },
+     {
+      "id": "CVE-2025-24813",
+      "sev": "Critical",
+      "pkg": "tomcat-embed-core",
+      "ver": "10.1.33",
+      "layer": "language",
+      "fix": true
+     },
+     {
+      "id": "GHSA-83qj-6fr2-vhqg",
+      "sev": "Critical",
+      "pkg": "tomcat-embed-core",
+      "ver": "10.1.33",
+      "layer": "language",
+      "fix": true
+     },
+     {
+      "id": "CVE-2024-50379",
+      "sev": "Critical",
+      "pkg": "tomcat-embed-core",
+      "ver": "10.1.33",
+      "layer": "language",
+      "fix": true
+     },
+     {
+      "id": "CVE-2024-56337",
+      "sev": "Critical",
+      "pkg": "tomcat-embed-core",
+      "ver": "10.1.33",
+      "layer": "language",
+      "fix": true
+     },
+     {
+      "id": "CVE-2025-31651",
+      "sev": "Critical",
+      "pkg": "tomcat-embed-core",
+      "ver": "10.1.33",
+      "layer": "language",
+      "fix": true
+     },
+     {
+      "id": "CVE-2026-41293",
+      "sev": "Critical",
+      "pkg": "tomcat-embed-core",
+      "ver": "10.1.33",
+      "layer": "language",
+      "fix": true
+     },
+     {
+      "id": "GHSA-r29c-68gh-xp6x",
+      "sev": "Critical",
+      "pkg": "tomcat-embed-core",
+      "ver": "10.1.33",
+      "layer": "language",
+      "fix": true
+     },
+     {
+      "id": "CVE-2026-43512",
+      "sev": "Critical",
+      "pkg": "tomcat-embed-core",
+      "ver": "10.1.33",
+      "layer": "language",
+      "fix": true
+     },
+     {
+      "id": "GHSA-h6fc-48rj-7qqh",
+      "sev": "Critical",
+      "pkg": "tomcat-embed-core",
+      "ver": "10.1.33",
+      "layer": "language",
+      "fix": true
+     },
+     {
+      "id": "CVE-2026-43515",
+      "sev": "Critical",
+      "pkg": "tomcat-embed-core",
+      "ver": "10.1.33",
+      "layer": "language",
+      "fix": true
+     },
+     {
+      "id": "GHSA-5m62-pw8w-7w9f",
+      "sev": "Critical",
+      "pkg": "tomcat-embed-core",
+      "ver": "10.1.33",
+      "layer": "language",
+      "fix": true
+     }
+    ]
    }
   },
   {
    "id": "fraud-scoring",
    "before": {
     "image": "ledgerstone/fraud-scoring:before",
-    "digest": "sha256:3b87501c57ff8d7378ba05f11e4de37b586f8e47f728f542a44356b0fcddf070",
+    "digest": "sha256:664523bbdd5ea8c98e12ec689f594b9203bc5656040cec37bb0caba13c5d80a5",
     "size_mb": 1647.8,
     "total": 2562,
     "by_severity": {
@@ -666,6 +798,66 @@
       "fix": false
      }
     ]
+   },
+   "after": {
+    "image": "ledgerstone/fraud-scoring:after",
+    "digest": "sha256:52a6c3f95a4cd10588b5f2e84dc8385cff7a367d2d5b17db6d218fae3a25dd8a",
+    "size_mb": 138.8,
+    "total": 22,
+    "by_severity": {
+     "Critical": 0,
+     "High": 3,
+     "Medium": 16,
+     "Low": 2,
+     "Negligible": 1,
+     "Unknown": 0
+    },
+    "fixable": 19,
+    "has_shell": false,
+    "by_layer": {
+     "language": {
+      "Critical": 0,
+      "High": 3,
+      "Medium": 15,
+      "Low": 1,
+      "Negligible": 0,
+      "Unknown": 0
+     },
+     "os": {
+      "Critical": 0,
+      "High": 0,
+      "Medium": 1,
+      "Low": 1,
+      "Negligible": 1,
+      "Unknown": 0
+     }
+    },
+    "critical_high": [
+     {
+      "id": "GHSA-w3h3-4rj7-4ph4",
+      "sev": "High",
+      "pkg": "gunicorn",
+      "ver": "21.2.0",
+      "layer": "language",
+      "fix": true
+     },
+     {
+      "id": "GHSA-hc5x-x2vx-497g",
+      "sev": "High",
+      "pkg": "gunicorn",
+      "ver": "21.2.0",
+      "layer": "language",
+      "fix": true
+     },
+     {
+      "id": "GHSA-2g68-c3qc-8985",
+      "sev": "High",
+      "pkg": "werkzeug",
+      "ver": "2.3.7",
+      "layer": "language",
+      "fix": true
+     }
+    ]
    }
   }
  ],
@@ -763,77 +955,77 @@
   ]
  },
  "libraries": {
-  "file": "libraries-bulk-python-20260814-144039.csv",
+  "file": "libraries-bulk-python-20261207-153242.csv",
   "ecosystem": "python",
-  "captured": "2026-08-14",
-  "age_days": 115,
+  "captured": "2026-12-07",
+  "age_days": 0,
   "tested": 1000,
   "outcomes": {
-   "built_inhouse": 478,
-   "cooldown_blocked": 88,
-   "malware_blocked": 203,
-   "upstream": 226,
-   "false_block": 2,
-   "not_in_upstream": 3
+   "built_inhouse": 373,
+   "cooldown_blocked": 122,
+   "false_block": 8,
+   "upstream": 291,
+   "malware_blocked": 202,
+   "not_in_upstream": 4
   },
   "by_bucket": {
    "common": {
-    "built_inhouse": 309,
-    "cooldown_blocked": 50,
-    "malware_blocked": 1,
-    "upstream": 40
+    "built_inhouse": 235,
+    "cooldown_blocked": 80,
+    "false_block": 6,
+    "upstream": 79
    },
    "malicious": {
     "malware_blocked": 200
    },
    "uncommon": {
-    "built_inhouse": 169,
-    "cooldown_blocked": 38,
+    "built_inhouse": 138,
+    "cooldown_blocked": 42,
     "false_block": 2,
     "malware_blocked": 2,
-    "not_in_upstream": 3,
-    "upstream": 186
+    "not_in_upstream": 4,
+    "upstream": 212
    }
   },
   "malware_examples": [
    {
-    "name": "123bla",
-    "version": "0.0.1",
+    "name": "191239aa",
+    "version": "10.87",
     "source": "osv"
    },
    {
-    "name": "aiohttp-proxies-forked",
-    "version": "0.1.65",
+    "name": "3m-promo-link-gen",
+    "version": "1.0",
     "source": "osv"
    },
    {
-    "name": "artifact-lab-3-package-e90915e1",
+    "name": "ai-labs-snippets-sdk",
+    "version": "1.2.0",
+    "source": "osv"
+   },
+   {
+    "name": "aicreatorpack",
+    "version": "0.0.3",
+    "source": "osv"
+   },
+   {
+    "name": "amd-taichi",
+    "version": "0.1.7",
+    "source": "osv"
+   },
+   {
+    "name": "api-request-helpers",
+    "version": "0.185.132",
+    "source": "osv"
+   },
+   {
+    "name": "artifact-lab-3-package-76a351f5",
+    "version": "0.4.0",
+    "source": "osv"
+   },
+   {
+    "name": "artifact-lab-3-package-d7d52d45",
     "version": "0.1.1",
-    "source": "osv"
-   },
-   {
-    "name": "atlasctf-21-prod-16",
-    "version": "99.99.99.1",
-    "source": "osv"
-   },
-   {
-    "name": "autorequirements",
-    "version": "0.1.0",
-    "source": "osv"
-   },
-   {
-    "name": "boardflow",
-    "version": "1.0.0",
-    "source": "osv"
-   },
-   {
-    "name": "bs3",
-    "version": "0.0.1",
-    "source": "osv"
-   },
-   {
-    "name": "byterec-models",
-    "version": "1.5.3",
     "source": "osv"
    }
   ]

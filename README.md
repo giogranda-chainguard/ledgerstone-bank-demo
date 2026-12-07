@@ -29,3 +29,31 @@ git diff main after --stat
 - `CHECKLIST.md` lists everything to set up and verify the day before.
 
 Ledgerstone Bank is fictional. The vulnerabilities, findings and attack history shown in the demo are real and captured from live tools.
+
+## The demo kit: switch products on and off, rebuild live
+
+`./kit up` starts a local console on `127.0.0.1`. It has one switch per Chainguard product. **Rebuild and run** builds both services for the current switch positions, scans them with grype, starts them, and calls their endpoints. **Run CI** pushes the same combination to a `demo/…` branch and follows the GitHub Actions run.
+
+| Switch | What it changes |
+|---|---|
+| Chainguard Containers | `FROM` lines in both Dockerfiles |
+| Chainguard Libraries | Maven `settings.xml`, the pip index, build secrets, and CI credentials |
+| Remediated libraries | Adds the `java-remediated` and `python-remediated` indexes, and moves the Spring Boot parent to its remediated build |
+| Chainguard Actions | Every `uses:` line in CI, plus `.chainguard/actions.yaml` |
+
+With every switch off, the generated files are exactly the files on this branch, so the diff the console shows is the change a team would make. `demo/kit/compose.py` holds those rules.
+
+### Set up for your own account
+
+1. Fork or copy this repo, then edit `kit.ini`: customer name, your Chainguard org, and your GitHub repo.
+2. `./kit doctor` checks docker, grype, chainctl, git, gh, your sign-ins, and the Libraries entitlements.
+3. `./kit warm` builds and scans every combination once, about 10 to 15 minutes. Do this before the demo: the first fetch of an artifact through Libraries can be slow or fail once, and later rebuilds come from the cache.
+4. Optional, for **Run CI** with Libraries on: `./kit ci-secrets` stores short-lived pull tokens as repo secrets. It asks first. Delete the secrets after the demo.
+5. `./kit up`, then open the URL it prints.
+
+### Safety
+
+- The console listens on 127.0.0.1 only, and it rejects requests without the session key printed at start-up or with any other Host header. So another web page can't drive it.
+- It runs a fixed set of commands. Pull tokens are minted with `chainctl`, kept in memory, passed to builds as BuildKit secrets, and redacted from every log line the browser sees.
+- Run CI only pushes `demo/…` branches, with `--force-with-lease`.
+- State and results live in `.kit/`, which git ignores.

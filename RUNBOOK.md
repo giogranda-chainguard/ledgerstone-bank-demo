@@ -12,6 +12,8 @@ Screens to have open, in this order:
 5. GitHub: `brumef2g2/ledgerstone-bank-demo`, with the pre-staged migration PR open in a tab
 6. The fallback screen recording of the Workspaces segment
 
+For the switch-by-switch version of stations 1 and 2, run `./kit up` and use its console instead of the static one (see README, "The demo kit"). Run `./kit warm` the day before.
+
 Every live step has a fallback. If a command hangs for more than 20 seconds, switch to the console page, which shows the same evidence from the capture run.
 
 ## 0:00 to 0:05: Hook, the Trivy week (slides)
@@ -45,7 +47,7 @@ Console: Base images. Use presenter reveal and press space to show the Chainguar
 
 Say: "Same day, same scanner. The 3 left on the Chainguard side are medium and lower with no upstream fix yet, and they're covered by a 7-day SLA for critical and 14 days for everything else."
 
-Bank tie-in: FIPS. Show the FIPS JRE image in the Console (see CHECKLIST, step 4).
+Bank tie-in: FIPS. `fakecorp.meme` has no FIPS JRE; show `adoptium-jdk-fips` or `custom-python-fips` in the Console instead.
 
 Fallback: the console's Base images station.
 
@@ -62,7 +64,7 @@ Console: Dependencies.
 
 Say: "payments-api's 94 critical and high findings aren't in the OS. They're in Spring Boot 3.2.12 and Tomcat 10.1.33, pins your change board hasn't moved. CVE-2025-24813 is a remote code execution bug in that exact Tomcat."
 
-Only if CHECKLIST step 6 confirmed a remediated version exists: show it in the Chainguard Libraries index, with the same version number and the fix backported. Otherwise say that Chainguard backports CVE fixes to pinned Python and Java versions, and that the POV would check their actual pins.
+Then the remediated moment (checked December 7): Spring Boot's parent has a remediated build, `spring-boot-starter-parent 3.2.12-0.cgr.1`. In the kit console, turn on **Remediated libraries** and show the one-line pom diff. Grype then reports payments-api at **52** critical and high, down from 94, not zero. Most of the rest are in Tomcat 10.1.55, which the remediated parent moves to, plus Jackson 2.15.4. Grype doesn't read Chainguard's VEX for remediated builds, so it still flags `spring-boot 3.2.12-0.cgr.1` itself. Say "about half, with the same version line", never "all fixed". `tomcat-embed-core 10.1.33-0.cgr.2` and `werkzeug 2.3.7+cgr.3` also exist, if anyone asks about a single pin.
 
 Policy moment:
 
