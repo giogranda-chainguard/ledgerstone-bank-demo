@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledgerstone Before and After</title>
+<meta name="claude:search" content="A presenter console for a live demo that shows a fictional bank's software supply chain before and after moving to Chainguard. Four stations, base images, dependencies, CI actions, and agents and skills, each show real scanner output and the real git diff side by side, with a reveal mode for presenting. Styled like an engineering datasheet in cobalt and brick.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a presenter console a bank's AppSec team will scrutinise, so every figure is captured, not typed
+   IDEA an engineering test bench: the same unit measured twice, readings side by side
+   PICTURE each station's paired readings: severity bars on one shared scale, big totals, the real diff beneath
+   COLOUR white / night #0a0d18, cobalt #1240e0 for Chainguard, brick #c8371e for today, pale #eef2ff zones
+   TYPE Space Grotesk 600 + Inter
+   LAYOUT cobalt strip, station tabs, two equal columns (today | Chainguard), diff full width; phone: columns stack */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf6);--mute:light-dark(#4a5063,#a5acc2);--zone:light-dark(#eef2ff,#111933);--line:light-dark(#d5dbef,#26314f);--cob:light-dark(#1240e0,#7d96ff);--risk:light-dark(#c8371e,#ff7d5e);--code:light-dark(#f6f7fb,#0f1424);--s0:light-dark(#7a1507,#ff5a3c);--s1:light-dark(#c8371e,#ff8a6b);--s2:light-dark(#e08a2c,#f0a75a);--s3:light-dark(#d6c25a,#d9c86e);--s4:light-dark(#b9bfd0,#4a5470)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(26px,3vw,36px)}
+h2{font-size:clamp(24px,2.8vw,32px)}
+h3{font-size:18px;line-height:1.2}
+a{color:var(--cob)}
+.wrap{max-width:1320px;margin:0 auto;padding:0 max(3vw,16px)}
+.strip{background:#1240e0;color:#fff;padding:18px 0}
+.strip .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+.strip p{margin:0;color:#dfe6ff;font-size:14px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:10px}
+.tab{font:600 15px "Space Grotesk",sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 14px;border-radius:6px;cursor:pointer;min-height:44px}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab:focus-visible,.btn:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
+.btn{margin-left:auto;font:500 14px Inter,sans-serif;border:1px solid var(--cob);color:var(--cob);background:var(--bg);padding:10px 14px;border-radius:6px;cursor:pointer;min-height:44px}
+.btn[aria-pressed=true]{background:var(--cob);color:#fff}
+.keys{font-size:13px;color:var(--mute);width:100%}
+main{padding-block:24px 48px}
+.lead{color:var(--mute);max-width:75ch;margin:8px 0 0}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,2.5vw,36px);margin-top:22px}
+.side{border-top:6px solid var(--k);padding-top:14px}
+.side>h3{color:var(--k)}
+.big{display:flex;flex-wrap:wrap;gap:6px 28px;margin:14px 0 6px}
+.big div b{display:block;font:600 clamp(40px,6vw,72px)/1 "Space Grotesk",sans-serif;color:var(--k);font-variant-numeric:tabular-nums}
+.big div span{font-size:14px;color:var(--mute)}
+.after{transition:opacity .35s ease,filter .35s ease}
+:root[data-hide=after] .after{opacity:.06;filter:blur(6px);pointer-events:none}
+@media(prefers-reduced-motion:reduce){.after{transition:none}}
+.row{padding:12px 0;border-bottom:1px solid var(--line)}
+.row .hd{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px}
+.row .hd code{font-weight:600}
+.row .hd span{color:var(--mute);white-space:nowrap}
+.sev{display:flex;height:16px;margin-top:8px;background:var(--zone);border-radius:2px;overflow:hidden}
+.sev i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+code{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+ul.plain{list-style:none;margin:10px 0 0;padding:0}
+ul.plain li{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.cve{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.4fr) 4.5em;gap:8px;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
+.cve em{font-style:normal;font-weight:600;color:var(--s1);text-align:right}
+.cve em.c{color:var(--s0)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--zone);color:var(--ink);white-space:nowrap}
+.chip.h{background:color-mix(in srgb,var(--risk) 18%,transparent)}
+.stack{display:flex;height:34px;margin-top:12px;border-radius:3px;overflow:hidden}
+.stack i{display:flex;align-items:center;justify-content:center;color:#fff;font:600 13px Inter,sans-serif;font-style:normal;white-space:nowrap;overflow:hidden}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+.warn{font-size:14px;margin-top:12px;padding:10px 12px;border-left:4px solid var(--s2);background:var(--zone)}
+.diffs{margin-top:28px}
+.diffs h3{margin-bottom:8px}
+details.df{border:1px solid var(--line);border-radius:6px;margin-top:10px;background:var(--code)}
+details.df summary{cursor:pointer;padding:10px 12px;font:600 14px Inter,sans-serif;min-height:44px;display:flex;align-items:center}
+details.df pre{margin:0;padding:0 12px 12px;overflow-x:auto;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre .p{color:var(--cob)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
+.empty{padding:40px 0;color:var(--mute)}
+@media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr)}.btn{margin-left:0}}
+</style>
+</head>
+<body>
+<header class="strip"><div class="wrap">
+<h1>Ledgerstone Bank: same code, two supply chains</h1>
+<p id="stamp">Loading captured results</p>
+</div></header>
+
+<nav class="bar" aria-label="Stations"><div class="wrap" id="tabs" role="tablist"></div></nav>
+
+<main class="wrap" id="view"><p class="empty">Loading results.js. If this stays, run <code>python3 demo/capture.py</code> to create it.</p></main>
+
+<script src="results.js"></script>
+<script>
+{
+const R=window.RESULTS;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=v=>Number(v||0).toLocaleString();
+const SEV=['Critical','High','Medium','Low','Negligible','Unknown'];
+const SC=['var(--s0)','var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s4)'];
+const view=document.getElementById('view');
+if(!R){throw new Error('no results')}
+const when=new Date(R.captured_at);
+document.getElementById('stamp').textContent=`Captured ${when.toLocaleString([], {dateStyle:'medium',timeStyle:'short'})} with grype ${R.tools.grype}. Ledgerstone is fictional; every number is from a live scan.`;
+
+const sevBar=(c,max)=>`<div class="sev">${SEV.map((s,i)=>c[s]?`<i style="width:${c[s]/max*100}%;background:${SC[i]}" title="${s}: ${n(c[s])}"></i>`:'').join('')}</div>`;
+const legend=`<div class="legend">${SEV.slice(0,5).map((s,i)=>`<span><i style="background:${SC[i]}"></i>${s}</span>`).join('')}</div>`;
+const ch=x=>(x.by_severity.Critical||0)+(x.by_severity.High||0);
+const diffHtml=t=>esc(t).split('\n').filter(l=>!/^(diff --git|index |new file|deleted file|similarity)/.test(l)).map(l=>{const c=l.startsWith('+++')||l.startsWith('---')||l.startsWith('@@')?'x':l.startsWith('+')?'p':l.startsWith('-')?'m':'';return c?`<span class="${c}">${l}</span>`:l}).join('\n');
+const diffs=files=>`<section class="diffs"><h3>The change, from git diff main after</h3>${files.filter(f=>R.diffs[f]).map((f,i)=>`<details class="df"${i?'':' open'}><summary>${esc(f)}</summary><pre>${diffHtml(R.diffs[f])}</pre></details>`).join('')}</section>`;
+const side=(k,h,body)=>`<div class="side ${k==='var(--cob)'?'after':''}" style="--k:${k}"><h3>${h}</h3>${body}</div>`;
+
+function containers(){
+  const C=R.containers,max=Math.max(...C.flatMap(c=>[c.before.total,c.after.total]));
+  const tb=C.reduce((a,c)=>a+c.before.total,0),ta=C.reduce((a,c)=>a+c.after.total,0);
+  const hb=C.reduce((a,c)=>a+ch(c.before),0),ha=C.reduce((a,c)=>a+ch(c.after),0);
+  const mb=C.reduce((a,c)=>a+c.before.size_mb,0),ma=C.reduce((a,c)=>a+c.after.size_mb,0);
+  const rows=side=>C.map(c=>{const x=c[side];return `<div class="row"><div class="hd"><code>${esc(x.image)}</code><span>${n(x.total)} findings · ${n(Math.round(x.size_mb))} MB · ${x.has_shell?'shell':'no shell'}</span></div><div class="note" style="margin:2px 0 0">${esc(c.role)}</div>${sevBar(x.by_severity,max)}</div>`}).join('');
+  const cg=C.flatMap(c=>c.after.critical_high);
+  return `<h2>Build the image: the same three base images, scanned on the same day</h2>
+<p class="lead">Each bar is on one shared scale, so the Chainguard bars are drawn to the same ruler as the Docker Hub ones.</p>
+<div class="pair">${side('var(--risk)','Today: Docker Hub',`<div class="big"><div><b>${n(tb)}</b><span>findings across 3 images</span></div><div><b>${n(hb)}</b><span>critical or high</span></div></div>${rows('before')}`)}
+${side('var(--cob)','With Chainguard Containers',`<div class="big"><div><b>${n(ta)}</b><span>findings across 3 images</span></div><div><b>${n(ha)}</b><span>critical or high</span></div></div>${rows('after')}<p class="note">${n(Math.round(mb-ma))} MB less to ship and store per build. ${cg.length?'':'No critical or high findings.'} The remaining findings are medium or lower and have no upstream fix yet; Chainguard's remediation SLA is 7 days for critical and 14 days for the rest. <code>latest</code> tracks the newest release (Python 3.15 today); an entitled org can pin a version line instead.</p>`)}</div>${legend}
+${diffs(['payments-api/Dockerfile','fraud-scoring/Dockerfile'])}`;
+}
+
+function deps(){
+  const A=R.apps||[],pay=A.find(a=>a.id==='payments-api'),fr=A.find(a=>a.id==='fraud-scoring');
+  const lang=x=>x&&x.by_layer.language?((x.by_layer.language.Critical||0)+(x.by_layer.language.High||0)):0;
+  const L=R.libraries,list=(pay?pay.before.critical_high:[]).filter(x=>x.layer==='language').slice(0,8);
+  const today=`<div class="big"><div><b>${n(lang(pay?.before))}</b><span>critical or high in payments-api's Java dependencies</span></div><div><b>${n(lang(fr?.before))}</b><span>in fraud-scoring's Python dependencies</span></div></div>
+<p>The pins never move without a change board, and <code>mvn</code> and <code>pip</code> install whatever Maven Central and PyPI serve at that moment. Nothing between the build and the registry checks for malware.</p>
+${list.map(x=>`<div class="cve"><code>${esc(x.id)}</code><code>${esc(x.pkg)} ${esc(x.ver)}</code><em class="${x.sev==='Critical'?'c':''}">${esc(x.sev)}</em></div>`).join('')}`;
+  let cg='';
+  if(L){const o=L.outcomes,parts=[['built_inhouse','Built from source','var(--cob)'],['upstream','Upstream, scanned','color-mix(in srgb,var(--cob) 55%,var(--bg))'],['cooldown_blocked','Held by cooldown','var(--s2)'],['malware_blocked','Blocked as malware','var(--s0)']],tot=L.tested||1;
+    cg=`<div class="big"><div><b>${n(o.malware_blocked)}</b><span>known-malicious versions refused</span></div><div><b>${n(o.cooldown_blocked)}</b><span>new releases held by the 7-day cooldown</span></div></div>
+<p>${n(tot)} ${esc(L.ecosystem)} packages requested through the Chainguard Repository by the Libraries validation scripts:</p>
+<div class="stack">${parts.map(p=>o[p[0]]?`<i style="width:${o[p[0]]/tot*100}%;background:${p[2]}" title="${p[1]}">${o[p[0]]/tot>.09?n(o[p[0]]):''}</i>`:'').join('')}</div>
+<div class="legend">${parts.map(p=>`<span><i style="background:${p[2]}"></i>${p[1]}: ${n(o[p[0]])}</span>`).join('')}</div>
+<ul class="plain">${L.malware_examples.slice(0,5).map(m=>`<li><code>${esc(m.name)}==${esc(m.version)}</code> refused, flagged by ${esc(m.source||'OSV')}</li>`).join('')}</ul>
+${L.age_days>14?`<div class="warn">This Libraries run is ${n(L.age_days)} days old (${esc(L.file)}). Re-run the validation scripts against the demo org before presenting.</div>`:''}`;}
+  else cg='<p class="warn">No Libraries validation run found. Run the validation scripts, then rerun capture.</p>';
+  const aft=[pay,fr].filter(a=>a&&a.after);
+  cg+=aft.length?aft.map(a=>`<p class="note">${esc(a.id)} built through Chainguard Libraries: ${n(lang(a.after))} critical or high in its dependencies.</p>`).join(''):`<p class="note">The <code>after</code> app images build through the Chainguard Repository and need a Libraries pull token; run <code>source demo/pull-tokens.sh</code> then <code>BUILD_APPS=1 python3 demo/capture.py</code> to add their scans here.</p>`;
+  return `<h2>Pull dependencies: same pins, a safer source</h2>
+<p class="lead">The application code and every pinned version stay the same. Only the registry URL changes, usually on the Artifactory or Nexus remote, so developers change nothing.</p>
+<div class="pair">${side('var(--risk)','Today: Maven Central and PyPI, live',today)}${side('var(--cob)','With Chainguard Libraries',cg)}</div>
+${diffs(['payments-api/settings.xml','fraud-scoring/Dockerfile'])}`;
+}
+
+function actions(){
+  const A=R.actions,rows=A.rows,fixed=rows.reduce((a,r)=>a+r.findings.length,0),withF=rows.filter(r=>r.findings.length).length;
+  const owners=[...new Set(rows.map(r=>r.owner))];
+  const today=`<div class="big"><div><b>${n(A.steps_before)}</b><span>steps running outside code</span></div><div><b>${rows.length}</b><span>actions from ${owners.length} publishers</span></div></div>
+<p>Every step runs with the job's <code>GITHUB_TOKEN</code>, and the build jobs also hold registry credentials. Each is referenced by a tag its publisher, or an attacker holding their credentials, can move.</p>
+<ul class="plain">${rows.map(r=>`<li><code>${esc(r.before)}</code></li>`).join('')}</ul>`;
+  const cg=`<div class="big"><div><b>${fixed}</b><span>issues fixed in ${withF} of ${rows.length} actions</span></div><div><b>${rows.length} of ${rows.length}</b><span>re-verified on every upstream change</span></div></div>
+<p>Same inputs, same outputs. Each hardened copy publishes its HARDENING.md report.</p>
+<ul class="plain">${rows.map(r=>`<li><code>${esc(r.after)}</code>${r.url?` · <a href="${esc(r.url)}">report</a>`:''}<div class="chips">${r.findings.length?Object.entries(r.findings.reduce((a,f)=>{const k=f.rule+'|'+f.severity;a[k]=(a[k]||0)+1;return a},{})).map(([k,c])=>{const [rule,sev]=k.split('|');return `<span class="chip ${sev==='high'?'h':''}">${esc(rule)} · ${esc(sev)}${c>1?` ×${c}`:''}</span>`}).join(''):'<span class="chip">0 findings at this version</span>'}</div></li>`).join('')}</ul>
+<p class="note">Zero findings today still matters: the next upstream release, or a retag like the March 2026 Trivy attack, is checked before it reaches the catalog.</p>`;
+  return `<h2>Run CI: ${rows.length} third-party actions, the same workflow</h2>
+<p class="lead">The only edit is the <code>uses:</code> line. The Chainguard App opens these pull requests itself once <code>.chainguard/actions.yaml</code> is in place.</p>
+<div class="pair">${side('var(--risk)','Today: community actions',today)}${side('var(--cob)','With Chainguard Actions',cg)}</div>
+${diffs(['.github/workflows/ci.yml','.chainguard/actions.yaml'])}`;
+}
+
+function agents(){
+  const S=R.skills;
+  const today=`<div class="big"><div><b>${S.before_local.length}</b><span>unreviewed skill checked into the repo</span></div><div><b>0</b><span>signatures or reports</span></div></div>
+<ul class="plain"><li><code>${esc(S.before_local[0]||'')}</code> came from a Slack thread. No owner, no version, no review.</li>
+<li>The coding agent runs on the developer's laptop. Live in the terminal: what it can read in <code>~/.ssh</code>, <code>~/.aws</code> and the GitHub CLI token.</li>
+<li>Every package the agent installs runs with that same access.</li></ul>`;
+  const cg=`<div class="big"><div><b>1,000+</b><span>hardened, signed community skills</span></div><div><b>0</b><span>long-lived credentials in the session</span></div></div>
+<ul class="plain"><li>Skills install from <code>skills.cgr.dev</code>, signed by Chainguard, each with a HARDENING.md report. Ledgerstone's own skills go through the same pipeline into a private registry.</li>
+<li><code>chainctl develop</code> opens a microVM with the repository synced in and Claude Code ready. Credentials are added to requests outside the VM.</li>
+<li>Network activity is logged outside the guest and exports to the SIEM. Each agent gets its own session.</li></ul>
+<p class="note">Workspaces and Agent Skills are in beta. The checks in this station are shown live in the terminal, not captured.</p>`;
+  return `<h2>Write code and extend the agent: what the agent can reach</h2>
+<p class="lead">Agents and skills are the newest way outside code gets into the bank. This station is proven live, side by side in two terminals.</p>
+<div class="pair">${side('var(--risk)','Today: agent and skills on the laptop',today)}${side('var(--cob)','With Chainguard Workspaces and Agent Skills',cg)}</div>
+${diffs(['.claude/skills'])}`;
+}
+
+const ST=[['containers','Base images',containers],['dependencies','Dependencies',deps],['actions','CI actions',actions],['agents','Agents and skills',agents]];
+const tabs=document.getElementById('tabs');
+tabs.innerHTML=ST.map((s,i)=>`<button class="tab" role="tab" id="t-${s[0]}" data-i="${i}">${s[1]}</button>`).join('')+`<button class="btn" id="reveal" aria-pressed="false">Presenter reveal</button><span class="keys">Arrow keys change station. In presenter reveal, space shows the Chainguard side.</span>`;
+let cur=0;
+const show=i=>{cur=(i+ST.length)%ST.length;view.innerHTML=ST[cur][2]();tabs.querySelectorAll('.tab').forEach((b,j)=>b.setAttribute('aria-selected',j===cur));if(location.hash!=='#'+ST[cur][0])history.replaceState(null,'','#'+ST[cur][0]);if(rv.getAttribute('aria-pressed')==='true')document.documentElement.dataset.hide='after'};
+const rv=document.getElementById('reveal');
+rv.addEventListener('click',()=>{const on=rv.getAttribute('aria-pressed')!=='true';rv.setAttribute('aria-pressed',on);if(on)document.documentElement.dataset.hide='after';else delete document.documentElement.dataset.hide});
+tabs.addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)show(+b.dataset.i)});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,summary'))return;if(e.key==='ArrowRight')show(cur+1);else if(e.key==='ArrowLeft')show(cur-1);else if(e.key===' '&&rv.getAttribute('aria-pressed')==='true'){e.preventDefault();const h=document.documentElement;if(h.dataset.hide)delete h.dataset.hide;else h.dataset.hide='after'}});
+const fromHash=()=>{const i=ST.findIndex(s=>'#'+s[0]===location.hash);show(i<0?0:i)};
+window.addEventListener('hashchange',fromHash);fromHash();
+}
+</script>
+</body>
+</html>

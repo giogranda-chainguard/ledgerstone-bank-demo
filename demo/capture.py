@@ -21,6 +21,7 @@ import csv, datetime as dt, glob, json, os, re, shutil, subprocess, sys, tempfil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "demo", "results.json")
+OS_TYPES = {"deb", "apk", "rpm", "linux-kernel", "binary"}
 SEV = ["Critical", "High", "Medium", "Low", "Negligible", "Unknown"]
 
 BASE_PAIRS = [
@@ -50,13 +51,20 @@ def scan(image, pull=True):
     counts = {s: 0 for s in SEV}
     ids = set()
     fixable = 0
+    layers, top = {}, []
     for m in data.get("matches", []):
         v = m["vulnerability"]
         key = (v["id"], m["artifact"]["name"], m["artifact"]["version"])
         if key in ids:
             continue
         ids.add(key)
-        counts[v.get("severity", "Unknown") if v.get("severity") in counts else "Unknown"] += 1
+        sev = v.get("severity") if v.get("severity") in counts else "Unknown"
+        counts[sev] += 1
+        layer = "os" if m["artifact"].get("type") in OS_TYPES else "language"
+        layers.setdefault(layer, {s: 0 for s in SEV})[sev] += 1
+        if sev in ("Critical", "High") and len(top) < 400:
+            top.append({"id": v["id"], "sev": sev, "pkg": m["artifact"]["name"], "ver": m["artifact"]["version"],
+                        "layer": layer, "fix": v.get("fix", {}).get("state") == "fixed"})
         if v.get("fix", {}).get("state") == "fixed":
             fixable += 1
     insp = json.loads(run(["docker", "image", "inspect", image]).stdout)[0]
@@ -70,6 +78,8 @@ def scan(image, pull=True):
         "by_severity": counts,
         "fixable": fixable,
         "has_shell": shell,
+        "by_layer": layers,
+        "critical_high": sorted(top, key=lambda x: (x["sev"] != "Critical", x["pkg"]))[:12],
     }
 
 
@@ -172,7 +182,10 @@ def libraries():
             b = r.get("bucket", "")
             buckets.setdefault(b, {}).setdefault(c, 0)
             buckets[b][c] += 1
-            if c == "malware_blocked" and len(blocked) < 8:
+            # Examples only from the known-malicious sample and OSV-flagged versions,
+            # never a popular package that may be a blocklist false positive.
+            if (c == "malware_blocked" and b == "malicious" and r.get("version")
+                    and r.get("blocklist_source") == "osv" and len(blocked) < 8):
                 blocked.append({"name": r["name"], "version": r["version"], "source": r.get("blocklist_source", "")})
     captured = dt.datetime.strptime(day, "%Y%m%d").date().isoformat() if day else None
     age = (dt.date.today() - dt.date.fromisoformat(captured)).days if captured else None
@@ -187,6 +200,17 @@ def skills():
     return {"before_local": on("main"), "after_local": on("after")}
 
 
+DIFF_FILES = ["payments-api/Dockerfile", "fraud-scoring/Dockerfile", "payments-api/settings.xml",
+              ".github/workflows/ci.yml", ".chainguard/actions.yaml", ".claude/skills"]
+
+
+def diffs():
+    out = {}
+    for f in DIFF_FILES:
+        out[f] = run(["git", "-C", ROOT, "diff", "--no-color", "-U1", "main", "after", "--", f]).stdout
+    return out
+
+
 def main():
     os.chdir(ROOT)
     res = {"captured_at": dt.datetime.now().astimezone().isoformat(timespec="minutes"),
@@ -197,9 +221,12 @@ def main():
     res["actions"] = actions()
     res["libraries"] = libraries()
     res["skills"] = skills()
+    res["diffs"] = diffs()
     with open(OUT, "w") as f:
         json.dump(res, f, indent=1)
-    log(f"wrote {OUT}")
+    with open(OUT[:-2], "w") as f:  # results.js, for file:// and the published console
+        f.write("window.RESULTS = " + json.dumps(res) + ";\n")
+    log(f"wrote {OUT} and results.js")
 
 
 if __name__ == "__main__":
