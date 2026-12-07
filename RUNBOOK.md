@@ -1,0 +1,145 @@
+# Run of show: Ledgerstone Bank before and after (60 minutes, with a 45-minute cut)
+
+Audience: a CISO who may leave early, plus AppSec and platform engineers who stay.
+So the business case comes first, in the first 14 minutes, and the live demo follows.
+
+Screens to have open, in this order:
+
+1. The slide deck (Chainguard template)
+2. The before/after console: `demo/index.html`, or its published link
+3. Terminal A, "laptop": in this repo on `main`
+4. Terminal B, "Chainguard": in this repo, ready for `chainctl develop`
+5. GitHub: `brumef2g2/ledgerstone-bank-demo`, with the pre-staged migration PR open in a tab
+6. The fallback screen recording of the Workspaces segment
+
+Every live step has a fallback. If a command hangs for more than 20 seconds, switch to the console page, which shows the same evidence from the capture run.
+
+## 0:00 to 0:05: Hook, the Trivy week (slides)
+
+Say: "On March 19 this year, a security scanner, the thing banks run to stay safe, became a credential harvester in thousands of pipelines. Five days later a library pulled about 95 million times a month shipped a payload that ran every time Python started. Neither was a CVE. Your scanners were green."
+
+Then ask: "If this happened at Ledgerstone on a Thursday afternoon, how long until you could say which pipelines ran it, and which secrets they held?"
+
+## 0:05 to 0:10: The route (slides, or the story page)
+
+Show the six stations. Make one point: open source gets into the bank at six places, and today each one draws from an unverified source. Then: "We're going to change where each piece comes from, not how your engineers work."
+
+## 0:10 to 0:14: What it's worth, and how we'd prove it (slides)
+
+The overhead model and the 90-day plan headline. The point to land: the POV is preview-first, and nothing is enforced until the team has seen what would change.
+
+> The CISO can leave here with the whole story.
+
+## 0:14 to 0:22: Station 1, base images (live)
+
+Terminal A:
+
+```sh
+docker images --format '{{.Repository}}:{{.Tag}}  {{.Size}}' | grep -E 'python|temurin|chainguard'
+grype python:3.12 --only-fixed -q | head -15
+grype cgr.dev/chainguard/python:latest -q
+docker run --rm --entrypoint /bin/sh cgr.dev/chainguard/python:latest -c 'echo hi'   # fails: no shell
+```
+
+Console: Base images. Use presenter reveal and press space to show the Chainguard side.
+
+Say: "Same day, same scanner. The 3 left on the Chainguard side are medium and lower with no upstream fix yet, and they're covered by a 7-day SLA for critical and 14 days for everything else."
+
+Bank tie-in: FIPS. Show the FIPS JRE image in the Console (see CHECKLIST, step 4).
+
+Fallback: the console's Base images station.
+
+## 0:22 to 0:30: Station 2, dependencies (live)
+
+Terminal A, from the Libraries validation scripts repo:
+
+```sh
+ORG=fakecorp.meme ./libraries-test-python.sh
+chainctl libraries packages malware list | head
+```
+
+Console: Dependencies.
+
+Say: "payments-api's 94 critical and high findings aren't in the OS. They're in Spring Boot 3.2.12 and Tomcat 10.1.33, pins your change board hasn't moved. CVE-2025-24813 is a remote code execution bug in that exact Tomcat."
+
+Only if CHECKLIST step 6 confirmed a remediated version exists: show it in the Chainguard Libraries index, with the same version number and the fix backported. Otherwise say that Chainguard backports CVE fixes to pinned Python and Java versions, and that the POV would check their actual pins.
+
+Policy moment:
+
+```sh
+chainctl libraries policy enable ledgerstone-cooldown --ecosystem=PYTHON --mode=PREVIEW
+```
+
+Say: "Preview mode shows what would have been blocked over the last 30 days, before anything is enforced."
+
+Never install a malicious package, on any machine. The malware demo is an index lookup that returns a refusal.
+
+## 0:30 to 0:38: Station 3, CI actions (live)
+
+GitHub: open the pre-staged pull request from the Chainguard App. Show:
+
+1. The diff: only `uses:` lines changed
+2. The checks passing on the PR
+3. The HARDENING.md report for `chainguard-actions/aquasecurity-trivy-action@v0.36.0`: 7 findings, including script injection and environment-file injection
+4. Settings > Actions > General: `chainguard-actions/*` in the allowed list
+
+Console: CI actions.
+
+Say: "Five of these seven had nothing to fix at this version. That's still the point: the next upstream release, or a retag like Trivy's, gets checked before it reaches your pipeline. Dependabot would have opened a PR straight to the malicious commit."
+
+## 0:38 to 0:48: Station 4, agents and skills (live)
+
+Terminal A, the laptop. This shows filenames only; never print a token on screen:
+
+```sh
+ls ~/.ssh ~/.aws 2>/dev/null
+gh auth status
+cat .claude/skills/pr-risk-summary/SKILL.md | head -8
+```
+
+Say: "A coding agent here reads all of this, and so does every package it installs. And this skill came from a Slack thread."
+
+Terminal B, Chainguard:
+
+```sh
+chainctl develop            # opens the microVM session with this repo synced
+ls ~/.ssh ~/.aws 2>/dev/null; env | grep -ciE 'token|secret|key'
+gh auth status              # still works: the credential is added outside the VM
+claude                      # Claude Code, ready in the session
+```
+
+Then the skills:
+
+```sh
+chainctl skills list --group chainguard --recursive | head -20
+chainctl skills install skills.cgr.dev/chainguard/github/add-educational-comments:latest
+```
+
+Say: "Both are in beta. What you saw is the model: the agent gets the repo and the tools, not your keys."
+
+Fallback: play the recording.
+
+## 0:48 to 0:53: Ship and prove (slides)
+
+Map the evidence to the bank's obligations: PCI DSS 4.0 6.3.2 (component inventory) and 6.3.3 (critical patches within a month), NYDFS Part 500 (application security, vulnerability management, asset inventory), FFIEC and OCC third-party risk, and SOX change-management evidence. Frame it as evidence that supports those controls, never as "compliant".
+
+## 0:53 to 1:00: The 90-day plan, POV ask, Q&A (slides)
+
+The ask: a 30-day POV on two services. Libraries policies start in preview, Actions comes through the Chainguard App, and the top 5 images go first.
+
+---
+
+## The 45-minute cut
+
+| Segment | 60 min | 45 min |
+|---|---:|---:|
+| Hook + route | 10 | 7 |
+| Worth + plan headline | 4 | 3 |
+| Base images | 8 | 6 |
+| Dependencies | 8 | 6 |
+| CI actions | 8 | 6 |
+| Agents and skills | 10 | 8 |
+| Ship and prove | 5 | 3 |
+| Plan, ask, Q&A | 7 | 6 |
+
+In the 45-minute cut, skip the `grype` runs in Station 1: show the console and only the "no shell" command.
