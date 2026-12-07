@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""Capture real before/after evidence for the Ledgerstone demo console.
+
+Everything in demo/results.json comes from a tool run on this machine:
+  containers  docker pull + grype on each before/after image pair
+  actions     the `uses:` lines on main vs the after branch, plus the
+              HARDENING.md report Chainguard publishes for each hardened action
+  libraries   the newest CSV from the Libraries validation scripts
+  skills      the skills checked into each branch
+
+Usage (from the repo root):
+  python3 demo/capture.py                      # base images, actions, skills
+  BUILD_APPS=1 python3 demo/capture.py         # also build and scan app images
+  LIBRARIES_CSV=path/to.csv python3 demo/capture.py
+
+BUILD_APPS=1 builds the `after` images too, which needs Chainguard Libraries
+credentials: export ORG, then `source demo/pull-tokens.sh` first.
+Stdlib only. Needs docker, grype and gh on PATH.
+"""
+import csv, datetime as dt, glob, json, os, re, shutil, subprocess, sys, tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "demo", "results.json")
+SEV = ["Critical", "High", "Medium", "Low", "Negligible", "Unknown"]
+
+BASE_PAIRS = [
+    {"id": "python", "role": "fraud-scoring runtime", "before": "python:3.12", "after": "cgr.dev/chainguard/python:latest"},
+    {"id": "jre", "role": "payments-api runtime", "before": "eclipse-temurin:21-jre", "after": "cgr.dev/chainguard/jre:latest"},
+    {"id": "maven", "role": "payments-api build stage", "before": "maven:3.9-eclipse-temurin-21", "after": "cgr.dev/chainguard/maven:latest-dev"},
+]
+
+
+def run(cmd, check=True, **kw):
+    r = subprocess.run(cmd, capture_output=True, text=True, **kw)
+    if check and r.returncode != 0:
+        raise RuntimeError(f"{' '.join(cmd)} failed: {r.stderr.strip()[:400]}")
+    return r
+
+
+def log(msg):
+    print(msg, file=sys.stderr, flush=True)
+
+
+def scan(image, pull=True):
+    if pull:
+        log(f"  pulling {image}")
+        run(["docker", "pull", "-q", image])
+    log(f"  scanning {image}")
+    data = json.loads(run(["grype", f"docker:{image}", "-o", "json", "-q"]).stdout)
+    counts = {s: 0 for s in SEV}
+    ids = set()
+    fixable = 0
+    for m in data.get("matches", []):
+        v = m["vulnerability"]
+        key = (v["id"], m["artifact"]["name"], m["artifact"]["version"])
+        if key in ids:
+            continue
+        ids.add(key)
+        counts[v.get("severity", "Unknown") if v.get("severity") in counts else "Unknown"] += 1
+        if v.get("fix", {}).get("state") == "fixed":
+            fixable += 1
+    insp = json.loads(run(["docker", "image", "inspect", image]).stdout)[0]
+    shell = run(["docker", "run", "--rm", "--entrypoint", "/bin/sh", image, "-c", "true"], check=False).returncode == 0
+    digest = (insp.get("RepoDigests") or [""])[0].split("@")[-1]
+    return {
+        "image": image,
+        "digest": digest,
+        "size_mb": round(insp["Size"] / 1e6, 1),
+        "total": sum(counts.values()),
+        "by_severity": counts,
+        "fixable": fixable,
+        "has_shell": shell,
+    }
+
+
+def containers():
+    out = []
+    for p in BASE_PAIRS:
+        log(f"[containers] {p['id']}")
+        out.append({**p, "before": scan(p["before"]), "after": scan(p["after"])})
+    return out
+
+
+def worktree(ref):
+    d = tempfile.mkdtemp(prefix=f"ls-{ref}-")
+    run(["git", "-C", ROOT, "worktree", "add", "--detach", d, ref])
+    return d
+
+
+def drop_worktree(d):
+    run(["git", "-C", ROOT, "worktree", "remove", "--force", d], check=False)
+    shutil.rmtree(d, ignore_errors=True)
+
+
+def app_images():
+    out = []
+    eco = {"payments-api": "JAVA", "fraud-scoring": "PYTHON"}
+    for svc in ["payments-api", "fraud-scoring"]:
+        row = {"id": svc}
+        u, t = f"CHAINGUARD_{eco[svc]}_IDENTITY_ID", f"CHAINGUARD_{eco[svc]}_TOKEN"
+        secrets = ["--secret", f"id=cg_user,env={u}", "--secret", f"id=cg_pass,env={t}"] if os.environ.get(u) and os.environ.get(t) else []
+        for ref, side in [("main", "before"), ("after", "after")]:
+            if side == "after" and not secrets:
+                log(f"[apps] skipping {svc}:after (no Libraries credentials)")
+                continue
+            d = worktree(ref)
+            try:
+                tag = f"ledgerstone/{svc}:{side}"
+                log(f"[apps] building {tag}")
+                run(["docker", "build", "-q", "-t", tag, *(secrets if side == "after" else []), os.path.join(d, svc)])
+                row[side] = scan(tag, pull=False)
+            finally:
+                drop_worktree(d)
+        out.append(row)
+    return out
+
+
+USES = re.compile(r"^\s*-?\s*uses:\s*([^\s@#]+)@([^\s#]+)", re.M)
+FINDING = re.compile(r"^### (\S+) \(severity: (\w+)\)", re.M)
+
+
+def uses_on(ref):
+    text = run(["git", "-C", ROOT, "show", f"{ref}:.github/workflows/ci.yml"]).stdout
+    seen = []
+    for name, tag in USES.findall(text):
+        if (name, tag) not in seen:
+            seen.append((name, tag))
+    return seen, len(USES.findall(text))
+
+
+def hardening(repo, tag):
+    r = run(["gh", "api", f"repos/chainguard-actions/{repo}/contents/HARDENING.md?ref={tag}", "--jq", ".content"], check=False)
+    if r.returncode != 0:
+        return None
+    import base64
+    md = base64.b64decode(r.stdout.strip()).decode("utf-8", "replace")
+    fixed = md.split("## Findings Fixed", 1)[-1] if "## Findings Fixed" in md else ""
+    fixed = fixed.split("\n## ", 1)[0]
+    found = FINDING.findall(fixed)
+    return {
+        "findings": [{"rule": a, "severity": b} for a, b in found],
+        "url": f"https://github.com/chainguard-actions/{repo}/blob/{tag}/HARDENING.md",
+    }
+
+
+def actions():
+    before, before_steps = uses_on("main")
+    after, after_steps = uses_on("after")
+    rows = []
+    for (name, tag), (aname, atag) in zip(before, after):
+        repo = aname.split("/", 1)[1]
+        log(f"[actions] {name}@{tag} -> {aname}@{atag}")
+        h = hardening(repo, atag)
+        rows.append({"before": f"{name}@{tag}", "after": f"{aname}@{atag}", "owner": name.split("/")[0], **(h or {"findings": [], "url": None})})
+    return {"steps_before": before_steps, "steps_after": after_steps, "rows": rows}
+
+
+def libraries():
+    path = os.environ.get("LIBRARIES_CSV")
+    if not path:
+        cands = sorted(glob.glob(os.path.join(ROOT, "..", "scripts", "reports", "libraries-bulk-*.csv")))
+        path = cands[-1] if cands else None
+    if not path or not os.path.exists(path):
+        return None
+    m = re.search(r"libraries-bulk-(\w+)-(\d{8})-(\d{6})", os.path.basename(path))
+    eco, day = (m.group(1), m.group(2)) if m else ("unknown", "")
+    counts, buckets, blocked = {}, {}, []
+    with open(path) as f:
+        for r in csv.DictReader(f):
+            c = r.get("category", "unknown")
+            counts[c] = counts.get(c, 0) + 1
+            b = r.get("bucket", "")
+            buckets.setdefault(b, {}).setdefault(c, 0)
+            buckets[b][c] += 1
+            if c == "malware_blocked" and len(blocked) < 8:
+                blocked.append({"name": r["name"], "version": r["version"], "source": r.get("blocklist_source", "")})
+    captured = dt.datetime.strptime(day, "%Y%m%d").date().isoformat() if day else None
+    age = (dt.date.today() - dt.date.fromisoformat(captured)).days if captured else None
+    return {"file": os.path.basename(path), "ecosystem": eco, "captured": captured, "age_days": age,
+            "tested": sum(counts.values()), "outcomes": counts, "by_bucket": buckets, "malware_examples": blocked}
+
+
+def skills():
+    def on(ref):
+        r = run(["git", "-C", ROOT, "ls-tree", "-r", "--name-only", ref, ".claude/skills"], check=False)
+        return [p for p in r.stdout.split() if p.endswith("SKILL.md")]
+    return {"before_local": on("main"), "after_local": on("after")}
+
+
+def main():
+    os.chdir(ROOT)
+    res = {"captured_at": dt.datetime.now().astimezone().isoformat(timespec="minutes"),
+           "tools": {"grype": run(["grype", "version"]).stdout.split("Version:")[1].split()[0]}}
+    res["containers"] = containers()
+    if os.environ.get("BUILD_APPS"):
+        res["apps"] = app_images()
+    res["actions"] = actions()
+    res["libraries"] = libraries()
+    res["skills"] = skills()
+    with open(OUT, "w") as f:
+        json.dump(res, f, indent=1)
+    log(f"wrote {OUT}")
+
+
+if __name__ == "__main__":
+    main()

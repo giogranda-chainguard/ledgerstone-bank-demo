@@ -1,0 +1,4 @@
+demo/results.json.bak
+.DS_Store
+payments-api/target/
+__pycache__/
