@@ -4,8 +4,9 @@ name: ci
 # GITHUB_TOKEN and registry credentials, and its tag can be moved upstream.
 on:
   pull_request:
+  workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, "demo/**"]
 
 permissions:
   contents: read
@@ -50,7 +51,8 @@ jobs:
       - uses: docker/build-push-action@v7.4.0
         with:
           context: payments-api
-          push: ${{ github.event_name == 'push' }}
+          push: ${{ github.ref == 'refs/heads/main' }}
+          load: true
           tags: ghcr.io/${{ github.repository }}/payments-api:${{ github.sha }}
       - uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -78,7 +80,8 @@ jobs:
       - uses: docker/build-push-action@v7.4.0
         with:
           context: fraud-scoring
-          push: ${{ github.event_name == 'push' }}
+          push: ${{ github.ref == 'refs/heads/main' }}
+          load: true
           tags: ghcr.io/${{ github.repository }}/fraud-scoring:${{ github.sha }}
       - uses: aquasecurity/trivy-action@v0.36.0
         with:

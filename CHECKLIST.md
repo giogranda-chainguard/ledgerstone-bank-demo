@@ -3,9 +3,15 @@
 Do steps 1 to 9 at least a day before the demo, and step 10 on the morning of it.
 Items marked **verify** are claims the demo makes that haven't been checked yet. Don't present one until it's ticked.
 
+## 0. The demo kit
+
+- [ ] `./kit doctor` passes
+- [ ] `./kit warm` the day before, so every combination is cached
+- [ ] `./kit up`, then rebuild **Today** once and **All Chainguard** once, so both columns have numbers
+
 ## 1. Chainguard sign-in and org
 
-- [ ] `chainctl auth login`
+- [ ] `chainctl auth login --social-login=google` with your Chainguard account (GitHub sign-in maps to a personal identity that can't see the demo org)
 - [ ] `chainctl iam organizations list` shows `fakecorp.meme`
 - [ ] `export ORG=fakecorp.meme` in both terminals
 
@@ -26,7 +32,7 @@ The current report is from August, ran against `sales-engineering`, and listed 6
 
 ## 4. Containers
 
-- [ ] **verify** A FIPS JRE exists in the org: `chainctl images repos list --parent "$ORG" | grep -i fips`
+- [x] FIPS images in the org: no plain FIPS JRE; `adoptium-jdk-fips` and `custom-python-fips` exist (checked Dec 7)
 - [ ] `brew install cosign`, then rehearse a signature check. Take the exact verify command from the image's provenance page in the Chainguard Console; don't type the identity flags from memory.
 - [ ] Pre-pull every image named in `demo/capture.py`, and run `grype db update`
 
@@ -37,8 +43,8 @@ The current report is from August, ran against `sales-engineering`, and listed 6
 
 ## 6. Pinned-version CVE backports
 
-- [ ] **verify** Whether Chainguard Libraries serves a remediated `tomcat-embed-core` 10.1.33 or `spring-webmvc` 6.1.15. If it does, it's the strongest moment in Station 2. If it doesn't, use the general statement in the runbook.
-- [ ] **verify** The same question for `jinja2` 3.1.2 or `requests` 2.31.0 on the remediated Python index
+- [x] Remediated Java (checked Dec 7): `spring-boot-starter-parent 3.2.12-0.cgr.1` and `tomcat-embed-core 10.1.33-0.cgr.2` exist; `spring-webmvc 6.1.15` has none. With the remediated parent, grype shows payments-api at 52 critical and high, down from 94
+- [x] Remediated Python (checked Dec 7): `werkzeug 2.3.7+cgr.3` exists on `python-remediated/simple/`; jinja2 3.1.2, requests 2.31.0, flask and gunicorn have none
 
 ## 7. GitHub and the Chainguard App
 

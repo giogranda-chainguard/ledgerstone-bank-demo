@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Same datasheet look as the published console: white / night, cobalt for Chainguard, brick for today.
+   Layout: cobalt strip, sticky switch bar, one card per service (today | this build), diffs, CI, job log. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf6);--mute:light-dark(#4a5063,#a5acc2);--zone:light-dark(#eef2ff,#111933);--line:light-dark(#d5dbef,#26314f);--cob:light-dark(#1240e0,#7d96ff);--risk:light-dark(#c8371e,#ff7d5e);--ok:light-dark(#127a3d,#5fd08b);--code:light-dark(#f6f7fb,#0f1424);--s0:light-dark(#7a1507,#ff5a3c);--s1:light-dark(#c8371e,#ff8a6b);--s2:light-dark(#e08a2c,#f0a75a);--s3:light-dark(#d6c25a,#d9c86e);--s4:light-dark(#b9bfd0,#4a5470)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(24px,2.8vw,34px)}h2{font-size:clamp(21px,2.2vw,27px)}h3{font-size:18px}
+a{color:var(--cob)}
+code,pre{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.wrap{max-width:1320px;margin:0 auto;padding:0 max(3vw,16px)}
+.strip{background:#1240e0;color:#fff;padding:16px 0}
+.strip .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+.strip p{margin:0;color:#dfe6ff;font-size:14px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:10px}
+.sw{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px 8px 8px;border-radius:8px;cursor:pointer;min-height:48px;font:500 14px Inter,sans-serif;text-align:left}
+.sw .knob{width:38px;height:22px;border-radius:11px;background:var(--s4);position:relative;flex:none;transition:background .2s}
+.sw .knob::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw[aria-checked=true]{border-color:var(--cob)}
+.sw[aria-checked=true] .knob{background:var(--cob)}
+.sw[aria-checked=true] .knob::after{transform:translateX(16px)}
+.sw small{display:block;color:var(--mute);font-size:12px;line-height:1.2}
+.sw:disabled{opacity:.45;cursor:not-allowed}
+.sw:focus-visible,.b:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
+.b{font:600 14px Inter,sans-serif;border:1px solid var(--cob);color:var(--cob);background:var(--bg);padding:10px 14px;border-radius:8px;cursor:pointer;min-height:48px}
+.b.primary{background:var(--cob);color:#fff}
+.b:disabled{opacity:.45;cursor:not-allowed}
+.b.ghost{border-color:var(--line);color:var(--ink)}
+.sp{flex:1}
+.vchip{font:12px ui-monospace,Menlo,monospace;color:var(--mute)}
+main{padding-block:20px 140px}
+.status{font-size:14px;color:var(--mute);margin:0 0 6px}
+.warn{font-size:14px;margin:12px 0;padding:10px 12px;border-left:4px solid var(--s2);background:var(--zone)}
+.err{border-left-color:var(--risk)}
+.card{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.card>h3 code{font-size:15px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,2.5vw,36px);margin-top:10px}
+.side{border-top:6px solid var(--k);padding-top:10px}
+.side>h3{color:var(--k);font-size:16px}
+.big{display:flex;flex-wrap:wrap;gap:4px 26px;margin:10px 0 4px}
+.big b{display:block;font:600 clamp(36px,5vw,64px)/1 "Space Grotesk",sans-serif;color:var(--k);font-variant-numeric:tabular-nums}
+.big span{font-size:13px;color:var(--mute)}
+.meta{font-size:14px;color:var(--mute)}
+.sev{display:flex;height:14px;margin-top:8px;background:var(--zone);border-radius:2px;overflow:hidden}
+.sev i{display:block;height:100%}
+.lay{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4em;gap:8px;align-items:center;font-size:13px;margin-top:6px}
+.lay .sev{margin:0}
+.lay em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:14px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.cves{margin-top:8px}
+.cve{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.5fr) 4.2em;gap:8px;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}
+.cve em{font-style:normal;font-weight:600;color:var(--s1);text-align:right}.cve em.c{color:var(--s0)}
+.run{margin-top:10px;font-size:14px;background:var(--code);border-radius:6px;padding:8px 10px}
+.run b.ok{color:var(--ok)}.run b.bad{color:var(--risk)}
+.run pre{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.empty{color:var(--mute);font-size:14px;padding:14px 0}
+details.df{border:1px solid var(--line);border-radius:6px;margin-top:10px;background:var(--code)}
+details.df summary{cursor:pointer;padding:10px 12px;font:600 14px Inter,sans-serif;min-height:44px;display:flex;align-items:center}
+details.df pre{margin:0;padding:0 12px 12px;overflow-x:auto}
+pre .p{color:var(--cob)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
+.ci{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pill{font-size:13px;padding:4px 10px;border-radius:12px;background:var(--zone)}
+.pill.done,.pill.success{background:color-mix(in srgb,var(--ok) 20%,transparent)}
+.pill.failed,.pill.failure{background:color-mix(in srgb,var(--risk) 22%,transparent)}
+.pill.running{background:color-mix(in srgb,var(--cob) 22%,transparent)}
+.drawer{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:2px solid var(--cob);max-height:46vh;display:flex;flex-direction:column}
+.drawer[hidden]{display:none}
+.drawer header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px max(3vw,16px)}
+.drawer header h3{font-size:15px;margin-right:6px}
+.drawer pre{margin:0;padding:6px max(3vw,16px) 14px;overflow:auto;flex:1;background:var(--code)}
+.drawer.min pre{display:none}
+@media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.sw .knob,.sw .knob::after{transition:none}}
+</style>
+</head>
+<body>
+<header class="strip"><div class="wrap"><h1 id="title">Same code, two supply chains</h1><p id="sub">Connecting to the local kit</p></div></header>
+<nav class="bar" aria-label="Chainguard products"><div class="wrap" id="controls"></div></nav>
+<main class="wrap" id="view"><p class="empty">Loading.</p></main>
+<section class="drawer min" id="drawer" hidden aria-label="Job progress">
+  <header><h3 id="jtitle">Job</h3><span id="jsteps" class="ci" style="margin:0"></span><span class="sp"></span><button class="b ghost" id="jtoggle" aria-expanded="false">Show log</button></header>
+  <pre id="jlog" aria-live="off"></pre>
+</section>
+<script>
+{
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=v=>Number(v||0).toLocaleString();
+const SEV=['Critical','High','Medium','Low','Negligible','Unknown'],SC=['var(--s0)','var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s4)'];
+const SW=[['containers','Chainguard Containers','base images'],['libraries','Chainguard Libraries','Maven and pip source'],['remediated','Remediated libraries','CVE fixes on pinned versions'],['actions','Chainguard Actions','CI uses: lines']];
+// Session key: taken from the URL once, then kept out of the address bar.
+const m=location.hash.match(/k=([\w-]+)/);if(m){sessionStorage.kitKey=m[1];history.replaceState(null,'',location.pathname)}
+const KEY=sessionStorage.kitKey||'';
+const api=(p,body)=>fetch(p,{method:body?'POST':'GET',headers:{'X-Kit-Key':KEY,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined}).then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j});
+let S=null,busy=false;
+const view=document.getElementById('view'),controls=document.getElementById('controls');
+
+function renderControls(){
+  const t=S.toggles,job=S.job&&S.job.status==='running';busy=!!job;
+  controls.innerHTML=SW.map(([k,l,s],i)=>`<button class="sw" role="switch" aria-checked="${!!t[k]}" data-k="${k}" ${k==='remediated'&&!t.libraries?'disabled title="Turn on Chainguard Libraries first"':''} ${busy?'disabled':''}><span class="knob" aria-hidden="true"></span><span>${l}<small>${s} · key ${i+1}</small></span></button>`).join('')+
+  `<button class="b ghost" data-preset="today" ${busy?'disabled':''}>Today</button><button class="b ghost" data-preset="all" ${busy?'disabled':''}>All Chainguard</button><span class="sp"></span>
+  <span class="vchip">${esc(S.variant)}</span>
+  <button class="b primary" id="rebuild" ${busy?'disabled':''}>Rebuild and run</button>
+  <button class="b" id="ci" ${busy?'disabled':''} title="Push this combination to ${esc(S.config.repo)} and follow the workflow">Run CI</button>
+  <button class="b ghost" id="stop" ${busy?'disabled':''}>Stop services</button>`;
+}
+controls.addEventListener('click',async e=>{
+  const sw=e.target.closest('.sw'),pre=e.target.closest('[data-preset]');
+  try{
+    if(sw){const t={...S.toggles,[sw.dataset.k]:sw.getAttribute('aria-checked')!=='true'};S=await api('/api/toggles',{toggles:t});render()}
+    else if(pre){const on=pre.dataset.preset==='all';S=await api('/api/toggles',{toggles:{containers:on,libraries:on,remediated:on,actions:on}});render()}
+    else if(e.target.id==='rebuild'){await api('/api/rebuild',{});refresh()}
+    else if(e.target.id==='ci'){await api('/api/ci',{});refresh()}
+    else if(e.target.id==='stop'){await api('/api/stop',{});refresh()}
+  }catch(err){flash(err.message)}
+});
+document.addEventListener('keydown',e=>{if(busy||e.metaKey||e.ctrlKey||e.target.closest('input,textarea'))return;const i='1234'.indexOf(e.key);if(i>=0){const b=controls.querySelector(`.sw[data-k=${SW[i][0]}]`);if(b&&!b.disabled)b.click()}});
+let flashMsg='';const flash=t=>{flashMsg=t;render()};
+
+const ch=s=>(s.by_severity.Critical||0)+(s.by_severity.High||0);
+const sevBar=(c,max)=>`<div class="sev">${SEV.map((s,i)=>c[s]?`<i style="width:${c[s]/max*100}%;background:${SC[i]}" title="${s}: ${n(c[s])}"></i>`:'').join('')}</div>`;
+const layers=(s,max)=>['os','language'].map(L=>{const c=(s.by_layer||{})[L]||{},tot=Object.values(c).reduce((a,b)=>a+b,0);return `<div class="lay"><span>${L==='os'?'OS packages':'Dependencies'}</span>${sevBar(c,max)}<em>${n(tot)}</em></div>`}).join('');
+const runBox=r=>!r?'':`<div class="run">${r.ok?'<b class="ok">Running</b>':'<b class="bad">Not responding</b>'} <code>${esc(r.request)}</code>${r.ok?` → HTTP ${r.status} in ${n(r.latency_ms)} ms, ready after ${r.ready_s}s`:''}${r.response?`<pre>${esc(JSON.stringify(r.response))}</pre>`:r.error?`<pre>${esc(r.error)}</pre>`:''}</div>`;
+function sideHtml(k,title,res,svc,max){
+  if(!res)return `<div class="side" style="--k:${k}"><h3>${title}</h3><p class="empty">Not built yet. ${k==='var(--risk)'?'Set the switches to Today and press Rebuild once.':'Press Rebuild and run.'}</p></div>`;
+  const x=res.services[svc],s=x.scan;
+  const top=(s.critical_high||[]).slice(0,5);
+  return `<div class="side" style="--k:${k}"><h3>${title}</h3>
+  <div class="big"><div><b>${n(ch(s))}</b><span>critical or high</span></div><div><b>${n(s.total)}</b><span>findings in total</span></div></div>
+  <div class="meta"><code>${esc(s.image)}</code> · ${n(Math.round(s.size_mb))} MB · ${s.has_shell?'has a shell':'no shell'} · built ${new Date(res.built_at).toLocaleTimeString([],{timeStyle:'short'})}${s.build_s!=null?` in ${n(s.build_s)}s`:''}</div>
+  ${layers(s,max)}
+  ${top.length?`<div class="cves">${top.map(c=>`<div class="cve"><code>${esc(c.id)}</code><code>${esc(c.pkg)} ${esc(c.ver)}</code><em class="${c.sev==='Critical'?'c':''}">${esc(c.sev)}</em></div>`).join('')}</div>`:''}
+  ${runBox(x.run)}</div>`;
+}
+const diffHtml=t=>esc(t).split('\n').map(l=>{const c=l.startsWith('+++')||l.startsWith('---')||l.startsWith('@@')?'x':l.startsWith('+')?'p':l.startsWith('-')?'m':'';return c?`<span class="${c}">${l}</span>`:l}).join('\n');
+
+function render(){
+  if(!S)return;
+  document.title=`${S.config.short}: demo console`;
+  document.getElementById('title').textContent=`${S.config.customer}: same code, two supply chains`;
+  document.getElementById('sub').textContent=`Chainguard org ${S.config.org} · ${S.config.customer} is fictional; every number comes from a build and scan on this machine.`;
+  renderControls();
+  const base=S.results[S.baseline],cur=S.results[S.image_variant],same=S.baseline===S.image_variant;
+  const svcs=['payments-api','fraud-scoring'];
+  const lbl=Object.entries(S.toggles).filter(([,v])=>v).map(([k])=>SW.find(s=>s[0]===k)[1]);
+  let h=flashMsg?`<div class="warn err">${esc(flashMsg)}</div>`:'';flashMsg='';
+  h+=`<p class="status">${same?'All switches off: this is how the bank builds today.':`This build: ${esc(lbl.join(', '))}.`} ${S.toggles.actions&&!S.toggles.containers&&!S.toggles.libraries?'Actions changes CI only, so the images match today; use Run CI to see it.':''}</p>`;
+  if(cur&&!same){const stale=Object.keys(S.diffs).length&&!cur;if(stale)h+=''}
+  for(const svc of svcs){
+    const vals=[base,cur].filter(Boolean).flatMap(r=>Object.values(r.services[svc].scan.by_layer||{}).map(c=>Object.values(c).reduce((a,b)=>a+b,0)));
+    const max=Math.max(1,...vals);
+    h+=`<section class="card"><h3><code>${svc}</code></h3><div class="pair">${sideHtml('var(--risk)','Today',base,svc,max)}${same?'':sideHtml('var(--cob)','This build',cur,svc,max)}</div></section>`;
+  }
+  h+=`<div class="legend">${SEV.slice(0,5).map((s,i)=>`<span><i style="background:${SC[i]}"></i>${s}</span>`).join('')}<span>Bars in each card share one scale.</span></div>`;
+  const D=Object.entries(S.diffs);
+  h+=`<section class="card"><h2>What changes</h2>${D.length?D.map(([f,d],i)=>`<details class="df"${i?'':' open'}><summary>${esc(f)}</summary><pre>${diffHtml(d)}</pre></details>`).join(''):'<p class="empty">Nothing yet: turn on a switch to see the exact files a team would change.</p>'}</section>`;
+  const ci=S.results['ci-'+S.variant];
+  h+=`<section class="card"><h2>CI on GitHub</h2>${ci?`<p>Last run for this combination: <a href="${esc(ci.url)}">${esc(ci.conclusion)}</a> on <code>${esc(ci.branch)}</code>, ${new Date(ci.finished).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}.</p><div class="ci">${ci.jobs.map(j=>`<a class="pill ${esc(j.conclusion)}" href="${esc(j.url)}">${esc(j.name)}: ${esc(j.conclusion)}</a>`).join('')}</div>`:`<p class="empty">Run CI pushes this combination to <code>${esc(S.config.repo)}</code> on a <code>demo/…</code> branch and follows the workflow here.</p>`}</section>`;
+  view.innerHTML=h;
+  drawJob(S.job);
+}
+
+const drawer=document.getElementById('drawer'),jlog=document.getElementById('jlog'),jt=document.getElementById('jtoggle');
+let jobId=null;
+jt.addEventListener('click',()=>{const min=drawer.classList.toggle('min');jt.textContent=min?'Show log':'Hide log';jt.setAttribute('aria-expanded',!min)});
+function drawJob(j){
+  if(!j)return;drawer.hidden=false;
+  document.getElementById('jtitle').textContent=`${j.title}: ${j.status}`;
+  document.getElementById('jsteps').innerHTML=j.steps.map(s=>`<span class="pill ${s.status}">${esc(s.name)}</span>`).join('');
+}
+function listen(){
+  const es=new EventSource(`/api/events?k=${encodeURIComponent(KEY)}`);
+  es.onmessage=ev=>{const j=JSON.parse(ev.data);
+    if(j.id!==jobId){jobId=j.id;jlog.textContent=''}
+    if(j.lines.length){const atEnd=jlog.scrollTop+jlog.clientHeight>=jlog.scrollHeight-30;jlog.textContent+=j.lines.join('\n')+'\n';if(jlog.textContent.length>400000)jlog.textContent=jlog.textContent.slice(-300000);if(atEnd)jlog.scrollTop=jlog.scrollHeight}
+    const was=busy;S&&(S.job=j);drawJob(j);
+    if(j.status!=='running'&&was)refresh();else if(j.status==='running'&&!was)renderControls();
+  };
+  es.onerror=()=>{document.getElementById('sub').textContent='Lost the connection to ./kit up. Is it still running?'};
+}
+async function refresh(){try{S=await api('/api/state');render()}catch(e){view.innerHTML=`<div class="warn err">${esc(e.message)}. Open the exact URL that <code>./kit up</code> printed.</div>`}}
+refresh().then(listen);
+}
+</script>
+</body>
+</html>
