@@ -1,116 +1,200 @@
-# Run of show: Ledgerstone Bank before and after (60 minutes, with a 45-minute cut)
+# Presenter guide: Ledgerstone Bank, same code, two supply chains
 
-Audience: a CISO who may leave early, plus AppSec and platform engineers who stay.
-So the business case comes first, in the first 14 minutes, and the live demo follows.
+A 60-minute demo, with a 45-minute cut, for a CISO who may leave early plus AppSec and platform engineers who stay. The business case is done by minute 14; the live demo follows.
 
-Screens to have open, in this order:
+This guide covers setup, the run of show with what to do and what to say, recovery, and cleanup. [CHECKLIST.md](CHECKLIST.md) covers the one-time environment setup. The deck's speaker notes carry the same talk tracks in short form.
 
-1. The slide deck (Chainguard template)
-2. The before/after console: `demo/index.html`, or its published link
-3. Terminal A, "laptop": in this repo on `main`
-4. Terminal B, "Chainguard": in this repo, ready for `chainctl develop`
-5. GitHub: `brumef2g2/ledgerstone-bank-demo`, with the Chainguard App's migration PR (#4) open in a tab
-6. The fallback screen recording of the Workspaces segment
+Numbers below were checked on December 7, 2026, with grype 0.119. Rescan before each demo (see "The day before"). If a number on screen differs from this guide, trust the screen and say the screen's number.
 
-For the switch-by-switch version of stations 1 and 2, run `./kit up` and use its console instead of the static one (see README, "The demo kit"). Run `./kit warm` the day before.
+---
 
-Every live step has a fallback. If a command hangs for more than 20 seconds, switch to the console page, which shows the same evidence from the capture run.
+## Part 1: Before the demo
 
-## 0:00 to 0:05: Hook, the Trivy week (slides)
+### One time, per presenter
 
-Say: "On March 19 this year, a security scanner, the thing banks run to stay safe, became a credential harvester in thousands of pipelines. Five days later a library pulled about 95 million times a month shipped a payload that ran every time Python started. Neither was a CVE. Your scanners were green."
+Work through [CHECKLIST.md](CHECKLIST.md). At the end of it you have:
 
-Then ask: "If this happened at Ledgerstone on a Thursday afternoon, how long until you could say which pipelines ran it, and which secrets they held?"
+- `chainctl` signed in with your Chainguard Google account, and able to see `fakecorp.meme`
+- Libraries (Java and Python), Actions and Skills entitlements on `fakecorp.meme`
+- This repo on GitHub, with the Chainguard App installed and linked, and the App's migration pull request [#4](https://github.com/brumef2g2/ledgerstone-bank-demo/pull/4) open with all four checks passing
+- `./kit doctor` printing `Ready.`
 
-## 0:05 to 0:10: The route (slides, or the story page)
+### The day before (about 30 minutes, mostly waiting)
 
-Show the six stations. Make one point: open source gets into the bank at six places, and today each one draws from an unverified source. Then: "We're going to change where each piece comes from, not how your engineers work."
+In this repo, on `main`:
 
-## 0:10 to 0:14: What it's worth, and how we'd prove it (slides)
+```sh
+git pull
+./kit doctor        # every line [ok]; "Ready." at the end
+./kit warm          # rebuilds and rescans all 6 combinations, so the numbers and EPSS are current
+./kit ci-secrets    # answer y; Libraries pull tokens for CI, valid 72 hours
+./kit up            # prints:  open: http://127.0.0.1:8787/#k=...
+```
 
-The overhead model and the 90-day plan headline. The point to land: the POV is preview-first, and nothing is enforced until the team has seen what would change.
+Open the link `./kit up` printed, then in the console:
+
+1. Press **Today**, then **Rebuild and run**. Wait for the drawer at the bottom to show every step done.
+2. Press **All Chainguard**, then **Rebuild and run**.
+3. Scroll to "Assume breach" and press **Run the breach check**.
+4. Press **Run CI**, and let it finish (about 8 minutes). The "CI on GitHub" section then links a passing run for the All Chainguard combination.
+5. Check that pull request #4 still shows four passing checks. If `main` has changed since, run `gh pr update-branch 4 --rebase` and let the checks rerun.
+6. Rehearse Station 4 once in Terminal B, and record it (90 seconds) as the fallback.
+
+### 30 minutes before
+
+1. Close everything you don't need. Notifications off, one browser profile, terminals at 20 pt or larger.
+2. If the console isn't running: `./kit up` and open the new link. The key in the link changes every start, and leaves the address bar once the page loads.
+3. In the console, press **Today**. Both columns now show today's build; the switches are all off.
+4. Open these, in this order:
+   1. The deck
+   2. The kit console, on **Today**
+   3. Terminal A, "laptop": this repo, on `main`
+   4. Terminal B, "Chainguard": this repo, ready for `chainctl develop`
+   5. GitHub: pull request #4 in one tab, and the HARDENING.md for `chainguard-actions/aquasecurity-trivy-action` in another
+   6. The fallback recording of Station 4
+5. Run `chainctl auth status` in Terminal A. If it says the session expired, `chainctl auth login` now, not on stage.
+
+### How the console works (read once)
+
+- **Four switches**, keys 1 to 4: Chainguard Containers, Chainguard Libraries, Remediated libraries (needs Libraries on), Chainguard Actions. **Today** and **All Chainguard** set them all at once.
+- **Every combination is already built.** Flipping a switch shows that combination's saved results at once: the left column is always Today, the right column is "This build". **Rebuild and run** rebuilds, rescans and restarts the services for real; from the cache it takes about a minute, and the drawer shows each step and the log.
+- **What changes** shows the exact file diff for the switches that are on. This is the change a team would make.
+- **Each service card** shows critical and high findings, total findings, and a risk row: known exploited (on CISA's KEV list), likely exploited (EPSS of 10% or more), and the highest EPSS. Below the cards, a spotlight shows today's worst finding and whether this build still has it.
+- **Assume breach** shows what an attacker with code running in each image would find.
+- **Run CI** pushes the current combination to a `demo/…` branch and follows the GitHub Actions run. Only one job runs at a time, so Run CI blocks Rebuild until it finishes.
+
+---
+
+## Part 2: Run of show
+
+Each segment has the time, what to **do**, and what to **say**. "Say" lines are written to be read aloud; put them in your own words once you know them.
+
+### 0:00 to 0:05: The hook (slides 1 to 3)
+
+**Do:** Slide 2, then slide 3.
+
+**Say:** "On March 19 this year, a security scanner, the thing banks run to stay safe, became a credential harvester in thousands of pipelines. Five days later a library pulled about 95 million times a month shipped a payload that ran every time Python started. Neither was a CVE. Your scanners were green."
+
+**Ask:** "If this happened at Ledgerstone on a Thursday afternoon, how long until you could say which pipelines ran it, and which secrets they held?"
+
+Let them answer. Don't fill the silence.
+
+### 0:05 to 0:10: The route (slide 4)
+
+**Do:** Slide 4, or the story page's route map.
+
+**Say:** "Open source gets into the bank at six places: the laptop, the agent's skills, the dependencies, the base images, CI, and what you ship. Today every one of them draws from a source nobody verified. We're going to change where each piece comes from, not how your engineers work."
+
+### 0:10 to 0:14: What it's worth, and how we'd prove it (slides 5 and 6)
+
+**Say (slide 5):** "For a 600-engineer bank, the Trivy week cost about 828 hours of scrambling today, and about 12 on Chainguard. Across a year, the triage and rebuild toil comes to about 28 engineer-years." If asked: the 28 comes from the model on the story page; Forrester's 233% ROI is their composite organization, for Containers only.
+
+**Say (slide 6):** "The first 90 days are inventory first and enforce last. Nothing is blocked until your team has seen, in preview, exactly what would change."
 
 > The CISO can leave here with the whole story.
 
-## 0:14 to 0:22: Station 1, base images (live)
+### 0:14 to 0:22: Station 1, base images (slides 7 and 8, then live)
 
-Terminal A:
+**Do:**
+
+1. Switch to the console, on **Today**.
+2. **Say:** "This is Ledgerstone today: two services, built and scanned on this laptop a few minutes ago. fraud-scoring has 436 critical and high findings, and the image is 1.6 GB."
+3. Press **1** (Chainguard Containers). Open **What changes**: only the two `FROM` lines changed.
+4. Press **Rebuild and run**. While the drawer runs (about a minute), talk through the diff.
+5. When it finishes, point at fraud-scoring.
+
+**Say:** "Same code, same scanner, a different base image. fraud-scoring goes from 436 critical and high to 3, and from 1.6 GB to 137 MB. It runs as a non-root user, with no shell. And the service still answers: here's the live call to /v1/score."
+
+**Then point at payments-api:** "payments-api barely moved: still 94. Its risk isn't in the operating system. Hold that thought."
+
+**Optional, in Terminal A** (tactile, 20 seconds):
 
 ```sh
-docker images --format '{{.Repository}}:{{.Tag}}  {{.Size}}' | grep -E 'python|temurin|chainguard'
-grype python:3.12 --only-fixed -q | head -15
-grype cgr.dev/chainguard/python:latest -q
-docker run --rm --entrypoint /bin/sh cgr.dev/chainguard/python:latest -c 'echo hi'   # fails: no shell
+docker run --rm --entrypoint /bin/sh cgr.dev/chainguard/python:latest -c 'echo hi'   # fails: there is no shell
 ```
 
-Console: Base images. Use presenter reveal and press space to show the Chainguard side.
+**Say:** "The 3 left aren't in the image. They're in fraud-scoring's own Python dependencies, which is Station 2. Everything Chainguard ships in the image is covered by its SLA: 7 days for critical, 14 for everything else."
 
-Say: "Same day, same scanner. The 3 left on the Chainguard side are medium and lower with no upstream fix yet, and they're covered by a 7-day SLA for critical and 14 days for everything else."
+**Bank tie-in, FIPS:** `fakecorp.meme` has `adoptium-jdk-fips` and `custom-python-fips`, but no plain FIPS JRE. If FIPS comes up, show one of those in the Chainguard Console.
 
-Bank tie-in: FIPS. `fakecorp.meme` has no FIPS JRE; show `adoptium-jdk-fips` or `custom-python-fips` in the Console instead.
+### 0:22 to 0:30: Station 2, dependencies, then score to risk (slides 9 and 10, then live)
 
-Fallback: the console's Base images station.
+**Do, part 1: where the packages come from.**
 
-## 0:22 to 0:30: Station 2, dependencies (live)
-
-Terminal A, from the Libraries validation scripts repo:
+1. Press **2** (Chainguard Libraries). Open **What changes**: `settings.xml` points Maven at Chainguard, the pip install uses the Chainguard index, and the build gets short-lived credentials as BuildKit secrets.
+2. Numbers don't move, and that's the point. **Say:** "Same versions, now built from source by Chainguard instead of downloaded from Maven Central and PyPI. That doesn't change CVE counts. It changes whether a poisoned upload can reach you."
+3. In Terminal A, from the Libraries validation scripts repo:
 
 ```sh
 ORG=fakecorp.meme ./libraries-test-python.sh
-chainctl libraries packages malware list | head
+chainctl libraries packages malware list --ecosystem PYTHON --package litellm --version 1.82.8
 ```
 
-Console: Dependencies.
+**Say:** "That's the LiteLLM version from slide 3, on Chainguard's malware blocklist as publicly confirmed malware. A row back means blocked: the index never serves it." The list has about 230 entries across ecosystems; `chainctl libraries packages malware list | head` shows a sample.
 
-Say: "payments-api's 94 critical and high findings aren't in the OS. They're in Spring Boot 3.2.12 and Tomcat 10.1.33, pins your change board hasn't moved. CVE-2025-24813 is a remote code execution bug in that exact Tomcat."
+Never install a malicious package, on any machine. The malware demo is an index lookup that returns a refusal.
 
-Then the remediated moment (checked December 7): Spring Boot's parent has a remediated build, `spring-boot-starter-parent 3.2.12-0.cgr.1`. In the kit console, turn on **Remediated libraries** and show the one-line pom diff. Grype then reports payments-api at **52** critical and high, down from 94, not zero. Most of the rest are in Tomcat 10.1.55, which the remediated parent moves to, plus Jackson 2.15.4. Grype doesn't read Chainguard's VEX for remediated builds, so it still flags `spring-boot 3.2.12-0.cgr.1` itself. Say "about half, with the same version line", never "all fixed". `tomcat-embed-core 10.1.33-0.cgr.2` and `werkzeug 2.3.7+cgr.3` also exist, if anyone asks about a single pin.
+**Do, part 2: the remediated moment.**
 
-Then move from score to risk (checked December 7). Each card's second row counts findings by exploit evidence, not severity: known exploited (on CISA's KEV list), likely exploited (EPSS of 10% or more), and the highest EPSS. payments-api today: **1** known exploited, **7** likely exploited, highest EPSS 99.9%. All Chainguard: **0**, **0**, 2.4%. Point to the spotlight under payments-api: CVE-2025-24813, which CISA listed on April 1, 2025, with a fix deadline of April 22. Flip the switches one at a time: it stays with Containers or Libraries alone, and only goes when **Remediated libraries** is on.
+1. Press **3** (Remediated libraries). Open **What changes**: one line in `pom.xml`, the Spring Boot parent from `3.2.12` to `3.2.12-0.cgr.1`.
+2. Press **Rebuild and run**.
 
-Say: "52 sounds like half the problem. Look at what's left: nothing on CISA's list and nothing above a 3% chance of exploitation. The one being used in real attacks is gone."
+**Say:** "payments-api's 94 critical and high findings are in Spring Boot 3.2.12 and Tomcat 10.1.33, pins your change board hasn't moved. Chainguard backports the fixes onto the same version line. One line changes, and payments-api goes from 94 to 52."
 
-Two honest caveats, in case a practitioner asks:
+Don't say "all fixed". The rest are mostly in Tomcat 10.1.55 and Jackson 2.15.4, and grype doesn't read Chainguard's VEX for remediated builds, so it still flags `spring-boot 3.2.12-0.cgr.1` itself.
 
-- CVE-2025-24813 needs Tomcat's default servlet to accept writes, and Spring Boot doesn't register that servlet by default, so this app is probably not exploitable through it. Don't claim it is. The point is that the scanner, the auditors and CISA all flag it, and someone has to patch it or prove it can't be reached, every time.
-- fraud-scoring today shows 1 known exploited: an OpenSSH bug that affects musl-based systems. Debian rates it Negligible, and the image only has the client. The console leaves it out of the spotlight. If asked, it's a good example of the triage work a flagged-but-inapplicable CVE still creates.
+**Do, part 3: from score to risk.** Point at payments-api's risk row, then the spotlight under it.
 
-Assume breach (2 minutes). Press **Run the breach check** under "Assume breach". Say: "Suppose one of these does get exploited. What does the attacker have to work with?" Today, both services run as root with a shell, curl, wget, apt-get and perl; fraud-scoring also has gcc and ssh. Chainguard: non-root, no shell, no download tools; fraud-scoring keeps pip, because the Python image ships it. Each check starts a throwaway container with networking off and tries each tool by name; nothing is downloaded or changed.
+| payments-api | Today | All Chainguard |
+|---|---|---|
+| Critical and high | 94 | 52 |
+| Known exploited (CISA KEV) | 1 | 0 |
+| Likely exploited (EPSS ≥ 10%) | 7 | 0 |
+| Highest chance of exploit in 30 days | 99.9% | 2.4% |
 
-Policy moment:
+**Say:** "52 sounds like half the problem. So look at risk instead of score. Today, one of these is on CISA's list of CVEs being used in real attacks: CVE-2025-24813, remote code execution in Tomcat. CISA listed it on April 1, 2025, and gave agencies until April 22 to fix it. Seven more have at least a 10% chance of being exploited in the next 30 days. In this build: none on CISA's list, nothing above 2.4%. The one being exploited right now is gone."
+
+**Optional, if the room is engaged:** flip **3** off and on. The spotlight says "Still in this build" with Containers and Libraries alone, and "Not in this build" only with Remediated on. **Say:** "Containers didn't fix it, and moving the source didn't fix it. Remediated libraries did."
+
+**Do, part 4: assume breach.** Scroll to "Assume breach" and press **Run the breach check** (about 7 seconds).
+
+**Say:** "Now suppose one of these does get exploited. What does the attacker have to work with? Today, both services run as root, with a shell, curl and wget to download tools, apt-get to install more, and perl. fraud-scoring also has gcc and ssh. On Chainguard: a non-root user, no shell, no download tools, no package manager. fraud-scoring keeps pip, because the Python image ships it. Every check starts a throwaway container with networking off and tries each tool by name. Nothing is downloaded or changed."
+
+**Do, part 5: policy in preview.**
 
 ```sh
 chainctl libraries policy enable ledgerstone-cooldown --ecosystem=PYTHON --mode=PREVIEW
 ```
 
-Say: "Preview mode shows what would have been blocked over the last 30 days, before anything is enforced."
+**Say:** "Preview mode shows what this policy would have blocked over the last 30 days, before anything is enforced."
 
-Never install a malicious package, on any machine. The malware demo is an index lookup that returns a refusal.
+### 0:30 to 0:38: Station 3, CI actions (slide 11, then live)
 
-## 0:30 to 0:38: Station 3, CI actions (live)
+**Do:**
 
-GitHub: open the pre-staged pull request from the Chainguard App, [#4](https://github.com/brumef2g2/ledgerstone-bank-demo/pull/4). Don't merge it. Show:
-
-1. The description's table, one row per action with its Chainguard equivalent, and the diff: only `uses:` lines changed, each pinned to a commit SHA
-2. The checks on the PR: both services build with the hardened actions, because a CI change rebuilds both
-3. The HARDENING.md report for `chainguard-actions/aquasecurity-trivy-action@v0.36.0`: 7 findings, including script injection and environment-file injection
-4. Settings > Actions > General: `chainguard-actions/*` in the allowed list
-
-Console: CI actions.
-
-Live, in Terminal A (read-only; it uses your `gh` token to read the workflows):
+1. In the console, press **4** (Chainguard Actions). Open **What changes**: only the `uses:` lines in `ci.yml`.
+2. Press **Run CI** now. It takes about 8 minutes; you come back to it at the end of Station 4.
+3. In Terminal A (read-only; it reads the workflows with your `gh` token):
 
 ```sh
 chainctl actions discover .
 ```
 
-Checked December 7: all 7 actions in `ci.yml` have a Chainguard equivalent at the same version. `fakecorp.meme` has had an Actions entitlement since December 7.
+**Say:** "Seven community actions in Ledgerstone's CI. Every one has a Chainguard equivalent at the same version."
 
-Say: "Five of these seven had nothing to fix at this version. That's still the point: the next upstream release, or a retag like Trivy's, gets checked before it reaches your pipeline. Dependabot would have opened a PR straight to the malicious commit."
+4. Switch to GitHub, pull request #4. Show the description's table, the diff, and the checks.
 
-## 0:38 to 0:48: Station 4, agents and skills (live)
+**Say:** "Nobody wrote this pull request. The Chainguard App opened it: one row per action, the same version, each pinned to an exact commit. Both services built and passed with the hardened actions. Your team reviews and merges; that's the whole migration."
 
-Terminal A, the laptop. This shows filenames only; never print a token on screen:
+Don't merge #4. It's the demo's "before" state on `main`.
+
+5. Open the HARDENING.md for `chainguard-actions/aquasecurity-trivy-action@v0.36.0`: 7 findings, including script injection and environment-file injection.
+
+**Say:** "Five of these seven had nothing to fix at this version. That's still the point: the next upstream release, or a retag like Trivy's in March, gets checked before it reaches your pipeline. Dependabot would have opened a pull request straight to the malicious commit."
+
+### 0:38 to 0:48: Station 4, agents and skills (slide 12, then live)
+
+**Do, Terminal A, the laptop.** This shows filenames only. Never print a token on screen.
 
 ```sh
 ls ~/.ssh ~/.aws 2>/dev/null
@@ -118,9 +202,9 @@ gh auth status
 cat .claude/skills/pr-risk-summary/SKILL.md | head -8
 ```
 
-Say: "A coding agent here reads all of this, and so does every package it installs. And this skill came from a Slack thread."
+**Say:** "A coding agent on this laptop can read all of this, and so can every package it installs. And this skill came from a Slack thread."
 
-Terminal B, Chainguard:
+**Do, Terminal B, Chainguard:**
 
 ```sh
 chainctl develop            # opens the microVM session with this repo synced
@@ -129,7 +213,9 @@ gh auth status              # still works: the credential is added outside the V
 claude                      # Claude Code, ready in the session
 ```
 
-Then the skills:
+**Say:** "The agent gets the repo and the tools. Your keys stay outside the VM, and are added to requests on the way out."
+
+**Then the skills:**
 
 ```sh
 chainctl skills list --group public/github.com/github/awesome-copilot | head -20
@@ -137,33 +223,86 @@ chainctl skills describe skills.cgr.dev/public/github.com/github/awesome-copilot
 chainctl skills install skills.cgr.dev/public/github.com/github/awesome-copilot/add-educational-comments:latest
 ```
 
-The hardened public catalog is at `skills.cgr.dev/public/…`, about 2,400 skills, namespaced by upstream source (checked December 7). The older `skills.cgr.dev/chainguard/…` paths return nothing or Forbidden. `describe` shows the upstream repo and the exact commit Chainguard hardened from. `fakecorp.meme` also has a Skills entitlement for its private registry, at `skills.cgr.dev/fakecorp.meme/`. Pushing to it needs `chainctl skills accept-terms --group fakecorp.meme` first.
+**Say:** "This is the hardened public catalog: about 2,400 skills, each tagged with the upstream commit Chainguard hardened it from. Instead of a SKILL.md from a Slack thread, the agent installs a signed, reviewed one. Both Workspaces and Skills are in beta. What you saw is the model."
 
-Say: "Both are in beta. What you saw is the model: the agent gets the repo and the tools, not your keys."
+**Do:** Back in the console, scroll to "CI on GitHub". The Run CI you started in Station 3 should be done. **Say:** "And that's the full combination, every switch on, building green in your GitHub."
 
-Fallback: play the recording.
+**Fallback:** play the recording.
 
-## 0:48 to 0:53: Ship and prove (slides)
+### 0:48 to 0:53: Ship and prove (slide 13)
 
-Map the evidence to the bank's obligations: PCI DSS 4.0 6.3.2 (component inventory) and 6.3.3 (critical patches within a month), NYDFS Part 500 (application security, vulnerability management, asset inventory), FFIEC and OCC third-party risk, and SOX change-management evidence. Frame it as evidence that supports those controls, never as "compliant".
+**Say:** "Everything you saw produces evidence for the controls you already report on." Then walk the slide: PCI DSS 4.0 6.3.2 and 6.3.3, NYDFS Part 500, FFIEC and OCC third-party risk, SOX change management.
 
-## 0:53 to 1:00: The 90-day plan, POV ask, Q&A (slides)
+Frame it as evidence that supports those controls, never as "compliant". PCI DSS 4.0 6.3.3 asks for critical patches within one month; Chainguard's SLA for critical is 7 days.
 
-The ask: a 30-day POV on two services. Libraries policies start in preview, Actions comes through the Chainguard App, and the top 5 images go first.
+### 0:53 to 1:00: The ask, then Q&A (slides 14 and 15)
+
+**Say:** "Here's what we'd propose: a 30-day POV on payments-api and fraud-scoring. Libraries policies run in preview first, Actions arrive through the Chainguard App, and the top 5 images go first. We agree on success criteria up front: the before and after CVE baseline, every action hardened, and a preview report of what would have been blocked."
+
+Then take questions. Leave the story page and console links with the team.
 
 ---
 
-## The 45-minute cut
+## Part 3: The 45-minute cut
 
-| Segment | 60 min | 45 min |
-|---|---:|---:|
-| Hook + route | 10 | 7 |
-| Worth + plan headline | 4 | 3 |
-| Base images | 8 | 6 |
-| Dependencies | 8 | 6 |
-| CI actions | 8 | 6 |
-| Agents and skills | 10 | 8 |
-| Ship and prove | 5 | 3 |
-| Plan, ask, Q&A | 7 | 6 |
+| Segment | 60 min | 45 min | What to drop |
+|---|---:|---:|---|
+| Hook and route | 10 | 7 | |
+| Worth and plan | 4 | 3 | |
+| Base images | 8 | 6 | Skip the rebuild: flip **1** and show the saved numbers. Skip the terminal |
+| Dependencies and risk | 8 | 6 | Skip the Libraries test script and the switch-flipping; keep remediated, risk and breach |
+| CI actions | 8 | 6 | Skip Run CI; show the earlier run's link instead |
+| Agents and skills | 10 | 8 | Skip `describe` |
+| Ship and prove | 5 | 3 | |
+| Ask and Q&A | 7 | 6 | |
 
-In the 45-minute cut, skip the `grype` runs in Station 1: show the console and only the "no shell" command.
+---
+
+## Part 4: If something goes wrong
+
+| What happens | What to do |
+|---|---|
+| A rebuild hangs or fails | Say "let's look at the last build" and flip the switch: the saved results show at once. Check the drawer's log afterwards |
+| A Libraries build fails with HTTP 500 | The kit retries once by itself. If it fails again, use the saved results |
+| The console shows "Lost the connection to ./kit up" | Ctrl-C the terminal, `./kit up`, open the new link. Results and switch positions are kept |
+| The page says "missing or wrong session key" | You opened an old link. Use the one the current `./kit up` printed |
+| `chainctl` says the session expired | `chainctl auth login` (opens a browser). Do it off-screen if you can |
+| Run CI fails at the Libraries step | The repo secrets expired. Show the earlier passing run, and run `./kit ci-secrets` after the demo |
+| Run CI says another job is running | A rebuild is still going. Wait for the drawer, then press it again |
+| `chainctl develop` hangs | Play the recording |
+| Any command hangs for 20 seconds | Move on to the console, which shows the same evidence |
+
+---
+
+## Part 5: After the demo
+
+```sh
+# in the console: press Stop services, then Today; or from a terminal:
+docker rm -f kit-payments-api kit-fraud-scoring
+gh secret delete CHAINGUARD_JAVA_IDENTITY_ID --repo brumef2g2/ledgerstone-bank-demo
+gh secret delete CHAINGUARD_JAVA_TOKEN       --repo brumef2g2/ledgerstone-bank-demo
+gh secret delete CHAINGUARD_PYTHON_IDENTITY_ID --repo brumef2g2/ledgerstone-bank-demo
+gh secret delete CHAINGUARD_PYTHON_TOKEN     --repo brumef2g2/ledgerstone-bank-demo
+```
+
+Then Ctrl-C `./kit up`. Leave pull request #4 open for the next demo. The `demo/…` branches that Run CI pushed can stay; each Run CI overwrites its own branch.
+
+---
+
+## Part 6: Questions to expect
+
+**"Why are there still 52 critical and high in payments-api?"** Most are in Tomcat 10.1.55 and Jackson 2.15.4, on the same version line the bank pinned. Grype doesn't read Chainguard's VEX statements for remediated builds, so it also still flags the remediated Spring Boot itself. None of the 52 is on CISA's KEV list, and none has an EPSS above 2.4%.
+
+**"Is payments-api actually exploitable through CVE-2025-24813?"** Probably not. The attack needs Tomcat's default servlet to accept writes, and Spring Boot doesn't register that servlet by default. The point is that the scanner, the auditors and CISA all flag it, and someone has to patch it or prove it can't be reached, every time. Don't claim a live exploit.
+
+**"fraud-scoring shows a known-exploited CVE today. Which one?"** CVE-2026-123158, in the OpenSSH client. It affects musl-based systems; Debian rates it Negligible. The console leaves it out of the spotlight on purpose. It's a good example of the triage a flagged but inapplicable CVE still costs.
+
+**"Why does the Chainguard Python image still have pip?"** The `python:latest` runtime image ships it, and the breach check shows it rather than hiding it. pip with no shell, no download tools and no network tools is still a much smaller foothold than today's image. If the account needs it gone, ask the Chainguard product team what they recommend; don't improvise an answer.
+
+**"Where do EPSS and KEV come from?"** EPSS is FIRST's model of the chance a CVE is exploited in the next 30 days. KEV is CISA's catalog of CVEs exploited in real attacks. Grype ships both in its database, so the numbers here are from the same scan, not looked up separately.
+
+**"Can you show a live exploit?"** Not from this kit. If the account needs one, ask Chainguard's security research team for an approved demo, run it in an isolated lab, and tell the bank's security team in advance.
+
+**"Do we have to use the Chainguard App?"** No. The hardened actions work by changing `uses:` lines by hand; the App just opens and maintains that pull request for you across repositories. On a private repo, the App needs its GitHub account linked to the Chainguard org.
+
+**"Are Workspaces and Skills generally available?"** Both are in beta. Say so.
