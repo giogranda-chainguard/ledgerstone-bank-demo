@@ -25,7 +25,8 @@ git diff main after --stat
 
 - `demo/capture.py` runs the real scanners and writes `demo/results.json` for the before/after console.
 - `demo/pull-tokens.sh` mints Chainguard Libraries pull tokens for the `after` builds.
-- `RUNBOOK.md` is the presenter guide: setup, the minute-by-minute run of show with talk tracks, recovery, cleanup and Q&A.
+- `RUNBOOK.md` is the presenter guide for a 90-minute demo, with a 60-minute cut: setup, the minute-by-minute run of show with a live before and after for each product, talk tracks, recovery, cleanup and Q&A.
+- `demo/reach.sh` shows what any process can reach: credential files, a `gh` token, ssh-agent keys and secret-named variables. Run it on the laptop, then inside a Workspaces session. It prints names and counts only.
 - `CHECKLIST.md` lists everything to set up and verify the day before.
 
 Ledgerstone Bank is fictional. The vulnerabilities, findings and attack history shown in the demo are real and captured from live tools.

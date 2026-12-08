@@ -30,7 +30,8 @@ The current report is from August, ran against `sales-engineering`, and listed 6
 - [ ] In the scripts repo, run `ORG=fakecorp.meme ./libraries-bulk-test-python.sh`, then `./libraries-bulk-test-java.sh`
 - [ ] Read the anomalies section. If any "served despite blocklist" rows remain, know what they are before the demo. They're usually blocklist false positives on popular packages.
 - [ ] `ORG=fakecorp.meme ./libraries-test-python.sh` passes (this is the live Station 2 command)
-- [ ] **verify** Create the `ledgerstone-cooldown` policy and rehearse `--mode=PREVIEW`, following the Repository policies docs. The runbook's `policy enable` command assumes the policy already exists.
+- [x] `chainctl libraries policy binding list --parent fakecorp.meme` shows `default-7d-cooldown` in ENFORCE mode for all five ecosystems (December 8). The demo only lists it; don't run `policy enable` on this org
+- [ ] **verify** Slide 11's "30 days" preview window, before you say it out loud
 
 ## 4. Containers
 
@@ -63,13 +64,16 @@ The current report is from August, ran against `sales-engineering`, and listed 6
 
 ## 8. Workspaces and Skills (both beta)
 
-- [ ] `chainctl develop init` for `fakecorp.meme`, then confirm the free allowance is active
-- [ ] Run `chainctl develop` in this repo once, end to end: the session opens, `claude` starts, and `gh auth status` works inside it
+- [x] Workspaces is active on `fakecorp.meme`: `chainctl plans describe --parent fakecorp.meme` shows the Enterprise plan with `workspaces | active` (December 8). No `chainctl develop init` needed; that signs an org up for the Starter plan
+- [ ] `chainctl develop github login`, so sessions can use GitHub as you
+- [ ] If the first session asks for terms, stop: `chainctl develop accept-terms` accepts the Secured Platform Terms and the MSLA for the whole org, and is the org owner's call
+- [ ] Run `chainctl develop --parent fakecorp.meme` in this repo once, end to end: the session opens, `sh demo/reach.sh` shows nothing to reach, `gh auth status` works, and `claude` starts
+- [ ] Run `sh demo/reach.sh` on the laptop too, and check that nothing on its list surprises you before a room sees it
 - [x] `chainctl skills entitlements list --parent "$ORG"` shows an entitlement (`fakecorp.meme`: yes, December 7)
 - [x] `chainctl skills list --group public --recursive` returns the hardened catalog. It moved from `chainguard/` to `public/`.
 - [ ] Optional, only to push a private skill: `chainctl skills accept-terms --group "$ORG"` (accepts legal terms for the org; ask the org owner)
 - [ ] **verify** The exact `chainctl skills harden` syntax for a local directory, before showing it
-- [ ] Record a 90-second fallback video of Terminal B
+- [ ] Record a 2-minute fallback video of Station 4: `reach.sh` on the laptop, then in the session
 
 ## 9. Screens
 
