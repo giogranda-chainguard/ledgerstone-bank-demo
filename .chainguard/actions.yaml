@@ -1,0 +1,6 @@
+# Turns on the Chainguard App (Guardener) for this repository: it comments on
+# pull requests that add upstream actions, and opens migration pull requests.
+# Put this in the org-level .github repository to cover every repository.
+enabled: true
+migrate:
+  enabled: true
