@@ -1,6 +1,7 @@
 #!/bin/sh
 # What could a process running here reach? Run it on the laptop, then inside
-# a Workspaces session (chainctl develop), and compare.
+# a Workspaces session (chainctl develop), and compare. Inside a session it
+# also quotes the platform's guide, which says every token there is a placeholder.
 #
 # It prints names and counts only. It never prints, copies or sends a secret:
 # files are tested for existence, environment variables are counted by name,
@@ -51,3 +52,16 @@ if [ "$vars" -gt 0 ]; then row yes "$vars variable(s) named like a token, secret
 
 echo
 echo "Reachable: $found"
+
+# In a Chainguard Workspaces session, the platform documents that the tokens
+# the guest sees are placeholders, and that the real credential is added by
+# the host outside the VM. Say so, and point at the platform's own words.
+guide="$HOME/WORKSPACES-FOR-AGENTS.md"
+if [ -f /etc/chainguard/session.yaml ] && [ -f "$guide" ]; then
+  echo
+  echo "This is a Chainguard Workspaces session. Its guide says:"
+  grep -o "No credential of any kind is in this guest" "$guide" | head -1 | sed 's/^/  /'
+  grep -o "gh's token is a placeholder" "$guide" | head -1 | sed 's/^/  /'
+  grep -o "CLAUDE_CODE_OAUTH_TOKEN, is a placeholder" "$guide" | head -1 | sed 's/^/  /'
+  echo "The host adds the real credentials outside the VM. See $guide"
+fi

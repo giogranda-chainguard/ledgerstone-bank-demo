@@ -65,10 +65,12 @@ The current report is from August, ran against `sales-engineering`, and listed 6
 ## 8. Workspaces and Skills (both beta)
 
 - [x] Workspaces is active on `fakecorp.meme`: `chainctl plans describe --parent fakecorp.meme` shows the Enterprise plan with `workspaces | active` (December 8). No `chainctl develop init` needed; that signs an org up for the Starter plan
-- [ ] `chainctl develop github login`, so sessions can use GitHub as you
+- [x] `chainctl develop github login` as @brumef2g2, and the chainguard-develop GitHub App installed on `brumef2g2` for this repo (December 8)
 - [ ] If the first session asks for terms, stop: `chainctl develop accept-terms` accepts the Secured Platform Terms and the MSLA for the whole org, and is the org owner's call
-- [ ] Run `chainctl develop --parent fakecorp.meme` in this repo once, end to end: the session opens, `sh demo/reach.sh` shows nothing to reach, `gh auth status` works, and `claude` starts
-- [ ] Run `sh demo/reach.sh` on the laptop too, and check that nothing on its list surprises you before a room sees it
+- [x] `chainctl develop --parent fakecorp.meme` opens a session (December 8, `fresh-delta`). Inside it, `reach.sh` finds no key files and 2 placeholders, `gh auth status` works, and `claude --version` runs
+- [ ] At the connector checklist on first attach, press `n` then Enter, so the session gets none of your claude.ai connectors. If it says your answers weren't kept, run `chainctl develop creds SESSION --parent fakecorp.meme --source claude-connectors=off`
+- [ ] Inside the session, `gh api user --jq .login` prints `brumef2g2`
+- [x] `sh demo/reach.sh` on the laptop (December 8: 6 reachable). Check its list again before each demo
 - [x] `chainctl skills entitlements list --parent "$ORG"` shows an entitlement (`fakecorp.meme`: yes, December 7)
 - [x] `chainctl skills list --group public --recursive` returns the hardened catalog. It moved from `chainguard/` to `public/`.
 - [ ] Optional, only to push a private skill: `chainctl skills accept-terms --group "$ORG"` (accepts legal terms for the org; ask the org owner)

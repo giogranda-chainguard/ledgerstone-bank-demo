@@ -283,23 +283,29 @@ head -8 .claude/skills/pr-risk-summary/SKILL.md
 chainctl develop --parent fakecorp.meme
 ```
 
-That opens, or resumes, a microVM session with this repo in it. Inside the session:
+That opens, or resumes, a microVM session with this repo in it. Open it once before the demo: the first time, it asks which of your claude.ai connectors the session may use. Press `n` to deselect all, then Enter.
+
+Inside the session:
 
 ```sh
 sh demo/reach.sh
 ```
 
+No key or credential files. It still finds a GitHub token and about 5 token-like variables, then quotes the session's own guide: "No credential of any kind is in this guest", "gh's token is a placeholder", and the Claude token "is a placeholder". (Checked December 8: the laptop showed 6, the session 2, both placeholders.)
+
+**Say:** "It found two things, so look at what they are. The platform says it plainly: every token in here is a placeholder. The real ones stay with Chainguard's host, outside the VM, and are added to each request on the way out."
+
+Then show that the agent still works:
+
 ```sh
-gh auth status
+gh api user --jq .login
 ```
 
 ```sh
 claude
 ```
 
-**Confirm at rehearsal** what the session's `reach.sh` shows, and that `gh auth status` and `claude` work there.
-
-**Say:** "Same script, same repo, same agent. Inside the VM there are no keys to find. The agent still has git, GitHub and Claude, because Chainguard adds those credentials to its requests outside the VM. There's nothing inside for a bad package or a bad skill to take."
+The first prints `brumef2g2`. **Say:** "GitHub answers as me, and Claude Code runs. The agent gets everything it needs, and a bad package or a bad skill in here can steal only a placeholder."
 
 Press Ctrl+] to detach. The session pauses after 10 minutes idle and resumes when you reconnect.
 
@@ -405,5 +411,9 @@ Then Ctrl-C `./kit up`. Leave pull request #4 open for the next demo. The `demo/
 **"Are Workspaces and Skills generally available?"** Both are in beta. Say so.
 
 **"Was Ledgerstone's tj-actions version compromised?"** No. The March 2025 attack moved tags up to v45.0.7, and the fix shipped in v46.0.1; Ledgerstone uses v47. The point is the reference: `@v47` is a tag, the same kind of reference the attack moved. CISA lists it as CVE-2025-30066.
+
+**"Inside the session, reach.sh still finds a token. Isn't that a credential?"** No. Chainguard's guide in the session says no credential of any kind is in the guest: the `gh` token and the Claude token are placeholders, and the host adds the real credential to each request outside the VM. A process that copies the placeholder out of the VM gets nothing it can use elsewhere.
+
+**"What can the session's Chainguard identity do?"** By default, `chainctl` in the session acts as you, through a delegation from your laptop that works only while you're attached. To show a narrower setup, turn it off from the session's Credentials screen (Ctrl+], then Credentials), or with `chainctl develop creds SESSION --revoke chainguard`.
 
 **"What does reach.sh actually do?"** It checks whether credential files exist, whether `gh` will hand out a token, whether ssh-agent holds keys, and how many environment variables are named like a secret. It prints names and counts only, and never prints, copies or sends a secret.
