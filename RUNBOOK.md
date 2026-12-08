@@ -25,11 +25,18 @@ In this repo, on `main`:
 
 ```sh
 git pull
-./kit doctor        # every line [ok]; "Ready." at the end
-./kit warm          # rebuilds and rescans all 6 combinations, so the numbers and EPSS are current
-./kit ci-secrets    # answer y; Libraries pull tokens for CI, valid 72 hours
-./kit up            # prints:  open: http://127.0.0.1:8787/#k=...
+./kit doctor
+./kit warm
+./kit ci-secrets
+./kit up
 ```
+
+- `./kit doctor`: every line should say `[ok]`, with `Ready.` at the end.
+- `./kit warm` rebuilds and rescans all 6 combinations, so the numbers and EPSS are current.
+- `./kit ci-secrets`: answer `y`. It stores Libraries pull tokens for CI, valid 72 hours.
+- `./kit up` prints `open: http://127.0.0.1:8787/#k=...`. Leave that terminal open.
+
+Every code block in this guide is safe to paste into zsh as is. There are no inline `#` comments, because zsh doesn't treat a pasted `#` as a comment by default.
 
 Open the link `./kit up` printed, then in the console:
 
@@ -110,8 +117,10 @@ Let them answer. Don't fill the silence.
 **Optional, in Terminal A** (tactile, 20 seconds):
 
 ```sh
-docker run --rm --entrypoint /bin/sh cgr.dev/chainguard/python:latest -c 'echo hi'   # fails: there is no shell
+docker run --rm --entrypoint /bin/sh cgr.dev/chainguard/python:latest -c 'echo hi'
 ```
+
+It fails with `stat /bin/sh: no such file or directory`. That error is the point: let the room read it.
 
 **Say:** "The 3 left aren't in the image. They're in fraud-scoring's own Python dependencies, which is Station 2. Everything Chainguard ships in the image is covered by its SLA: 7 days for critical, 14 for everything else."
 
@@ -207,11 +216,18 @@ cat .claude/skills/pr-risk-summary/SKILL.md | head -8
 **Do, Terminal B, Chainguard:**
 
 ```sh
-chainctl develop            # opens the microVM session with this repo synced
-ls ~/.ssh ~/.aws 2>/dev/null; env | grep -ciE 'token|secret|key'
-gh auth status              # still works: the credential is added outside the VM
-claude                      # Claude Code, ready in the session
+chainctl develop
 ```
+
+That opens the microVM session with this repo synced. Inside it:
+
+```sh
+ls ~/.ssh ~/.aws 2>/dev/null; env | grep -ciE 'token|secret|key'
+gh auth status
+claude
+```
+
+The `ls` should show nothing, and the count should be far lower than on the laptop; check both when you rehearse. `gh auth status` still works, because the credential is added outside the VM. `claude` starts Claude Code in the session.
 
 **Say:** "The agent gets the repo and the tools. Your keys stay outside the VM, and are added to requests on the way out."
 
@@ -276,8 +292,9 @@ Then take questions. Leave the story page and console links with the team.
 
 ## Part 5: After the demo
 
+In the console, press **Stop services**, then **Today**. Or from a terminal, stop the services and delete the CI secrets:
+
 ```sh
-# in the console: press Stop services, then Today; or from a terminal:
 docker rm -f kit-payments-api kit-fraud-scoring
 gh secret delete CHAINGUARD_JAVA_IDENTITY_ID --repo brumef2g2/ledgerstone-bank-demo
 gh secret delete CHAINGUARD_JAVA_TOKEN       --repo brumef2g2/ledgerstone-bank-demo
