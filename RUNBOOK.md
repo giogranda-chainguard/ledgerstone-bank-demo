@@ -1,6 +1,8 @@
 # Presenter guide: Ledgerstone Bank, same code, two supply chains
 
-A 90-minute demo, with a 60-minute cut, for a CISO who may leave early plus AppSec and platform engineers who stay. The business case is done by minute 17. Then each of the five products gets the same three beats, live: **before**, **after**, and what it means.
+A 90-minute demo, with a 60-minute cut, for a CISO who may leave early, a CIO or VP Eng, and AppSec and platform engineers who stay. The business case and audit are done by minute 14. At 0:14 we show how we'd prove it and ask the economic buyer who owns the go/no-go. We don't propose the POV until the practitioners have seen the proof, after the recap.
+
+Each station gets four beats: **show** it live today, **tell** what it means on the slide, **show** it again on Chainguard, then **ask any vendor**. That last line, at the bottom of each station slide, turns our differentiator into a question the bank can put to anyone they evaluate. The slides stay vendor-neutral; named competitor detail is in each station's speaker notes, for presenters only. [go/pov-differentiation](https://docs.google.com/spreadsheets/d/14b3g6BVIuWBMD-dOmsKnSfZfHbIE0EwXtOMY1LxPSqI) has the full test cases behind each line.
 
 | Part | What it covers |
 |---|---|
@@ -82,6 +84,16 @@ cd ~/Downloads/ledgerstone-bank-demo
 
 7. Record a 2-minute fallback video of steps 4 and 5, with QuickTime or Cmd+Shift+5.
 
+8. Install cosign and rehearse the Station 1 provenance step. `./kit doctor` doesn't check cosign. These two commands should print a verified signature and an SPDX SBOM:
+
+```sh
+cosign verify --certificate-oidc-issuer-regexp='.*' --certificate-identity-regexp='.*' cgr.dev/chainguard/python:latest | jq
+```
+
+```sh
+cosign download attestation --platform linux/amd64 --predicate-type https://spdx.dev/Document cgr.dev/chainguard/python:latest | jq -r '.payload' | base64 -d | jq -r '.predicate' | head -40
+```
+
 ### The day before (about 30 minutes, mostly waiting)
 
 In this repo, on `main`:
@@ -149,31 +161,31 @@ Each segment has the time, what to **do**, and what to **say**. "Say" lines are 
 
 Let them answer. Don't fill the silence.
 
-### 0:05 to 0:12: The route, before and after (slides 4 to 6)
+### 0:05 to 0:10: What changes for each of you, and the route (slides 4 and 5)
 
-**Do:** Slide 4, or the story page's route map.
+**Do:** Slide 4, "What changes, for each of you". Three columns: CISO (risk), CIO or VP Eng (toil), audit (evidence). Look at whoever owns each column as you read it.
 
-**Say:** "Open source gets into the bank at six places: the laptop, the agent's skills, the dependencies, the base images, CI, and what you ship. Today every one of them draws from a source nobody verified. We're going to change where each piece comes from, not how your engineers work."
+**Say:** "The one CVE in payments-api that attackers are using today goes away. The Trivy week cost a bank like this about 828 engineer-hours; on Chainguard, about 12. And critical image CVEs are fixed in 7 days, against the month PCI allows." Each column says where it's shown live later.
 
-**Do:** Slide 5, the Before diagram. The same stations as one pipeline, with where each piece comes from on top and what that exposes in red underneath.
+**Do:** Slide 5, the six stations as one table.
 
-**Say:** "Every arrow into this pipeline starts on the public internet. Read the red row left to right. The agent can read your keys. Malware and a Tomcat bug on CISA's exploited list arrive through the package index. The image ships 436 critical and high, and runs as root with a shell. A retagged action took CI secrets in March. And payments-api ships with a CVE attackers are using today."
+**Say:** "Open source gets into the bank at six places. Today every one of them draws straight from the public internet. We're going to change where each piece comes from, not how your engineers work. Each row is a switch in the console."
 
-Don't dwell on any one box: each is a station later in the demo.
+The original before and after pipeline diagrams are in the appendix, if the room wants them.
 
-**Do:** Slide 6, the After diagram. Same pipeline; the sources are now Chainguard's.
+### 0:10 to 0:18: What it's worth, ship and prove, how we'd prove it (slides 6 to 9)
 
-**Say:** "Same five steps, same engineers, same tools. What changes is where each arrow starts." Walk the bottom row: keys stay outside the VM; malware blocked and payments-api from 94 to 52 with the Tomcat CVE gone; fraud-scoring from 436 to 3, non-root, no shell; every upstream action change re-verified, with the Chainguard App opening the migration PR; and nothing on CISA's list in what ships. "Each of those is a switch in the console. First, what it's worth; then we flip them."
+**Say (slide 6, what it's worth):** "For a 600-engineer bank, the Trivy week cost about 828 hours of scrambling today, and about 12 on Chainguard. Across a year, the triage and rebuild toil comes to about 28 engineer-years." The slide labels Forrester's 233% ROI as a Containers-only composite; say so out loud.
 
-### 0:12 to 0:17: What it's worth, and how we'd prove it (slides 7 and 8)
+**Say (slide 7, ship and prove):** Walk the table: the control, what it asks for, and the evidence Chainguard produces. Read the footer: this is evidence that supports the controls, not compliance on its own. **Ask:** "Who on your side assembles this evidence today, and how long does it take each quarter?"
 
-**Say (slide 7):** "For a 600-engineer bank, the Trivy week cost about 828 hours of scrambling today, and about 12 on Chainguard. Across a year, the triage and rebuild toil comes to about 28 engineer-years." If asked: the 28 comes from the model on the story page; Forrester's 233% ROI is their composite organization, for Containers only.
+**Do (slide 8, how we'd prove it):** Five tests the bank can run with its own scanner. Each is a differentiator. **Say:** "These are the tests we'd want you to hold us, and anyone else you look at, to." Then ask the question on the slide, to the EB by name: "If we show this on two of your services, who makes the go/no-go?" Write the name down. Don't ask for the POV here.
 
-**Say (slide 8):** "The first 90 days are inventory first and enforce last. Nothing is blocked until your team has seen, in preview, exactly what would change."
+**Say (slide 9, the first 90 days):** "After a POV, adoption is inventory first and enforce last. Nothing is blocked until your team has seen, in preview, exactly what would change."
 
 > The CISO can leave here with the whole story.
 
-### 0:17 to 0:30: Station 1, base images: Chainguard Containers (slides 9 and 10, then live)
+### 0:18 to 0:30: Station 1, base images: Chainguard Containers (slide 11, then live)
 
 **Before, live.**
 
@@ -207,11 +219,27 @@ It fails with `stat /bin/sh: no such file or directory`. **Say:** "Chainguard: t
 
 Both images are already on the laptop after `./kit warm`, so each command takes about a second.
 
+5. Show where it came from. In Terminal A:
+
+```sh
+cosign verify --certificate-oidc-issuer-regexp='.*' --certificate-identity-regexp='.*' cgr.dev/chainguard/python:latest | jq
+```
+
+```sh
+cosign download attestation --platform linux/amd64 --predicate-type https://spdx.dev/Document cgr.dev/chainguard/python:latest | jq -r '.payload' | base64 -d | jq -r '.predicate' | head -40
+```
+
+**Say:** "Signed by the build that made it, and the SBOM traces each package to the upstream source it was built from." For a tree of upstream commits, `sourcier` from github.com/chainguard-demo/ynad prints one.
+
+**Ask any vendor** (the line at the bottom of the slide): "If the upstream distro doesn't fix a CVE, can you? Is it fixed in the package, or marked 'not affected'?" **Say:** "Most hardened images are a mainstream distro with packages removed. If Debian doesn't fix a CVE, neither can they. We build from source, so we can."
+
 **What it means.** **Say:** "The 3 left aren't in the image. They're in fraud-scoring's own Python dependencies, which is Station 2. Everything Chainguard ships in the image is covered by its SLA: 7 days for critical, 14 for everything else."
 
 **Bank tie-in, FIPS:** `fakecorp.meme` has `adoptium-jdk-fips` and `custom-python-fips`, but no plain FIPS JRE. If FIPS comes up, show one of those in the Chainguard Console.
 
-### 0:30 to 0:45: Station 2, dependencies: Chainguard Libraries, then score to risk (slides 11 and 12, then live)
+### 0:30 to 0:46: Station 2, dependencies: Chainguard Libraries, then score to risk (slides 12 and 13, then live)
+
+Lead with Remediated: a fix on the version the bank already approved, with no upgrade, is the strongest differentiator in this station. The malware lookup is the backstop, not the headline: on its own it looks like any firewall's blocklist.
 
 **Before, live.** In Terminal A:
 
@@ -234,7 +262,7 @@ chainctl libraries packages malware list --ecosystem PYTHON --package litellm --
 cd ~/Downloads/ledgerstone-bank-demo
 ```
 
-**Say:** "That's the LiteLLM version from slide 3, on Chainguard's malware blocklist as publicly confirmed malware. A row back means blocked: the index never serves it." The list has about 230 entries across ecosystems; `chainctl libraries packages malware list | head` shows a sample.
+**Say:** "That's the LiteLLM version from slide 3, on Chainguard's malware blocklist as publicly confirmed malware. A row back means blocked: the index never serves it. But a blocklist is the last line. The first line is that we build from verified source: a package that doesn't match its source doesn't get built." The list has about 230 entries across ecosystems; `chainctl libraries packages malware list | head` shows a sample.
 
 Never install a malicious package, on any machine. The malware demo is an index lookup that returns a refusal.
 
@@ -246,6 +274,8 @@ Never install a malicious package, on any machine. The malware demo is an index 
 **Say:** "payments-api's 94 critical and high findings are in Spring Boot 3.2.12 and Tomcat 10.1.33, pins your change board hasn't moved. Chainguard backports the fixes onto the same version line. One line changes, and payments-api goes from 94 to 52."
 
 Don't say "all fixed". The rest are mostly in Tomcat 10.1.55 and Jackson 2.15.4, and grype doesn't read Chainguard's VEX for remediated builds, so it still flags `spring-boot 3.2.12-0.cgr.1` itself.
+
+**Ask any vendor:** "Did you rebuild it from verified source, or only scan it? Can you fix a CVE without forcing an upgrade?" Firewalls and policy engines scan or block what's published; they don't rebuild it, and most fix CVEs by forcing an upgrade. If the bank runs JFrog Curation or Sonatype Firewall, position Chainguard behind it, not against it.
 
 **What it means, part 1: from score to risk.** Point at payments-api's risk row, then the spotlight under it.
 
@@ -274,7 +304,11 @@ It lists `default-7d-cooldown` in `ENFORCE` mode for every ecosystem. **Say:** "
 
 Never run `policy enable` live on this org: the cooldown is already enforced, and enabling it again in preview mode can change that binding's mode.
 
-### 0:45 to 0:57: Station 3, CI: Chainguard Actions (slide 13, then live)
+**Ask any vendor** (on the risk slide): "Show me what's on CISA's KEV list in my build, and what an attacker finds if one is exploited." A CVE count is easy to make look good; the KEV list and the breach check aren't.
+
+### 0:46 to 0:58: Station 3, CI: Chainguard Actions (slide 14, then live)
+
+The point of this station is that a pinned commit can still be unsafe, not that a tag can move. SHA pinning stops a tag moving for free, and Dependabot or Renovate will keep the pin current with whatever upstream ships. If the story stops at "a tag can move", it sells free SHA pinning.
 
 **Before, live.** In Terminal A, on `main`. Every command here is read-only. Paste one at a time.
 
@@ -288,7 +322,7 @@ grep -n "uses:" .github/workflows/ci.yml
 git ls-remote https://github.com/tj-actions/changed-files refs/tags/v47
 ```
 
-It prints one commit ID and the tag name. **Say:** "A tag is a pointer. Today `v47` points at this commit. Whoever controls that repository, or steals its token, can point it somewhere else tonight, and every pipeline that says `@v47` runs the new code on its next build. In March 2025 someone did that to this exact action: they moved its tags to code that dumped pipeline secrets into the build logs. CISA lists it as CVE-2025-30066. This March it happened to trivy-action, which is also in this file. That one is CVE-2026-33634."
+It prints one commit ID and the tag name. **Say:** "A tag is a pointer. Today `v47` points at this commit. You can pin to the SHA so it can't move, and you should. But pinning freezes the code; it doesn't make it safe. Whoever controls that repository, or steals its token, can point the tag somewhere else tonight, and every pipeline that says `@v47` runs the new code on its next build. In March 2025 someone did that to this exact action: they moved its tags to code that dumped pipeline secrets into the build logs. CISA lists it as CVE-2025-30066. This March it happened to trivy-action, which is also in this file. That one is CVE-2026-33634."
 
 Then what that code runs with:
 
@@ -320,11 +354,13 @@ chainctl actions discover .
 
 Don't merge #4. It's the demo's "before" state on `main`.
 
-5. Open the HARDENING.md for `chainguard-actions/aquasecurity-trivy-action@v0.36.0`: 7 findings, including script injection and environment-file injection.
+5. Open the HARDENING.md for `chainguard-actions/aquasecurity-trivy-action@v0.36.0`: 7 findings, including script injection and environment-file injection. Walk two of them. **Say:** "These are in the upstream code. Pinning that code to a SHA would keep every one of them."
 
-**What it means.** **Say:** "Before: a tag anyone upstream can move, running with your registry token. After: a commit that can't move, with every upstream change checked before your team is asked to take it. Dependabot would have opened a pull request straight to the malicious commit."
+**What it means.** **Say:** "Before: someone else's code, running with your registry token. Pinning it stops the tag moving and keeps the 7 findings. After: the same version, pinned, with the findings fixed, and every upstream change checked before your team is asked to take it. Dependabot would have opened a pull request straight to the malicious commit."
 
-### 0:57 to 1:10: Station 4, the laptop: Chainguard Workspaces and Agent Skills (slide 14, then live)
+**Ask any vendor:** "Pinning is free. What do you do about the code we pinned, and about every upstream change after it?" go/pov-differentiation, Actions tab, has the "security beyond SHA pinning" and "transitive dependency" tests.
+
+### 0:58 to 1:10: Station 4, the laptop: Chainguard Workspaces and Agent Skills (slide 15, then live)
 
 **Before, live.** In Terminal A, the laptop:
 
@@ -392,21 +428,25 @@ chainctl skills install skills.cgr.dev/public/github.com/github/awesome-copilot/
 
 **What it means.** **Say:** "Before: the agent runs where your keys live, following instructions nobody reviewed. After: it runs in a VM with nothing to steal, and loads skills you can trace. Both Workspaces and Skills are in beta. What you saw is the model."
 
+**Ask any vendor:** "Is the real token inside the sandbox? Where do the agent's network logs live: inside it, or outside?" Containers, dev containers and cloud dev environments isolate the agent, but the real token usually sits inside with it. There's no internal Workspaces battlecard yet; check with product marketing before going deeper on named competitors.
+
 **Do:** Back in the console, scroll to "CI on GitHub". The Run CI you started in Station 3 should be done. **Say:** "And that's every switch on, building green in your GitHub."
 
 **Fallback:** play the recording.
 
-### 1:10 to 1:15: Ship and prove (slide 15)
+### 1:10 to 1:13: Recap (slide 16)
 
-**Say:** "Everything you saw produces evidence for the controls you already report on." Then walk the slide: PCI DSS 4.0 6.3.2 and 6.3.3, NYDFS Part 500, FFIEC and OCC third-party risk, SOX change management.
+**Say:** Read "The change" column top to bottom: two `FROM` lines, a settings file and one pom line, one `uses:` line per step, and where the agent runs. "Nothing here asked your engineers to work differently." Then read "What's left" honestly.
 
-Frame it as evidence that supports those controls, never as "compliant". PCI DSS 4.0 6.3.3 asks for critical patches within one month; Chainguard's SLA for critical is 7 days.
+**Then the chip:** "Count how many vendors it takes to cover this table." A hardened-image vendor covers the first row, a firewall part of the second, SHA pinning part of the third. One trusted source covers all four. Let the room do the counting.
 
-### 1:15 to 1:30: The ask, then Q&A (slides 16 and 17)
+### 1:13 to 1:30: The next step, then Q&A (slides 17 and 18)
 
-**Say:** "Here's what we'd propose: a 30-day POV on payments-api and fraud-scoring. Libraries policies run in preview first, Actions arrive through the Chainguard App, and the top 5 images go first. We agree on success criteria up front: the before and after CVE baseline, every action hardened, and a preview report of what would have been blocked."
+Propose the POV now, with the practitioners who just saw the proof in the room and the sponsor named at 0:14.
 
-Then take questions. Leave the story page and console links with the team.
+**Say:** "The tests from the start of the call are the success criteria. We'd run them on payments-api and fraud-scoring, in your environment, with your scanner, preview first. Can we spend 30 minutes this week writing those criteria with your team?" The goal of this meeting is that scoping session, not a signed POV.
+
+After the call, send the follow-up with the criteria drafted from go/pov-differentiation, and log the POV scoping step in the S2 tab. Then take questions. Leave the story page and console links with the team.
 
 ---
 
@@ -414,14 +454,16 @@ Then take questions. Leave the story page and console links with the team.
 
 | Segment | 90 min | 60 min | What to drop |
 |---|---:|---:|---|
-| Hook and route | 12 | 8 | Keep the Before diagram (slide 5); skip the After one, since the stations show it live |
-| Worth and plan | 5 | 4 | |
-| Containers | 13 | 8 | Skip the rebuild: flip **1** and show the saved numbers. Keep the two `docker run` commands |
-| Libraries and risk | 15 | 10 | Skip the test script, the switch-flipping and the policy list; keep the malware lookup, remediated, risk and breach |
-| Actions | 12 | 8 | Skip `discover` and Run CI; keep the tag check, the secrets, and PR #4 |
-| Workspaces and Skills | 13 | 10 | Skip `describe`, and open the session before the demo so it attaches at once |
-| Ship and prove | 5 | 3 | |
-| Ask and Q&A | 15 | 9 | |
+| Hook, each of you, route | 10 | 7 | Skip the route table; the stations show it live |
+| Worth, ship and prove, how we'd prove it, 90 days | 8 | 6 | Skip the 90-day slide. Never skip "how we'd prove it" or its go/no-go question |
+| Containers | 12 | 8 | Skip the rebuild: flip **1** and show the saved numbers. Keep the two `docker run` commands and `cosign verify` |
+| Libraries and risk | 16 | 10 | Skip the test script, the switch-flipping and the policy list; keep remediated, the malware lookup, risk and breach |
+| Actions | 12 | 8 | Skip `discover` and Run CI; keep the tag check, the secrets, the HARDENING.md and PR #4 |
+| Workspaces and Skills | 12 | 9 | Skip `describe`, and open the session before the demo so it attaches at once |
+| Recap | 3 | 2 | |
+| Next step and Q&A | 17 | 10 | |
+
+In every cut, keep each station's "Ask any vendor" line. It's 10 seconds, and it's what keeps a competitor from saying "we do that too".
 
 ---
 
