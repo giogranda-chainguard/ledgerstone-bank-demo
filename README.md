@@ -60,7 +60,8 @@ Then open the link `./kit up` prints, and follow RUNBOOK.md.
 | `main` | Ledgerstone today. With every console switch off, the kit generates exactly these files | Keep it in the Today state |
 | `demo/…` | Pushed by **Run CI**, one per switch combination | Never open or merge a pull request from one. GitHub's "Compare & pull request" banner offers it; ignore it |
 | `guardener/_dot_github/workflows` | Pull request #4, opened by the Chainguard App | Leave it open. Never merge it |
-| `after` | A December 7 snapshot of the full migration, from before the kit | Reference only. The console's **What changes** shows the current diff for any combination |
+
+There is no separate "after" branch. The console's **What changes** shows the full migration for any switch combination. Delete a feature branch once its pull request is merged.
 
 ## Materials
 
