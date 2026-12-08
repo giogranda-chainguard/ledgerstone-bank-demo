@@ -98,6 +98,14 @@ GitHub: open the pre-staged pull request from the Chainguard App. Show:
 
 Console: CI actions.
 
+Live, in Terminal A (read-only; it uses your `gh` token to read the workflows):
+
+```sh
+chainctl actions discover .
+```
+
+Checked December 7: all 7 actions in `ci.yml` have a Chainguard equivalent at the same version. `fakecorp.meme` has had an Actions entitlement since December 7.
+
 Say: "Five of these seven had nothing to fix at this version. That's still the point: the next upstream release, or a retag like Trivy's, gets checked before it reaches your pipeline. Dependabot would have opened a PR straight to the malicious commit."
 
 ## 0:38 to 0:48: Station 4, agents and skills (live)
@@ -124,9 +132,12 @@ claude                      # Claude Code, ready in the session
 Then the skills:
 
 ```sh
-chainctl skills list --group chainguard --recursive | head -20
-chainctl skills install skills.cgr.dev/chainguard/github/add-educational-comments:latest
+chainctl skills list --group public/github.com/github/awesome-copilot | head -20
+chainctl skills describe skills.cgr.dev/public/github.com/github/awesome-copilot/add-educational-comments:latest
+chainctl skills install skills.cgr.dev/public/github.com/github/awesome-copilot/add-educational-comments:latest
 ```
+
+The hardened public catalog is at `skills.cgr.dev/public/…`, about 2,400 skills, namespaced by upstream source (checked December 7). The older `skills.cgr.dev/chainguard/…` paths return nothing or Forbidden. `describe` shows the upstream repo and the exact commit Chainguard hardened from. `fakecorp.meme` also has a Skills entitlement for its private registry, at `skills.cgr.dev/fakecorp.meme/`. Pushing to it needs `chainctl skills accept-terms --group fakecorp.meme` first.
 
 Say: "Both are in beta. What you saw is the model: the agent gets the repo and the tools, not your keys."
 

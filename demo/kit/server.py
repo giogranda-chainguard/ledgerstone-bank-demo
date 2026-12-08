@@ -575,6 +575,11 @@ def doctor():
                           capture_output=True, text=True)
     check("Libraries entitled for JAVA and PYTHON", re.search(r"\|\s*JAVA\s*\|", ents.stdout) and re.search(r"\|\s*PYTHON\s*\|", ents.stdout),
           "chainctl libraries entitlements create --parent <org> --ecosystems=JAVA (and PYTHON)")
+    for product, pat in (("actions", r"^\s*[0-9a-f]{40}\s*\|"), ("skills", r"^\s*[0-9a-f]{40}/[0-9a-f]+")):
+        e = subprocess.run(["chainctl", product, "entitlements", "list", "--parent", CFG["org"]],
+                           capture_output=True, text=True)
+        check(f"{product.capitalize()} entitled", re.search(pat, e.stdout, re.M),
+              f"optional: chainctl {product} entitlements create --parent {CFG['org']}", required=False)
     check("gh signed in", subprocess.run(["gh", "auth", "status"], capture_output=True).returncode == 0, "run: gh auth login")
     if CFG["repo"]:
         r = subprocess.run(["gh", "repo", "view", CFG["repo"], "--json", "name"], capture_output=True, text=True)

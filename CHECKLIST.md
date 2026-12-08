@@ -49,7 +49,8 @@ The current report is from August, ran against `sales-engineering`, and listed 6
 ## 7. GitHub and the Chainguard App
 
 - [ ] Push the repo, private: `gh repo create brumef2g2/ledgerstone-bank-demo --private --source . --push`, then `git push -u origin after`
-- [ ] `chainctl actions entitlements list --parent "$ORG"`, and create the entitlement if it's missing
+- [x] `chainctl actions entitlements list --parent "$ORG"`, and create the entitlement if it's missing (`fakecorp.meme`: entitled December 7)
+- [x] `chainctl actions discover .` lists all 7 actions with a Chainguard equivalent at the same version
 - [ ] Install the Chainguard App on `brumef2g2`, scoped to this repo
 - [ ] `chainctl guardener github link`
 - [ ] Settings > Actions > General > Allow select actions: add `chainguard-actions/*`
@@ -61,7 +62,9 @@ The current report is from August, ran against `sales-engineering`, and listed 6
 
 - [ ] `chainctl develop init` for `fakecorp.meme`, then confirm the free allowance is active
 - [ ] Run `chainctl develop` in this repo once, end to end: the session opens, `claude` starts, and `gh auth status` works inside it
-- [ ] `chainctl skills list --group chainguard --recursive` returns the catalog
+- [x] `chainctl skills entitlements list --parent "$ORG"` shows an entitlement (`fakecorp.meme`: yes, December 7)
+- [x] `chainctl skills list --group public --recursive` returns the hardened catalog. It moved from `chainguard/` to `public/`.
+- [ ] Optional, only to push a private skill: `chainctl skills accept-terms --group "$ORG"` (accepts legal terms for the org; ask the org owner)
 - [ ] **verify** The exact `chainctl skills harden` syntax for a local directory, before showing it
 - [ ] Record a 90-second fallback video of Terminal B
 
