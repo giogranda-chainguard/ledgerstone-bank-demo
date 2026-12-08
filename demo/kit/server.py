@@ -567,6 +567,21 @@ def doctor():
         check(f"{tool} on PATH", which(tool), f"install {tool}")
     check("docker daemon running", subprocess.run(["docker", "info"], capture_output=True).returncode == 0,
           "start Docker Desktop")
+    # Grype applies Chainguard's public Libraries VEX feed (libraries.cgr.dev/openvex/v1)
+    # through its own database, as the chainguard-libraries provider. Without it,
+    # remediated builds would be scored as if they were upstream.
+    try:
+        provs = json.loads(subprocess.run(["grype", "db", "providers", "-o", "json"], capture_output=True,
+                                          text=True, timeout=300).stdout or "[]")
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        provs = []
+    cgl = next((p for p in provs if p.get("name") == "chainguard-libraries"), None)
+    fresh = False
+    if cgl:
+        captured = dt.datetime.strptime(cgl["dateCaptured"][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=dt.timezone.utc)
+        fresh = dt.datetime.now(dt.timezone.utc) - captured < dt.timedelta(days=3)
+    check("grype database has Chainguard's Libraries VEX feed, under 3 days old", fresh,
+          "run: grype db update (needs grype 0.100 or newer)")
     check("kit.ini sets chainguard org", CFG["org"], "edit kit.ini")
     orgs = subprocess.run(["chainctl", "iam", "organizations", "list", "-o", "json"], capture_output=True, text=True)
     check(f"chainctl signed in and sees {CFG['org']}", orgs.returncode == 0 and CFG["org"] in orgs.stdout,

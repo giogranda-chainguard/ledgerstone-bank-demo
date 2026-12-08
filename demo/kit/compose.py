@@ -6,8 +6,8 @@ diff the console shows is exactly the change a customer would make.
 
   containers  base images in both Dockerfiles
   libraries   Maven settings, pip index, build secrets, CI credentials
-  remediated  remediated Maven/pip indexes and the remediated Spring Boot parent
-              (needs libraries)
+  remediated  remediated Maven/pip indexes, the remediated Spring Boot parent, and
+              remediated builds of the libraries that parent manages (needs libraries)
   actions     every `uses:` line in CI, plus .chainguard/actions.yaml
 
 Stdlib only; Python 3.9+.
@@ -34,9 +34,22 @@ def load_config(path=None):
         "ci_branch_prefix": g("github", "ci_branch_prefix", "demo/"),
         "spring_boot": g("libraries", "spring_boot_version", "3.2.12"),
         "spring_boot_remediated": g("libraries", "spring_boot_remediated", "3.2.12-0.cgr.1"),
+        "remediated_properties": pairs(g("libraries", "remediated_properties", "")),
+        "remediated_pins": pairs(g("libraries", "remediated_pins", "")),
         "port": int(g("server", "port", "8787")),
         "token_ttl": g("server", "pull_token_ttl", "8h"),
     }
+
+
+def pairs(text):
+    """kit.ini lines of `name = value` (one per line) as an ordered list of pairs."""
+    out = []
+    for line in text.splitlines():
+        if "=" in line:
+            k, v = (x.strip() for x in line.split("=", 1))
+            if k and v:
+                out.append((k, v))
+    return out
 
 
 def normalize(t):
@@ -189,6 +202,25 @@ def pom_xml(cfg, t, base):
     sb, rem = cfg["spring_boot"], cfg["spring_boot_remediated"]
     out = base.replace(f"<version>{sb}</version>\n    <relativePath/>",
                        f"<version>{rem}</version>\n    <relativePath/>", 1)
+    # The remediated parent fixes Spring Boot's own modules. The libraries it
+    # manages (Tomcat, Jackson, ...) keep their upstream versions unless the pom
+    # names a remediated build of the same version: Boot's version properties
+    # where Boot has one, a dependencyManagement entry where it doesn't.
+    props = "".join(f"    <{k}>{v}</{k}>\n" for k, v in cfg["remediated_properties"])
+    if props:
+        out = out.replace("  </properties>\n",
+                          "    <!-- Remediated builds of the same versions, from java-remediated -->\n"
+                          f"{props}  </properties>\n", 1)
+    pins = ""
+    for ga, v in cfg["remediated_pins"]:
+        g, a = ga.split(":", 1)
+        pins += (f"      <dependency>\n        <groupId>{g}</groupId>\n        <artifactId>{a}</artifactId>\n"
+                 f"        <version>{v}</version>\n      </dependency>\n")
+    if pins:
+        out = out.replace("  <dependencies>\n",
+                          "  <!-- No remediated BOM for these yet, so each build is named here. -->\n"
+                          "  <dependencyManagement>\n    <dependencies>\n"
+                          f"{pins}    </dependencies>\n  </dependencyManagement>\n\n  <dependencies>\n", 1)
     return out
 
 

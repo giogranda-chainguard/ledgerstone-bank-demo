@@ -268,12 +268,16 @@ Never install a malicious package, on any machine. The malware demo is an index 
 
 **After, live, part 2: the remediated moment.**
 
-1. Press **3** (Remediated libraries). Open **What changes**: one line in `pom.xml`, the Spring Boot parent from `3.2.12` to `3.2.12-0.cgr.1`.
+1. Press **3** (Remediated libraries). Open **What changes**: only `pom.xml`. The Spring Boot parent moves from `3.2.12` to `3.2.12-0.cgr.1`, and a short block names Chainguard's remediated builds of the Tomcat, Jackson and Micrometer versions that parent uses.
 2. Press **Rebuild and run**.
 
-**Say:** "payments-api's 94 critical and high findings are in Spring Boot 3.2.12 and Tomcat 10.1.33, pins your change board hasn't moved. Chainguard backports the fixes onto the same version line. One line changes, and payments-api goes from 94 to 52."
+**Say:** "payments-api's 94 critical and high findings are in Spring Boot 3.2.12 and the libraries it brings in, like Tomcat and Jackson: pins your change board hasn't moved. Chainguard backports the fixes onto the same version line. The parent line changes, a few lines name the patched Tomcat, Jackson and Micrometer, and payments-api goes from 94 to 43."
 
-Don't say "all fixed". The rest are mostly in Tomcat 10.1.55 and Jackson 2.15.4, and grype doesn't read Chainguard's VEX for remediated builds, so it still flags `spring-boot 3.2.12-0.cgr.1` itself.
+Don't say "all fixed". Most of the 43 are in Tomcat 10.1.55 and Spring Framework 6.1.15. Each remediated build fixes the CVEs Chainguard lists for it in its public VEX feed: 18 in Spring Boot, 3 critical in Tomcat, 4 in Jackson, 1 in Micrometer. The rest aren't fixed on these exact versions yet, and Spring Framework 6.1.15 and Logback 1.4.14 have no remediated build. The scanner isn't missing anything: grype reads that feed through its own database, so every fix in it is already off the count. If someone asks, show it:
+
+```sh
+grype db providers | grep chainguard-libraries
+```
 
 **Ask any vendor:** "Did you rebuild it from verified source, or only scan it? Can you fix a CVE without forcing an upgrade?" Firewalls and policy engines scan or block what's published; they don't rebuild it, and most fix CVEs by forcing an upgrade. If the bank runs JFrog Curation or Sonatype Firewall, position Chainguard behind it, not against it.
 
@@ -281,12 +285,12 @@ Don't say "all fixed". The rest are mostly in Tomcat 10.1.55 and Jackson 2.15.4,
 
 | payments-api | Today | All Chainguard |
 |---|---|---|
-| Critical and high | 94 | 52 |
+| Critical and high | 94 | 43 |
 | Known exploited (CISA KEV) | 1 | 0 |
 | Likely exploited (EPSS ≥ 10%) | 7 | 0 |
 | Highest chance of exploit in 30 days | 99.9% | 2.4% |
 
-**Say:** "52 sounds like half the problem. So look at risk instead of score. Today, one of these is on CISA's list of CVEs being used in real attacks: CVE-2025-24813, remote code execution in Tomcat. CISA listed it on April 1, 2025, and gave agencies until April 22 to fix it. Seven more have at least a 10% chance of being exploited in the next 30 days. In this build: none on CISA's list, nothing above 2.4%. The one being exploited right now is gone."
+**Say:** "43 is still a lot. So look at risk instead of score. Today, one of these is on CISA's list of CVEs being used in real attacks: CVE-2025-24813, remote code execution in Tomcat. CISA listed it on April 1, 2025, and gave agencies until April 22 to fix it. Seven more have at least a 10% chance of being exploited in the next 30 days. In this build: none on CISA's list, nothing above 2.4%. The one being exploited right now is gone."
 
 **Optional, if the room is engaged:** flip **3** off and on. The spotlight says "Still in this build" with Containers and Libraries alone, and "Not in this build" only with Remediated on. **Say:** "Containers didn't fix it, and moving the source didn't fix it. Remediated libraries did."
 
@@ -436,7 +440,7 @@ chainctl skills install skills.cgr.dev/public/github.com/github/awesome-copilot/
 
 ### 1:10 to 1:13: Recap (slide 16)
 
-**Say:** Read "The change" column top to bottom: two `FROM` lines, a settings file and one pom line, one `uses:` line per step, and where the agent runs. "Nothing here asked your engineers to work differently." Then read "What's left" honestly.
+**Say:** Read "The change" column top to bottom: two `FROM` lines, a settings file and a pom change, one `uses:` line per step, and where the agent runs. "Nothing here asked your engineers to work differently." Then read "What's left" honestly.
 
 **Then the chip:** "Count how many vendors it takes to cover this table." A hardened-image vendor covers the first row, a firewall part of the second, SHA pinning part of the third. One trusted source covers all four. Let the room do the counting.
 
@@ -508,7 +512,9 @@ Leave pull request #4 open for the next demo, and don't merge anything from the 
 
 ## Part 6: Questions to expect
 
-**"Why are there still 52 critical and high in payments-api?"** Most are in Tomcat 10.1.55 and Jackson 2.15.4, on the same version line the bank pinned. Grype doesn't read Chainguard's VEX statements for remediated builds, so it also still flags the remediated Spring Boot itself. None of the 52 is on CISA's KEV list, and none has an EPSS above 2.4%.
+**"Why are there still 43 critical and high in payments-api?"** Most are in Tomcat 10.1.55 and Spring Framework 6.1.15, on the line the bank pinned. Chainguard's remediated builds fix what its public VEX feed lists for these versions: 18 CVEs in Spring Boot, 3 critical in Tomcat, 4 in Jackson, 1 in Micrometer. The rest aren't fixed on these exact versions yet; Spring Framework 6.1.15 and Logback 1.4.14 have no remediated build, so the next step there is the bank's upgrade plan. None of the 43 is on CISA's KEV list, and none has an EPSS above 2.4%.
+
+**"Does grype even know about Chainguard's fixes?"** Yes. Grype 0.100 and later reads Chainguard's public Libraries VEX feed (libraries.cgr.dev/openvex/v1) through its own database: `grype db providers` lists `chainguard-libraries`. Passing the feed's documents to grype with `--vex` changes nothing here, because they're already applied. `./kit doctor` checks that the database has the feed and is under 3 days old. Trivy needs the feed added as a VEX repository first.
 
 **"Is payments-api actually exploitable through CVE-2025-24813?"** Probably not. The attack needs Tomcat's default servlet to accept writes, and Spring Boot doesn't register that servlet by default. The point is that the scanner, the auditors and CISA all flag it, and someone has to patch it or prove it can't be reached, every time. Don't claim a live exploit.
 

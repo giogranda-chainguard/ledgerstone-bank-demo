@@ -64,7 +64,8 @@ Never open a pull request from a `demo/…` branch. **Run CI** pushes one each t
 ## 7. Facts the demo states, and when they were checked
 
 - [x] Scan numbers: grype 0.119, December 7. `./kit warm` rescans; trust the screen if it differs
-- [x] Remediated Java: `spring-boot-starter-parent 3.2.12-0.cgr.1` exists, and takes payments-api from 94 to 52 critical and high (December 7)
+- [x] Remediated Java: `spring-boot-starter-parent 3.2.12-0.cgr.1`, `tomcat-embed-* 10.1.55-0.cgr.2`, `jackson-databind` and `jackson-core 2.15.4-0.cgr.1` and `micrometer-core 1.12.13-0.cgr.3` resolve for fakecorp.meme, and take payments-api from 94 to 43 critical and high (December 8)
+- [x] grype's database includes Chainguard's Libraries VEX feed (`chainguard-libraries` provider); `--vex` with the feed's documents changes no counts (December 8)
 - [x] Remediated Python: `werkzeug 2.3.7+cgr.3` exists; jinja2 3.1.2, requests 2.31.0, flask and gunicorn have none (December 7)
 - [x] FIPS: no plain FIPS JRE in the org; `adoptium-jdk-fips` and `custom-python-fips` exist (December 7)
 - [x] CISA KEV: `tj-actions/changed-files` is CVE-2025-30066 (added March 18, 2025), and Trivy is CVE-2026-33634 (added March 26, 2026) (December 8)
