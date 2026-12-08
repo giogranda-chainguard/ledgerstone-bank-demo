@@ -43,6 +43,8 @@ Ledgerstone Bank is fictional. The vulnerabilities, findings and attack history 
 
 With every switch off, the generated files are exactly the files on this branch, so the diff the console shows is the change a team would make. `demo/kit/compose.py` holds those rules.
 
+Each service card also counts findings by exploit evidence, from the same grype scan: known exploited (CISA KEV), likely exploited (EPSS of 10% or more), and the highest EPSS. Under each card, a spotlight shows today's worst finding, and whether it is still in the current build. Distro ratings of Low or Negligible are left out of the spotlight. **Run the breach check**, under "Assume breach", shows what an attacker who got code running would find in each image: the user it runs as, plus a shell, download tools, package managers, compilers and ssh. For each tool, it starts a throwaway container with networking off and runs that tool by name, so it works on images without a shell.
+
 ### Set up for your own account
 
 1. Fork or copy this repo, then edit `kit.ini`: customer name, your Chainguard org, and your GitHub repo.
@@ -56,4 +58,5 @@ With every switch off, the generated files are exactly the files on this branch,
 - The console listens on 127.0.0.1 only, and it rejects requests without the session key printed at start-up or with any other Host header. So another web page can't drive it.
 - It runs a fixed set of commands. Pull tokens are minted with `chainctl`, kept in memory, passed to builds as BuildKit secrets, and redacted from every log line the browser sees.
 - Run CI only pushes `demo/…` branches, with `--force-with-lease`.
+- The breach check only starts each tool with `--version`, with `--network none` and `--rm`. It never downloads, installs or changes anything.
 - State and results live in `.kit/`, which git ignores.

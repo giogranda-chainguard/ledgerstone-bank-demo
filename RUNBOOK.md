@@ -9,7 +9,7 @@ Screens to have open, in this order:
 2. The before/after console: `demo/index.html`, or its published link
 3. Terminal A, "laptop": in this repo on `main`
 4. Terminal B, "Chainguard": in this repo, ready for `chainctl develop`
-5. GitHub: `brumef2g2/ledgerstone-bank-demo`, with the pre-staged migration PR open in a tab
+5. GitHub: `brumef2g2/ledgerstone-bank-demo`, with the Chainguard App's migration PR (#4) open in a tab
 6. The fallback screen recording of the Workspaces segment
 
 For the switch-by-switch version of stations 1 and 2, run `./kit up` and use its console instead of the static one (see README, "The demo kit"). Run `./kit warm` the day before.
@@ -66,6 +66,17 @@ Say: "payments-api's 94 critical and high findings aren't in the OS. They're in 
 
 Then the remediated moment (checked December 7): Spring Boot's parent has a remediated build, `spring-boot-starter-parent 3.2.12-0.cgr.1`. In the kit console, turn on **Remediated libraries** and show the one-line pom diff. Grype then reports payments-api at **52** critical and high, down from 94, not zero. Most of the rest are in Tomcat 10.1.55, which the remediated parent moves to, plus Jackson 2.15.4. Grype doesn't read Chainguard's VEX for remediated builds, so it still flags `spring-boot 3.2.12-0.cgr.1` itself. Say "about half, with the same version line", never "all fixed". `tomcat-embed-core 10.1.33-0.cgr.2` and `werkzeug 2.3.7+cgr.3` also exist, if anyone asks about a single pin.
 
+Then move from score to risk (checked December 7). Each card's second row counts findings by exploit evidence, not severity: known exploited (on CISA's KEV list), likely exploited (EPSS of 10% or more), and the highest EPSS. payments-api today: **1** known exploited, **7** likely exploited, highest EPSS 99.9%. All Chainguard: **0**, **0**, 2.4%. Point to the spotlight under payments-api: CVE-2025-24813, which CISA listed on April 1, 2025, with a fix deadline of April 22. Flip the switches one at a time: it stays with Containers or Libraries alone, and only goes when **Remediated libraries** is on.
+
+Say: "52 sounds like half the problem. Look at what's left: nothing on CISA's list and nothing above a 3% chance of exploitation. The one being used in real attacks is gone."
+
+Two honest caveats, in case a practitioner asks:
+
+- CVE-2025-24813 needs Tomcat's default servlet to accept writes, and Spring Boot doesn't register that servlet by default, so this app is probably not exploitable through it. Don't claim it is. The point is that the scanner, the auditors and CISA all flag it, and someone has to patch it or prove it can't be reached, every time.
+- fraud-scoring today shows 1 known exploited: an OpenSSH bug that affects musl-based systems. Debian rates it Negligible, and the image only has the client. The console leaves it out of the spotlight. If asked, it's a good example of the triage work a flagged-but-inapplicable CVE still creates.
+
+Assume breach (2 minutes). Press **Run the breach check** under "Assume breach". Say: "Suppose one of these does get exploited. What does the attacker have to work with?" Today, both services run as root with a shell, curl, wget, apt-get and perl; fraud-scoring also has gcc and ssh. Chainguard: non-root, no shell, no download tools; fraud-scoring keeps pip, because the Python image ships it. Each check starts a throwaway container with networking off and tries each tool by name; nothing is downloaded or changed.
+
 Policy moment:
 
 ```sh
@@ -78,14 +89,22 @@ Never install a malicious package, on any machine. The malware demo is an index 
 
 ## 0:30 to 0:38: Station 3, CI actions (live)
 
-GitHub: open the pre-staged pull request from the Chainguard App. Show:
+GitHub: open the pre-staged pull request from the Chainguard App, [#4](https://github.com/brumef2g2/ledgerstone-bank-demo/pull/4). Don't merge it. Show:
 
-1. The diff: only `uses:` lines changed
-2. The checks passing on the PR
+1. The description's table, one row per action with its Chainguard equivalent, and the diff: only `uses:` lines changed, each pinned to a commit SHA
+2. The checks on the PR: both services build with the hardened actions, because a CI change rebuilds both
 3. The HARDENING.md report for `chainguard-actions/aquasecurity-trivy-action@v0.36.0`: 7 findings, including script injection and environment-file injection
 4. Settings > Actions > General: `chainguard-actions/*` in the allowed list
 
 Console: CI actions.
+
+Live, in Terminal A (read-only; it uses your `gh` token to read the workflows):
+
+```sh
+chainctl actions discover .
+```
+
+Checked December 7: all 7 actions in `ci.yml` have a Chainguard equivalent at the same version. `fakecorp.meme` has had an Actions entitlement since December 7.
 
 Say: "Five of these seven had nothing to fix at this version. That's still the point: the next upstream release, or a retag like Trivy's, gets checked before it reaches your pipeline. Dependabot would have opened a PR straight to the malicious commit."
 
@@ -113,9 +132,12 @@ claude                      # Claude Code, ready in the session
 Then the skills:
 
 ```sh
-chainctl skills list --group chainguard --recursive | head -20
-chainctl skills install skills.cgr.dev/chainguard/github/add-educational-comments:latest
+chainctl skills list --group public/github.com/github/awesome-copilot | head -20
+chainctl skills describe skills.cgr.dev/public/github.com/github/awesome-copilot/add-educational-comments:latest
+chainctl skills install skills.cgr.dev/public/github.com/github/awesome-copilot/add-educational-comments:latest
 ```
+
+The hardened public catalog is at `skills.cgr.dev/public/…`, about 2,400 skills, namespaced by upstream source (checked December 7). The older `skills.cgr.dev/chainguard/…` paths return nothing or Forbidden. `describe` shows the upstream repo and the exact commit Chainguard hardened from. `fakecorp.meme` also has a Skills entitlement for its private registry, at `skills.cgr.dev/fakecorp.meme/`. Pushing to it needs `chainctl skills accept-terms --group fakecorp.meme` first.
 
 Say: "Both are in beta. What you saw is the model: the agent gets the repo and the tools, not your keys."
 

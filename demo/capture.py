@@ -52,6 +52,7 @@ def scan(image, pull=True):
     ids = set()
     fixable = 0
     layers, top = {}, []
+    vulns = {}  # one entry per CVE, so a GHSA and its CVE alias count once
     for m in data.get("matches", []):
         v = m["vulnerability"]
         key = (v["id"], m["artifact"]["name"], m["artifact"]["version"])
@@ -62,11 +63,18 @@ def scan(image, pull=True):
         counts[sev] += 1
         layer = "os" if m["artifact"].get("type") in OS_TYPES else "language"
         layers.setdefault(layer, {s: 0 for s in SEV})[sev] += 1
+        ex = exploit_signals(m)
         if sev in ("Critical", "High") and len(top) < 400:
             top.append({"id": v["id"], "sev": sev, "pkg": m["artifact"]["name"], "ver": m["artifact"]["version"],
-                        "layer": layer, "fix": v.get("fix", {}).get("state") == "fixed"})
+                        "layer": layer, "fix": v.get("fix", {}).get("state") == "fixed",
+                        "epss": ex["epss"], "kev": bool(ex["kev"])})
         if v.get("fix", {}).get("state") == "fixed":
             fixable += 1
+        cur = vulns.get(ex["cve"])
+        if cur is None or ex["risk"] > cur["risk"]:
+            vulns[ex["cve"]] = {**ex, "sev": sev, "pkg": m["artifact"]["name"], "ver": m["artifact"]["version"],
+                                "layer": layer, "fixed_in": (v.get("fix") or {}).get("versions") or [],
+                                "summary": first_sentence(v.get("description") or "")}
     insp = json.loads(run(["docker", "image", "inspect", image]).stdout)[0]
     shell = run(["docker", "run", "--rm", "--entrypoint", "/bin/sh", image, "-c", "true"], check=False).returncode == 0
     digest = (insp.get("RepoDigests") or [""])[0].split("@")[-1]
@@ -80,6 +88,46 @@ def scan(image, pull=True):
         "has_shell": shell,
         "by_layer": layers,
         "critical_high": sorted(top, key=lambda x: (x["sev"] != "Critical", x["pkg"]))[:12],
+        "exploit": exploit_summary(vulns),
+    }
+
+
+LIKELY_EPSS = 0.10  # EPSS: modelled chance of exploitation in the next 30 days
+
+
+def exploit_signals(m):
+    """KEV, EPSS and Grype's risk score for one match, keyed to its CVE."""
+    v = m["vulnerability"]
+    cve = v["id"] if v["id"].startswith("CVE-") else next(
+        (r["id"] for r in m.get("relatedVulnerabilities") or [] if r.get("id", "").startswith("CVE-")), v["id"])
+    epss = max((e.get("epss") or 0 for e in v.get("epss") or []), default=0)
+    pct = max((e.get("percentile") or 0 for e in v.get("epss") or []), default=0)
+    k = (v.get("knownExploited") or [None])[0]
+    kev = {"added": k.get("dateAdded"), "due": k.get("dueDate"),
+           "ransomware": k.get("knownRansomwareCampaignUse")} if k else None
+    return {"cve": cve, "epss": round(epss, 5), "percentile": round(pct, 5), "kev": kev,
+            "risk": round(v.get("risk") or 0, 2)}
+
+
+def first_sentence(text, limit=260):
+    s = re.split(r"(?<=[.!?])\s", " ".join(text.split()), maxsplit=1)[0]
+    return s if len(s) <= limit else s[:limit].rsplit(" ", 1)[0] + "…"
+
+
+def exploit_summary(vulns):
+    """Count by exploit evidence rather than score: KEV, then EPSS >= 10%, then the rest."""
+    vs = sorted(vulns.values(), key=lambda x: -x["risk"])
+    kev = [x for x in vs if x["kev"]]
+    likely = [x for x in vs if not x["kev"] and x["epss"] >= LIKELY_EPSS]
+    return {
+        "unique": len(vs),
+        "kev": len(kev),
+        "likely": len(likely),
+        "likely_threshold": LIKELY_EPSS,
+        "max_epss": max((x["epss"] for x in vs), default=0),
+        # KEV entries of any severity first (a distro can rate an exploited CVE "negligible"), then by risk
+        "top": (kev + [x for x in vs if not x["kev"]])[:8],
+        "ids": sorted(vulns),
     }
 
 
