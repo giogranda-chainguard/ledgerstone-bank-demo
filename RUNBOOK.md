@@ -114,13 +114,25 @@ Let them answer. Don't fill the silence.
 
 **Then point at payments-api:** "payments-api barely moved: still 94. Its risk isn't in the operating system. Hold that thought."
 
-**Optional, in Terminal A** (tactile, 20 seconds):
+**Optional, in Terminal A** (30 seconds): the same question asked of both images. Paste one command at a time.
+
+Today's base image, from Docker Hub:
+
+```sh
+docker run --rm --entrypoint /bin/sh python:3.12 -c 'echo hi; id; for t in bash curl wget apt-get gcc; do command -v $t; done'
+```
+
+It prints `hi`, then `uid=0(root)`, then the path to each tool: bash, curl, wget, apt-get and gcc. **Say:** "Today: a root shell, with tools to download, install and compile. Everything an attacker needs for the next step."
+
+Chainguard's:
 
 ```sh
 docker run --rm --entrypoint /bin/sh cgr.dev/chainguard/python:latest -c 'echo hi'
 ```
 
-It fails with `stat /bin/sh: no such file or directory`. That error is the point: let the room read it.
+It fails with `stat /bin/sh: no such file or directory`. **Say:** "Chainguard: there's nothing to run commands in." Let the room read the error.
+
+Both images are already on the laptop after `./kit warm`, so each command takes about a second.
 
 **Say:** "The 3 left aren't in the image. They're in fraud-scoring's own Python dependencies, which is Station 2. Everything Chainguard ships in the image is covered by its SLA: 7 days for critical, 14 for everything else."
 
