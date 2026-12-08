@@ -1,6 +1,6 @@
 # Demo environment checklist
 
-Do steps 1 to 9 at least a day before the demo, and step 10 on the morning of it.
+Do steps 1 to 9 once, at least a day before your first demo. Step 10 is for the day before and the morning of each demo. [RUNBOOK.md](RUNBOOK.md) is the presenter guide: what to click and what to say.
 Items marked **verify** are claims the demo makes that haven't been checked yet. Don't present one until it's ticked.
 
 ## 0. The demo kit
@@ -8,6 +8,8 @@ Items marked **verify** are claims the demo makes that haven't been checked yet.
 - [ ] `./kit doctor` passes
 - [ ] `./kit warm` the day before, so every combination is cached
 - [ ] `./kit up`, then rebuild **Today** once and **All Chainguard** once, so both columns have numbers
+- [ ] **Run the breach check** once, so the Assume breach table is filled
+- [ ] `./kit ci-secrets`, then **Run CI** on All Chainguard once, so the console links a passing run
 
 ## 1. Chainguard sign-in and org
 
@@ -48,14 +50,15 @@ The current report is from August, ran against `sales-engineering`, and listed 6
 
 ## 7. GitHub and the Chainguard App
 
-- [ ] Push the repo, private: `gh repo create brumef2g2/ledgerstone-bank-demo --private --source . --push`, then `git push -u origin after`
+- [x] Push the repo, private: `gh repo create brumef2g2/ledgerstone-bank-demo --private --source . --push`, then `git push -u origin after`
 - [x] `chainctl actions entitlements list --parent "$ORG"`, and create the entitlement if it's missing (`fakecorp.meme`: entitled December 7)
 - [x] `chainctl actions discover .` lists all 7 actions with a Chainguard equivalent at the same version
 - [x] Install the Chainguard App on `brumef2g2`, scoped to this repo (https://github.com/apps/chainguard-guardener)
 - [x] `chainctl guardener github link --github-org brumef2g2 --parent fakecorp.meme`. Check with `chainctl guardener github status`. A private repo needs the link.
-- [ ] Settings > Actions > General > Allow select actions: add `chainguard-actions/*`
+- [ ] Only if the repo restricts actions (Settings > Actions > General > Allow select actions): add `chainguard-actions/*`. The demo repo allows all actions, so skip this unless you change that
 - [x] Pre-stage the migration PR: `.chainguard/actions.yaml` is on `main` (PR #3), then `chainctl guardener github migrate create brumef2g2/ledgerstone-bank-demo --parent fakecorp.meme` opened PR #4. Leave #4 open; don't merge it.
-- [ ] Repo secrets for the `after` workflow: `CHAINGUARD_JAVA_IDENTITY_ID`, `CHAINGUARD_JAVA_TOKEN`, `CHAINGUARD_PYTHON_IDENTITY_ID`, `CHAINGUARD_PYTHON_TOKEN`. Use a pull token whose TTL covers the demo date; rotate it afterwards.
+- [ ] Repo secrets for CI with Libraries on: `./kit ci-secrets` sets `CHAINGUARD_JAVA_IDENTITY_ID`, `CHAINGUARD_JAVA_TOKEN`, `CHAINGUARD_PYTHON_IDENTITY_ID` and `CHAINGUARD_PYTHON_TOKEN`, valid 72 hours. Rerun it within 72 hours of each demo, and delete the secrets afterwards (RUNBOOK.md, Part 5)
+- [x] Pull request #4 shows four passing checks, with both services built. If `main` changes, `gh pr update-branch 4 --rebase --repo brumef2g2/ledgerstone-bank-demo`
 - [ ] Hardened actions send a usage event to `actions.enforce.dev`. Nothing to do on GitHub-hosted runners.
 
 ## 8. Workspaces and Skills (both beta)
@@ -74,8 +77,16 @@ The current report is from August, ran against `sales-engineering`, and listed 6
 - [ ] Terminal A shows filenames only. Never run anything that prints a token.
 - [ ] Notifications off, and only one browser profile open
 
-## 10. Morning of
+## 10. Each demo
 
-- [ ] `BUILD_APPS=1 python3 demo/capture.py`, so the scan dates are today
-- [ ] Republish the console with the new `results.js`
-- [ ] Open every screen listed in RUNBOOK.md, in order
+The day before:
+
+- [ ] `git pull`, `./kit doctor`, `./kit warm`, `./kit ci-secrets` (RUNBOOK.md, Part 1)
+- [ ] Rebuild **Today** and **All Chainguard**, run the breach check, and **Run CI** once
+- [ ] Pull request #4 still has four passing checks
+
+The morning of:
+
+- [ ] `chainctl auth status` is valid in Terminal A
+- [ ] `./kit up`, press **Today**, and open every screen listed in RUNBOOK.md, Part 1, in order
+- [ ] Optional, for the static fallback console: `BUILD_APPS=1 python3 demo/capture.py`, then republish it with the new `results.js`
