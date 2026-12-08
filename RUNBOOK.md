@@ -66,6 +66,17 @@ Say: "payments-api's 94 critical and high findings aren't in the OS. They're in 
 
 Then the remediated moment (checked December 7): Spring Boot's parent has a remediated build, `spring-boot-starter-parent 3.2.12-0.cgr.1`. In the kit console, turn on **Remediated libraries** and show the one-line pom diff. Grype then reports payments-api at **52** critical and high, down from 94, not zero. Most of the rest are in Tomcat 10.1.55, which the remediated parent moves to, plus Jackson 2.15.4. Grype doesn't read Chainguard's VEX for remediated builds, so it still flags `spring-boot 3.2.12-0.cgr.1` itself. Say "about half, with the same version line", never "all fixed". `tomcat-embed-core 10.1.33-0.cgr.2` and `werkzeug 2.3.7+cgr.3` also exist, if anyone asks about a single pin.
 
+Then move from score to risk (checked December 7). Each card's second row counts findings by exploit evidence, not severity: known exploited (on CISA's KEV list), likely exploited (EPSS of 10% or more), and the highest EPSS. payments-api today: **1** known exploited, **7** likely exploited, highest EPSS 99.9%. All Chainguard: **0**, **0**, 2.4%. Point to the spotlight under payments-api: CVE-2025-24813, which CISA listed on April 1, 2025, with a fix deadline of April 22. Flip the switches one at a time: it stays with Containers or Libraries alone, and only goes when **Remediated libraries** is on.
+
+Say: "52 sounds like half the problem. Look at what's left: nothing on CISA's list and nothing above a 3% chance of exploitation. The one being used in real attacks is gone."
+
+Two honest caveats, in case a practitioner asks:
+
+- CVE-2025-24813 needs Tomcat's default servlet to accept writes, and Spring Boot doesn't register that servlet by default, so this app is probably not exploitable through it. Don't claim it is. The point is that the scanner, the auditors and CISA all flag it, and someone has to patch it or prove it can't be reached, every time.
+- fraud-scoring today shows 1 known exploited: an OpenSSH bug that affects musl-based systems. Debian rates it Negligible, and the image only has the client. The console leaves it out of the spotlight. If asked, it's a good example of the triage work a flagged-but-inapplicable CVE still creates.
+
+Assume breach (2 minutes). Press **Run the breach check** under "Assume breach". Say: "Suppose one of these does get exploited. What does the attacker have to work with?" Today, both services run as root with a shell, curl, wget, apt-get and perl; fraud-scoring also has gcc and ssh. Chainguard: non-root, no shell, no download tools; fraud-scoring keeps pip, because the Python image ships it. Each check starts a throwaway container with networking off and tries each tool by name; nothing is downloaded or changed.
+
 Policy moment:
 
 ```sh
