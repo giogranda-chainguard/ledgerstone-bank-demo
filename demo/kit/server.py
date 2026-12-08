@@ -7,13 +7,15 @@
   ./kit ci-secrets  store Libraries pull tokens as GitHub repo secrets (asks first)
 
 The server only ever runs a fixed set of actions: compose, docker build, grype,
-docker run, git push to demo/* branches, and gh run watch. It listens on
+docker run (the services, plus the networkless breach check), git push to
+demo/* branches, and gh run watch. It listens on
 127.0.0.1 only, and every API call needs the session key printed at start-up,
 so no other web page can drive it. Pull tokens stay in this process and are
 redacted from every log line the browser sees.
 
 Stdlib only; Python 3.9+. Needs docker, grype, chainctl, git and gh.
 """
+from concurrent.futures import ThreadPoolExecutor
 import datetime as dt, http.server, json, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -260,6 +262,67 @@ def rebuild(job, toggles, run=True):
     return {"variant": iv}
 
 
+# --- assume breach: what would an attacker find inside each image? -------------
+
+# What an attacker who gets code running in a container reaches for next.
+# Each tool is started directly as the entrypoint (no shell needed), in a
+# throwaway container with networking off; only its exit says whether it exists.
+BREACH_TOOLS = [
+    ("Shell", ["sh", "bash"]),
+    ("Download tools", ["curl", "wget"]),
+    ("Package managers", ["apt-get", "dpkg", "apk", "pip"]),
+    ("Compilers and script tools", ["gcc", "perl"]),
+    ("Remote access", ["ssh"]),
+]
+NOT_FOUND = ("executable file not found", "no such file or directory")
+
+
+def tool_present(tag, tool):
+    try:
+        r = subprocess.run(["docker", "run", "--rm", "--network", "none", "--entrypoint", tool, tag, "--version"],
+                           capture_output=True, text=True, timeout=30)
+    except subprocess.TimeoutExpired:
+        return True  # it started and is waiting: it exists
+    return not (r.returncode in (126, 127) and any(s in r.stderr.lower() for s in NOT_FOUND))
+
+
+def breach_check(tag):
+    insp = json.loads(subprocess.run(["docker", "image", "inspect", tag], capture_output=True, text=True,
+                                     check=True).stdout)[0]
+    user = (insp.get("Config") or {}).get("User") or ""
+    root = user in ("", "0", "root") or user.startswith(("0:", "root:"))
+    names = [t for _, ts in BREACH_TOOLS for t in ts]
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        found = dict(zip(names, ex.map(lambda t: tool_present(tag, t), names)))
+    return {"image": tag, "user": user or "root", "root": root, "checked_at": now(),
+            "groups": [{"name": g, "tools": [{"name": t, "present": found[t]} for t in ts]} for g, ts in BREACH_TOOLS]}
+
+
+def breach(job, toggles):
+    variants = []
+    for iv in (C.image_variant(C.BASELINE), C.image_variant(C.normalize(toggles))):
+        if iv not in variants:
+            variants.append(iv)
+    for iv in variants:
+        path = os.path.join(RESULTS_DIR, f"{iv}.json")
+        if not os.path.exists(path):
+            job.log(f"{iv}: not built yet, skipping (press Rebuild and run first)")
+            continue
+        with open(path) as f:
+            res = json.load(f)
+        for svc in C.SERVICES:
+            tag = f"kit/{svc}:{iv}"
+            job.step(f"{svc} {iv}")
+            b = breach_check(tag)
+            have = [t["name"] for g in b["groups"] for t in g["tools"] if t["present"]]
+            job.log(f"{tag}: runs as {b['user']}; {', '.join(have) if have else 'none of the tools'} present")
+            res["services"][svc]["breach"] = b
+            job.step(f"{svc} {iv}", "done")
+        with open(path, "w") as f:
+            json.dump(res, f, indent=1)
+    return {"variants": variants}
+
+
 # --- CI: push the combination to a demo branch and follow the run --------------
 
 def gh_json(cmd):
@@ -445,6 +508,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 t = load_state()
                 job = start_job("rebuild", f"Rebuild {C.image_variant(t)}", rebuild, t, True)
                 return self.send(202, {"job": job.id})
+            if u.path == "/api/breach":
+                job = start_job("breach", "Assume breach", breach, load_state())
+                return self.send(202, {"job": job.id})
             if u.path == "/api/ci":
                 t = load_state()
                 job = start_job("ci", f"CI {C.variant(t)}", run_ci, t)
@@ -509,6 +575,11 @@ def doctor():
                           capture_output=True, text=True)
     check("Libraries entitled for JAVA and PYTHON", re.search(r"\|\s*JAVA\s*\|", ents.stdout) and re.search(r"\|\s*PYTHON\s*\|", ents.stdout),
           "chainctl libraries entitlements create --parent <org> --ecosystems=JAVA (and PYTHON)")
+    for product, pat in (("actions", r"^\s*[0-9a-f]{40}\s*\|"), ("skills", r"^\s*[0-9a-f]{40}/[0-9a-f]+")):
+        e = subprocess.run(["chainctl", product, "entitlements", "list", "--parent", CFG["org"]],
+                           capture_output=True, text=True)
+        check(f"{product.capitalize()} entitled", re.search(pat, e.stdout, re.M),
+              f"optional: chainctl {product} entitlements create --parent {CFG['org']}", required=False)
     check("gh signed in", subprocess.run(["gh", "auth", "status"], capture_output=True).returncode == 0, "run: gh auth login")
     if CFG["repo"]:
         r = subprocess.run(["gh", "repo", "view", CFG["repo"], "--json", "name"], capture_output=True, text=True)

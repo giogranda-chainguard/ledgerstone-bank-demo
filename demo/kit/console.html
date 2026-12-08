@@ -80,6 +80,23 @@ pre .p{color:var(--cob)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 .drawer header h3{font-size:15px;margin-right:6px}
 .drawer pre{margin:0;padding:6px max(3vw,16px) 14px;overflow:auto;flex:1;background:var(--code)}
 .drawer.min pre{display:none}
+.rk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.rk div{background:var(--zone);border-radius:6px;padding:8px 10px}
+.rk b{display:block;font:600 clamp(22px,2.6vw,32px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.rk b.hot{color:var(--s0)}
+.rk span{font-size:12px;color:var(--mute);line-height:1.25;display:block}
+.cve .tag{display:inline-block;font:600 11px Inter,sans-serif;padding:1px 6px;border-radius:9px;background:var(--s0);color:#fff;margin-left:6px;vertical-align:1px}
+.cve .ep{color:var(--mute);font-variant-numeric:tabular-nums}
+.spot{margin-top:16px;border-left:6px solid var(--s0);background:var(--zone);padding:12px 14px;border-radius:0 6px 6px 0}
+.spot h4{margin:0 0 4px;font:600 16px "Space Grotesk",sans-serif}
+.spot p{margin:4px 0;font-size:14px}
+.spot dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 16px;margin:8px 0 4px;font-size:13px}
+.spot dt{color:var(--mute)}.spot dd{margin:0;font-weight:600}
+.spot .now{font-weight:600}.spot .now.gone{color:var(--ok)}.spot .now.here{color:var(--risk)}
+.brt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.brt th,.brt td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.brt th{font-weight:600}.brt thead th{font-size:13px;color:var(--mute)}
+.brt td.bad{color:var(--risk);font-weight:600}.brt td.good{color:var(--ok)}
 @media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.sw .knob,.sw .knob::after{transition:none}}
 </style>
@@ -124,6 +141,9 @@ controls.addEventListener('click',async e=>{
     else if(e.target.id==='stop'){await api('/api/stop',{});refresh()}
   }catch(err){flash(err.message)}
 });
+view.addEventListener('click',async e=>{
+  if(e.target.closest('[data-act=breach]')){try{await api('/api/breach',{});refresh()}catch(err){flash(err.message)}}
+});
 document.addEventListener('keydown',e=>{if(busy||e.metaKey||e.ctrlKey||e.target.closest('input,textarea'))return;const i='1234'.indexOf(e.key);if(i>=0){const b=controls.querySelector(`.sw[data-k=${SW[i][0]}]`);if(b&&!b.disabled)b.click()}});
 let flashMsg='';const flash=t=>{flashMsg=t;render()};
 
@@ -133,14 +153,55 @@ const layers=(s,max)=>['os','language'].map(L=>{const c=(s.by_layer||{})[L]||{},
 const runBox=r=>!r?'':`<div class="run">${r.ok?'<b class="ok">Running</b>':'<b class="bad">Not responding</b>'} <code>${esc(r.request)}</code>${r.ok?` → HTTP ${r.status} in ${n(r.latency_ms)} ms, ready after ${r.ready_s}s`:''}${r.response?`<pre>${esc(JSON.stringify(r.response))}</pre>`:r.error?`<pre>${esc(r.error)}</pre>`:''}</div>`;
 function sideHtml(k,title,res,svc,max){
   if(!res)return `<div class="side" style="--k:${k}"><h3>${title}</h3><p class="empty">Not built yet. ${k==='var(--risk)'?'Set the switches to Today and press Rebuild once.':'Press Rebuild and run.'}</p></div>`;
-  const x=res.services[svc],s=x.scan;
-  const top=(s.critical_high||[]).slice(0,5);
+  const x=res.services[svc],s=x.scan,e=s.exploit;
+  // With exploit data, list by risk (KEV first, then EPSS); older results fall back to severity.
+  const top=e?e.top.slice(0,5).map(c=>({id:c.cve,pkg:c.pkg,ver:c.ver,sev:c.sev,epss:c.epss,kev:!!c.kev})):(s.critical_high||[]).slice(0,5);
   return `<div class="side" style="--k:${k}"><h3>${title}</h3>
   <div class="big"><div><b>${n(ch(s))}</b><span>critical or high</span></div><div><b>${n(s.total)}</b><span>findings in total</span></div></div>
+  ${e?`<div class="rk"><div><b class="${e.kev?'hot':''}">${n(e.kev)}</b><span>known exploited<br>(CISA KEV)</span></div><div><b class="${e.likely?'hot':''}">${n(e.likely)}</b><span>likely exploited<br>(EPSS ≥ ${pct(e.likely_threshold)})</span></div><div><b>${pct(e.max_epss)}</b><span>highest chance of<br>exploit in 30 days</span></div></div>`:'<p class="meta">Rebuild to add exploit data (KEV and EPSS).</p>'}
   <div class="meta"><code>${esc(s.image)}</code> · ${n(Math.round(s.size_mb))} MB · ${s.has_shell?'has a shell':'no shell'} · built ${new Date(res.built_at).toLocaleTimeString([],{timeStyle:'short'})}${s.build_s!=null?` in ${n(s.build_s)}s`:''}</div>
   ${layers(s,max)}
-  ${top.length?`<div class="cves">${top.map(c=>`<div class="cve"><code>${esc(c.id)}</code><code>${esc(c.pkg)} ${esc(c.ver)}</code><em class="${c.sev==='Critical'?'c':''}">${esc(c.sev)}</em></div>`).join('')}</div>`:''}
+  ${top.length?`<div class="cves">${top.map(c=>`<div class="cve"><code>${esc(c.id)}${c.kev?'<span class="tag">KEV</span>':''}</code><code>${esc(c.pkg)} ${esc(c.ver)}${c.epss!=null?` <span class="ep">· EPSS ${pct(c.epss)}</span>`:''}</code><em class="${c.sev==='Critical'?'c':''}">${esc(c.sev)}</em></div>`).join('')}</div>`:''}
   ${runBox(x.run)}</div>`;
+}
+// Never round up to 100%: EPSS is a probability, and 99.94% is not certainty.
+const pct=v=>{v=Number(v||0)*100;return (v===0?'0':v>=99?(Math.floor(v*10)/10).toFixed(1):v>=10?Math.round(v):v>=1?v.toFixed(1):v.toFixed(2))+'%'};
+const fdate=d=>d?new Date(d+'T12:00:00').toLocaleDateString([],{dateStyle:'medium'}):'';
+// Spotlight: the worst finding today by exploit evidence, and whether it survives in this build.
+// Low and negligible distro ratings are left out: those KEV hits usually need conditions the image lacks.
+function spotlight(base,cur,svc,same){
+  const e=base&&base.services[svc].scan.exploit;if(!e)return '';
+  const real=c=>['Critical','High','Medium'].includes(c.sev);
+  const picks=[...e.top.filter(c=>c.kev&&real(c)),...e.top.filter(c=>!c.kev&&real(c)&&c.epss>=0.5)].slice(0,2);
+  if(!picks.length)return '';
+  const ce=!same&&cur&&cur.services[svc].scan.exploit;
+  return picks.map(c=>{
+    const here=ce?ce.ids.includes(c.cve):null;
+    return `<div class="spot"><h4><code>${esc(c.cve)}</code> in ${esc(c.pkg)} ${esc(c.ver)}${c.kev?' · exploited in real attacks':''}</h4>
+    <p>${esc(c.summary)}</p>
+    <dl>${c.kev?`<div><dt>CISA listed it as exploited</dt><dd>${fdate(c.kev.added)}</dd></div><div><dt>CISA fix deadline</dt><dd>${fdate(c.kev.due)}</dd></div>`:''}
+    <div><dt>Chance of exploit in 30 days (EPSS)</dt><dd>${pct(c.epss)}, higher than ${(Math.floor(c.percentile*10000)/100).toFixed(2)}% of all CVEs</dd></div>
+    <div><dt>Fixed upstream in</dt><dd>${c.fixed_in.length?esc(c.fixed_in.join(', ')):'no fix yet'}</dd></div></dl>
+    <p>${c.kev?`<a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=${encodeURIComponent(c.cve)}">CISA KEV entry</a> · `:''}<a href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(c.cve)}">NVD</a> · <a href="https://www.first.org/epss/">What EPSS means</a></p>
+    ${here===null?'<p class="meta">Turn on switches and rebuild to see whether this build still has it.</p>':`<p class="now ${here?'here':'gone'}">${here?'Still in this build.':'Not in this build.'}</p>`}</div>`}).join('');
+}
+// Assume breach: what an attacker who gets code running would find in each image.
+function breachHtml(base,cur,same){
+  const svcs=['payments-api','fraud-scoring'];
+  const cols=[['Today',base]].concat(same?[]:[['This build',cur]]);
+  const any=cols.some(([,r])=>r&&svcs.some(s=>r.services[s].breach));
+  let h=`<section class="card"><h2>Assume breach</h2><p>Say an attacker exploits one of these CVEs and gets code running in the service. What can they use next? Each check starts a throwaway container from the image with networking off and tries each tool by name. Nothing is downloaded or changed.</p>
+  <p><button class="b" data-act="breach" ${busy?'disabled':''}>${any?'Run the breach check again':'Run the breach check'}</button></p>`;
+  if(!any)return h+'</section>';
+  for(const svc of svcs){
+    const B=cols.map(([t,r])=>[t,r&&r.services[svc].breach]);
+    const groups=(B.find(([,b])=>b)||[])[1].groups.map(g=>g.name);
+    const cell=(b,g)=>{if(!b)return '<td class="meta">not checked</td>';const ts=b.groups.find(x=>x.name===g).tools.filter(t=>t.present).map(t=>t.name);return ts.length?`<td class="bad">${esc(ts.join(', '))}</td>`:'<td class="good">none</td>'};
+    h+=`<h3 style="margin-top:14px"><code>${svc}</code></h3><table class="brt"><thead><tr><th scope="col">An attacker inside looks for</th>${B.map(([t])=>`<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>
+    <tr><th scope="row">Runs as</th>${B.map(([,b])=>!b?'<td class="meta">not checked</td>':b.root?'<td class="bad">root</td>':`<td class="good">non-root (${esc(b.user)})</td>`).join('')}</tr>
+    ${groups.map(g=>`<tr><th scope="row">${esc(g)}</th>${B.map(([,b])=>cell(b,g)).join('')}</tr>`).join('')}</tbody></table>`;
+  }
+  return h+'</section>';
 }
 const diffHtml=t=>esc(t).split('\n').map(l=>{const c=l.startsWith('+++')||l.startsWith('---')||l.startsWith('@@')?'x':l.startsWith('+')?'p':l.startsWith('-')?'m':'';return c?`<span class="${c}">${l}</span>`:l}).join('\n');
 
@@ -159,9 +220,10 @@ function render(){
   for(const svc of svcs){
     const vals=[base,cur].filter(Boolean).flatMap(r=>Object.values(r.services[svc].scan.by_layer||{}).map(c=>Object.values(c).reduce((a,b)=>a+b,0)));
     const max=Math.max(1,...vals);
-    h+=`<section class="card"><h3><code>${svc}</code></h3><div class="pair">${sideHtml('var(--risk)','Today',base,svc,max)}${same?'':sideHtml('var(--cob)','This build',cur,svc,max)}</div></section>`;
+    h+=`<section class="card"><h3><code>${svc}</code></h3><div class="pair">${sideHtml('var(--risk)','Today',base,svc,max)}${same?'':sideHtml('var(--cob)','This build',cur,svc,max)}</div>${spotlight(base,cur,svc,same)}</section>`;
   }
-  h+=`<div class="legend">${SEV.slice(0,5).map((s,i)=>`<span><i style="background:${SC[i]}"></i>${s}</span>`).join('')}<span>Bars in each card share one scale.</span></div>`;
+  h+=`<div class="legend">${SEV.slice(0,5).map((s,i)=>`<span><i style="background:${SC[i]}"></i>${s}</span>`).join('')}<span>Bars in each card share one scale. KEV: CISA’s list of CVEs exploited in real attacks. EPSS: FIRST’s estimate of the chance of exploitation in the next 30 days.</span></div>`;
+  h+=breachHtml(base,cur,same);
   const D=Object.entries(S.diffs);
   h+=`<section class="card"><h2>What changes</h2>${D.length?D.map(([f,d],i)=>`<details class="df"${i?'':' open'}><summary>${esc(f)}</summary><pre>${diffHtml(d)}</pre></details>`).join(''):'<p class="empty">Nothing yet: turn on a switch to see the exact files a team would change.</p>'}</section>`;
   const ci=S.results['ci-'+S.variant];
