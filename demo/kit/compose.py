@@ -250,6 +250,10 @@ def read(rel):
         return f.read()
 
 
+def read_optional(rel):
+    return read(rel) if os.path.exists(os.path.join(ROOT, rel)) else None
+
+
 def files(cfg, t):
     """Every generated path and its content for these switches. None = file absent."""
     t = normalize(t)
@@ -259,7 +263,8 @@ def files(cfg, t):
         "payments-api/pom.xml": pom_xml(cfg, t, read("payments-api/pom.xml")),
         "fraud-scoring/Dockerfile": fraud_dockerfile(cfg, t),
         ".github/workflows/ci.yml": ci_yml(t, read(".github/workflows/ci.yml")),
-        ".chainguard/actions.yaml": ACTIONS_YAML if t["actions"] else None,
+        # The repo may already opt in to the Chainguard App; the switch then changes only `uses:` lines.
+        ".chainguard/actions.yaml": ACTIONS_YAML if t["actions"] else read_optional(".chainguard/actions.yaml"),
     }
 
 

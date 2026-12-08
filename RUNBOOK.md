@@ -9,7 +9,7 @@ Screens to have open, in this order:
 2. The before/after console: `demo/index.html`, or its published link
 3. Terminal A, "laptop": in this repo on `main`
 4. Terminal B, "Chainguard": in this repo, ready for `chainctl develop`
-5. GitHub: `brumef2g2/ledgerstone-bank-demo`, with the pre-staged migration PR open in a tab
+5. GitHub: `brumef2g2/ledgerstone-bank-demo`, with the Chainguard App's migration PR (#4) open in a tab
 6. The fallback screen recording of the Workspaces segment
 
 For the switch-by-switch version of stations 1 and 2, run `./kit up` and use its console instead of the static one (see README, "The demo kit"). Run `./kit warm` the day before.
@@ -89,10 +89,10 @@ Never install a malicious package, on any machine. The malware demo is an index 
 
 ## 0:30 to 0:38: Station 3, CI actions (live)
 
-GitHub: open the pre-staged pull request from the Chainguard App. Show:
+GitHub: open the pre-staged pull request from the Chainguard App, [#4](https://github.com/brumef2g2/ledgerstone-bank-demo/pull/4). Don't merge it. Show:
 
-1. The diff: only `uses:` lines changed
-2. The checks passing on the PR
+1. The description's table, one row per action with its Chainguard equivalent, and the diff: only `uses:` lines changed, each pinned to a commit SHA
+2. The checks on the PR: both services build with the hardened actions, because a CI change rebuilds both
 3. The HARDENING.md report for `chainguard-actions/aquasecurity-trivy-action@v0.36.0`: 7 findings, including script injection and environment-file injection
 4. Settings > Actions > General: `chainguard-actions/*` in the allowed list
 
