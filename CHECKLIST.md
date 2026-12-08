@@ -1,98 +1,87 @@
-# Demo environment checklist
+# Setup checklist
 
-Do steps 1 to 9 once, at least a day before your first demo. Step 10 is for the day before and the morning of each demo. [RUNBOOK.md](RUNBOOK.md) is the presenter guide: what to click and what to say.
-Items marked **verify** are claims the demo makes that haven't been checked yet. Don't present one until it's ticked.
+Everything to set up before the first demo, and what to check before each one. [RUNBOOK.md](RUNBOOK.md) is the presenter guide: what to click and what to say.
 
-## 0. The demo kit
+Two kinds of item:
 
-- [ ] `./kit doctor` passes
-- [ ] `./kit warm` the day before, so every combination is cached
-- [ ] `./kit up`, then rebuild **Today** once and **All Chainguard** once, so both columns have numbers
-- [ ] **Run the breach check** once, so the Assume breach table is filled
-- [ ] `./kit ci-secrets`, then **Run CI** on All Chainguard once, so the console links a passing run
+- **Org and repo** items were done once for `fakecorp.meme` and `brumef2g2/ledgerstone-bank-demo`, and are ticked with the date they were checked. Redo them only on a new org or a new copy of the repo.
+- **Your laptop** items are per presenter. Do them yourself, even when the org items are ticked.
 
-## 1. Chainguard sign-in and org
+`./kit doctor` checks most of sections 1 and 2 for you. Every command here is safe to paste into zsh.
 
-- [ ] `chainctl auth login --social-login=google` with your Chainguard account (GitHub sign-in maps to a personal identity that can't see the demo org)
-- [ ] `chainctl iam organizations list` shows `fakecorp.meme`
-- [ ] `export ORG=fakecorp.meme` in both terminals
+## 1. Your laptop: tools and sign-in
 
-## 2. Libraries entitlements (Python and Java, with upstream fallback)
+- [ ] Docker Desktop running, and `grype`, `chainctl`, `git` and `gh` on your PATH. `./kit doctor` names anything missing
+- [ ] `grype db update`
+- [ ] `chainctl auth login` with your Chainguard Google account. A GitHub sign-in maps to a personal identity that can't see the demo org
+- [ ] `gh auth login` as an account with access to `brumef2g2/ledgerstone-bank-demo`
+- [ ] Clone the Libraries validation scripts, [`brumef2g2/scripts`](https://github.com/brumef2g2/scripts), next to this repo. Station 2 runs one of them. On the reference laptop they live in `~/Downloads/scripts`
+- [ ] `./kit doctor` prints `Ready.` (reference laptop: December 8)
 
-- [ ] `chainctl libraries entitlements create --parent "$ORG" --ecosystems=PYTHON --policy=chainguard_and_upstream`
-- [ ] `chainctl libraries entitlements create --parent "$ORG" --ecosystems=JAVA --policy=chainguard_and_upstream`
-- [ ] `source demo/pull-tokens.sh` succeeds
+## 2. Org: Chainguard access on `fakecorp.meme`
 
-## 3. Fresh Libraries runs against the demo org
+- [x] Libraries entitled for Java and Python, with upstream fallback (December 8, `./kit doctor`). On a new org: `chainctl libraries entitlements create --parent "$ORG" --ecosystems=PYTHON --policy=chainguard_and_upstream`, then the same with `--ecosystems=JAVA`
+- [x] Actions entitled (December 7). `chainctl actions entitlements list --parent "$ORG"`
+- [x] Skills entitled (December 7). `chainctl skills entitlements list --parent "$ORG"`
+- [x] Workspaces active: `chainctl plans describe --parent fakecorp.meme` shows the Enterprise plan with `workspaces | active` (December 8). Don't run `chainctl develop init`: it signs an org up for the Starter plan
+- [x] Libraries policy: `chainctl libraries policy binding list --parent fakecorp.meme` shows `default-7d-cooldown` in `ENFORCE` mode for all five ecosystems (December 8). The demo only lists it. Never run `policy enable` on this org: it can change an enforced binding's mode
+- [ ] Only to push a private skill, which the demo doesn't do: `chainctl skills accept-terms --group "$ORG"` accepts legal terms for the org. Ask the org owner
 
-The current report is from August, ran against `sales-engineering`, and listed 6 anomalies. Replace it.
+## 3. Repo: GitHub and the Chainguard Apps
 
-- [ ] In the scripts repo, run `ORG=fakecorp.meme ./libraries-bulk-test-python.sh`, then `./libraries-bulk-test-java.sh`
-- [ ] Read the anomalies section. If any "served despite blocklist" rows remain, know what they are before the demo. They're usually blocklist false positives on popular packages.
-- [ ] `ORG=fakecorp.meme ./libraries-test-python.sh` passes (this is the live Station 2 command)
-- [x] `chainctl libraries policy binding list --parent fakecorp.meme` shows `default-7d-cooldown` in ENFORCE mode for all five ecosystems (December 8). The demo only lists it; don't run `policy enable` on this org
-- [ ] **verify** Slide 11's "30 days" preview window, before you say it out loud
+- [x] The repo is private on GitHub, with `main` as the demo's **Today** state (December 8). With every console switch off, `python3 demo/kit/compose.py` prints `baseline matches today's files`
+- [x] The Chainguard App (chainguard-guardener) is installed on `brumef2g2` and linked: `chainctl guardener github status` (December 7)
+- [x] Pull request [#4](https://github.com/brumef2g2/ledgerstone-bank-demo/pull/4), opened by the App, has four passing checks (December 8). Leave it open and never merge it. If `main` changes, `gh pr update-branch 4 --rebase --repo brumef2g2/ledgerstone-bank-demo`
+- [x] The chainguard-develop GitHub App is installed on `brumef2g2` for this repo, so Workspaces sessions can use GitHub (December 8)
+- [ ] Your laptop: `chainctl develop github login`, to connect your own GitHub account to sessions
+- [ ] Each demo: `./kit ci-secrets` within 72 hours. It stores four Libraries pull tokens as repo secrets for **Run CI**. Delete them afterwards (RUNBOOK.md, Part 5)
 
-## 4. Containers
+Never open a pull request from a `demo/…` branch. **Run CI** pushes one each time, and GitHub offers a "Compare & pull request" banner for it. Merging one replaces `main`'s Today files with that switch combination.
 
-- [x] FIPS images in the org: no plain FIPS JRE; `adoptium-jdk-fips` and `custom-python-fips` exist (checked Dec 7)
-- [ ] `brew install cosign`, then rehearse a signature check. Take the exact verify command from the image's provenance page in the Chainguard Console; don't type the identity flags from memory.
-- [ ] Pre-pull every image named in `demo/capture.py`, and run `grype db update`
+## 4. Your laptop: the kit
 
-## 5. App images through Chainguard Libraries
+- [ ] `./kit warm`: builds and scans every combination, 10 to 15 minutes
+- [ ] `./kit up`, open the link it prints, then **Rebuild and run** on **Today** and on **All Chainguard**
+- [ ] **Run the breach check**, under "Assume breach"
+- [ ] **Run CI** on All Chainguard, so the console links a passing run
 
-- [ ] `source demo/pull-tokens.sh && BUILD_APPS=1 python3 demo/capture.py`
-- [ ] Both `after` images build. Run each one and call it: `curl localhost:8000/healthz`, then POST to `localhost:8080/v1/payments`. The build mechanics were already tested against the public registries.
+## 5. Your laptop: Station 2, Libraries
 
-## 6. Pinned-version CVE backports
+- [ ] In the scripts repo: `ORG=fakecorp.meme ./libraries-test-python.sh` passes. It's the live Station 2 command
+- [ ] `chainctl libraries packages malware list --ecosystem PYTHON --package litellm --version 1.82.8` returns a row
+- [ ] Optional: the bulk tests, `ORG=fakecorp.meme ./libraries-bulk-test-python.sh` and `./libraries-bulk-test-java.sh`. If any "served despite blocklist" rows show up, know what they are before a room asks
 
-- [x] Remediated Java (checked Dec 7): `spring-boot-starter-parent 3.2.12-0.cgr.1` and `tomcat-embed-core 10.1.33-0.cgr.2` exist; `spring-webmvc 6.1.15` has none. With the remediated parent, grype shows payments-api at 52 critical and high, down from 94
-- [x] Remediated Python (checked Dec 7): `werkzeug 2.3.7+cgr.3` exists on `python-remediated/simple/`; jinja2 3.1.2, requests 2.31.0, flask and gunicorn have none
+## 6. Your laptop: Station 4, Workspaces and Skills
 
-## 7. GitHub and the Chainguard App
+- [ ] `sh demo/reach.sh` on the laptop. Read its list before any room does (reference laptop: 6 reachable)
+- [ ] `chainctl develop --parent fakecorp.meme` opens a session. The first time, it asks which claude.ai connectors the session may use: press `n`, then Enter. If it then says your answers weren't kept, run `chainctl develop creds SESSION --parent fakecorp.meme --source claude-connectors=off`
+- [ ] If the session asks you to accept terms, stop: that's the org owner's call
+- [ ] Inside the session: `sh demo/reach.sh` finds no key files and 2 placeholders, and quotes the session's guide. `gh api user --jq .login` prints your GitHub login. `claude --version` runs (reference: December 8)
+- [ ] Detach with Ctrl+], then `d`, then Enter. Don't pick "keep running 4h": it holds your terminal until you press Ctrl-C
+- [ ] `chainctl skills list --group public --recursive` returns the hardened catalog. It moved from `chainguard/` to `public/` (December 7)
+- [ ] Record a 2-minute fallback video: `reach.sh` on the laptop, then in the session, then `gh api user --jq .login`
 
-- [x] Push the repo, private: `gh repo create brumef2g2/ledgerstone-bank-demo --private --source . --push`, then `git push -u origin after`
-- [x] `chainctl actions entitlements list --parent "$ORG"`, and create the entitlement if it's missing (`fakecorp.meme`: entitled December 7)
-- [x] `chainctl actions discover .` lists all 7 actions with a Chainguard equivalent at the same version
-- [x] Install the Chainguard App on `brumef2g2`, scoped to this repo (https://github.com/apps/chainguard-guardener)
-- [x] `chainctl guardener github link --github-org brumef2g2 --parent fakecorp.meme`. Check with `chainctl guardener github status`. A private repo needs the link.
-- [ ] Only if the repo restricts actions (Settings > Actions > General > Allow select actions): add `chainguard-actions/*`. The demo repo allows all actions, so skip this unless you change that
-- [x] Pre-stage the migration PR: `.chainguard/actions.yaml` is on `main` (PR #3), then `chainctl guardener github migrate create brumef2g2/ledgerstone-bank-demo --parent fakecorp.meme` opened PR #4. Leave #4 open; don't merge it.
-- [ ] Repo secrets for CI with Libraries on: `./kit ci-secrets` sets `CHAINGUARD_JAVA_IDENTITY_ID`, `CHAINGUARD_JAVA_TOKEN`, `CHAINGUARD_PYTHON_IDENTITY_ID` and `CHAINGUARD_PYTHON_TOKEN`, valid 72 hours. Rerun it within 72 hours of each demo, and delete the secrets afterwards (RUNBOOK.md, Part 5)
-- [x] Pull request #4 shows four passing checks, with both services built. If `main` changes, `gh pr update-branch 4 --rebase --repo brumef2g2/ledgerstone-bank-demo`
-- [ ] Hardened actions send a usage event to `actions.enforce.dev`. Nothing to do on GitHub-hosted runners.
+## 7. Facts the demo states, and when they were checked
 
-## 8. Workspaces and Skills (both beta)
+- [x] Scan numbers: grype 0.119, December 7. `./kit warm` rescans; trust the screen if it differs
+- [x] Remediated Java: `spring-boot-starter-parent 3.2.12-0.cgr.1` exists, and takes payments-api from 94 to 52 critical and high (December 7)
+- [x] Remediated Python: `werkzeug 2.3.7+cgr.3` exists; jinja2 3.1.2, requests 2.31.0, flask and gunicorn have none (December 7)
+- [x] FIPS: no plain FIPS JRE in the org; `adoptium-jdk-fips` and `custom-python-fips` exist (December 7)
+- [x] CISA KEV: `tj-actions/changed-files` is CVE-2025-30066 (added March 18, 2025), and Trivy is CVE-2026-33634 (added March 26, 2026) (December 8)
+- [x] Workspaces: the session's guide says no credential of any kind is in the guest, and the `gh` and Claude tokens are placeholders (December 8)
+- [ ] Optional, not in the run of show: `brew install cosign`, and rehearse a signature check. Take the exact verify command from the image's provenance page in the Chainguard Console; don't type the identity flags from memory
 
-- [x] Workspaces is active on `fakecorp.meme`: `chainctl plans describe --parent fakecorp.meme` shows the Enterprise plan with `workspaces | active` (December 8). No `chainctl develop init` needed; that signs an org up for the Starter plan
-- [x] `chainctl develop github login` as @brumef2g2, and the chainguard-develop GitHub App installed on `brumef2g2` for this repo (December 8)
-- [ ] If the first session asks for terms, stop: `chainctl develop accept-terms` accepts the Secured Platform Terms and the MSLA for the whole org, and is the org owner's call
-- [x] `chainctl develop --parent fakecorp.meme` opens a session (December 8, `fresh-delta`). Inside it, `reach.sh` finds no key files and 2 placeholders, `gh auth status` works, and `claude --version` runs
-- [ ] At the connector checklist on first attach, press `n` then Enter, so the session gets none of your claude.ai connectors. If it says your answers weren't kept, run `chainctl develop creds SESSION --parent fakecorp.meme --source claude-connectors=off`
-- [ ] Inside the session, `gh api user --jq .login` prints `brumef2g2`
-- [x] `sh demo/reach.sh` on the laptop (December 8: 6 reachable). Check its list again before each demo
-- [x] `chainctl skills entitlements list --parent "$ORG"` shows an entitlement (`fakecorp.meme`: yes, December 7)
-- [x] `chainctl skills list --group public --recursive` returns the hardened catalog. It moved from `chainguard/` to `public/`.
-- [ ] Optional, only to push a private skill: `chainctl skills accept-terms --group "$ORG"` (accepts legal terms for the org; ask the org owner)
-- [ ] **verify** The exact `chainctl skills harden` syntax for a local directory, before showing it
-- [ ] Record a 2-minute fallback video of Station 4: `reach.sh` on the laptop, then in the session
-
-## 9. Screens
+## 8. Your laptop: screens
 
 - [ ] Terminals at 20 pt or larger, with a clean prompt and no history suggestions
-- [ ] Terminal A shows filenames only. Never run anything that prints a token.
+- [ ] Terminal A shows filenames only. Never run anything that prints a token
 - [ ] Notifications off, and only one browser profile open
 
-## 10. Each demo
+## 9. Each demo
 
-The day before:
+RUNBOOK.md, Part 1, has the exact steps for the day before and the 30 minutes before, and Part 5 has the cleanup. In short:
 
-- [ ] `git pull`, `./kit doctor`, `./kit warm`, `./kit ci-secrets` (RUNBOOK.md, Part 1)
-- [ ] Rebuild **Today** and **All Chainguard**, run the breach check, and **Run CI** once
-- [ ] Pull request #4 still has four passing checks
-
-The morning of:
-
-- [ ] `chainctl auth status` is valid in Terminal A
-- [ ] `./kit up`, press **Today**, and open every screen listed in RUNBOOK.md, Part 1, in order
-- [ ] Optional, for the static fallback console: `BUILD_APPS=1 python3 demo/capture.py`, then republish it with the new `results.js`
+- [ ] The day before: `git pull`, `./kit doctor`, `./kit warm`, `./kit ci-secrets`, `./kit up`, then rebuild **Today** and **All Chainguard**, run the breach check, and **Run CI**. Check pull request #4 still has four passing checks
+- [ ] The day before: wake the Workspaces session and `git pull` inside it. A paused session is deleted after 5 days; if it's gone, the next `chainctl develop` opens a new one (section 6)
+- [ ] 30 minutes before: `chainctl auth status` is valid, `./kit up` is running on **Today**, and every screen is open in order
+- [ ] After: stop the services, delete the CI secrets, detach the session

@@ -1,35 +1,71 @@
 # Ledgerstone Bank: the same change, two supply chains
 
-A demo repository for a fictional regional commercial bank. It has two services:
+A demo of all five Chainguard products for a fictional regional commercial bank, Ledgerstone. It runs 90 minutes, with a 60-minute cut. Two real services are built, scanned and run live on the presenter's laptop. Then each product gets the same three beats: **before**, **after**, and what it means.
 
 - `payments-api`: Spring Boot wire and ACH API (Java 21, Maven)
 - `fraud-scoring`: Flask scoring service (Python)
 
-The two branches hold the same code. The only difference is where each piece of open source comes from.
+Ledgerstone Bank is fictional. The vulnerabilities, findings and attack history shown in the demo are real and captured from live tools.
 
-| Station | `main` (today) | `after` (Chainguard) |
-|---|---|---|
-| Base images | `python:3.12`, `eclipse-temurin:21-jre`, `maven:3.9-eclipse-temurin-21` from Docker Hub | `cgr.dev/chainguard/python`, `jre`, `maven` |
-| Dependencies | PyPI and Maven Central, live | Chainguard Repository (`libraries.cgr.dev`), same pins |
-| CI actions | `actions/*`, `docker/*`, `aquasecurity/trivy-action`, `tj-actions/changed-files` | `chainguard-actions/*` drop-ins, same inputs |
-| Agent skills | A skill copied from Slack into `.claude/skills/` | Installed from `skills.cgr.dev`, signed and hardened |
-| Coding agent | Runs on the laptop with its credentials | Runs in a Chainguard Workspaces session |
+## Start here
 
-Compare the two branches to see the whole migration as one diff:
+| I want to | Read |
+|---|---|
+| Understand what the demo shows | This README |
+| Set up my laptop for the first time | [RUNBOOK.md, Part 1](RUNBOOK.md#part-1-before-the-demo), "One time, per presenter", then [CHECKLIST.md](CHECKLIST.md) to tick off |
+| Prepare for a demo | [RUNBOOK.md, Part 1](RUNBOOK.md#part-1-before-the-demo), "The day before" and "30 minutes before" |
+| Run the demo | [RUNBOOK.md, Part 2](RUNBOOK.md#part-2-run-of-show): what to do and what to say, minute by minute |
+| Fix something on stage | [RUNBOOK.md, Part 4](RUNBOOK.md#part-4-if-something-goes-wrong) |
+| Clean up afterwards | [RUNBOOK.md, Part 5](RUNBOOK.md#part-5-after-the-demo) |
+
+The short version, once your laptop is set up:
 
 ```sh
-git diff main after --stat
+cd ~/Downloads/ledgerstone-bank-demo
+git pull
+./kit doctor
+./kit warm
+./kit ci-secrets
+./kit up
 ```
 
-## Demo tooling
+Then open the link `./kit up` prints, and follow RUNBOOK.md.
 
-- `demo/capture.py` runs the real scanners and writes `demo/results.json` for the before/after console.
-- `demo/pull-tokens.sh` mints Chainguard Libraries pull tokens for the `after` builds.
-- `RUNBOOK.md` is the presenter guide for a 90-minute demo, with a 60-minute cut: setup, the minute-by-minute run of show with a live before and after for each product, talk tracks, recovery, cleanup and Q&A.
-- `demo/reach.sh` shows what any process can reach: credential files, a `gh` token, ssh-agent keys and secret-named variables. Run it on the laptop, then inside a Workspaces session. It prints names and counts only.
-- `CHECKLIST.md` lists everything to set up and verify the day before.
+## What changes, product by product
 
-Ledgerstone Bank is fictional. The vulnerabilities, findings and attack history shown in the demo are real and captured from live tools.
+| Product | Today, on `main` | On Chainguard | Shown live with |
+|---|---|---|---|
+| Containers | `python:3.12`, `eclipse-temurin:21-jre`, `maven:3.9-eclipse-temurin-21` from Docker Hub | `cgr.dev/chainguard/python`, `jre`, `maven` | Console switch **1**, and `docker run` against both base images |
+| Libraries | PyPI and Maven Central, live | Chainguard Repository (`libraries.cgr.dev`), same pins; remediated builds on the same version line | Console switches **2** and **3**, the malware lookup, and the policy list |
+| Actions | Community actions named by tags: `actions/*`, `docker/*`, `aquasecurity/trivy-action`, `tj-actions/changed-files` | `chainguard-actions/*` drop-ins, pinned to a commit | Console switch **4**, `git ls-remote` on a tag, and the Chainguard App's pull request [#4](https://github.com/brumef2g2/ledgerstone-bank-demo/pull/4) |
+| Workspaces | A coding agent on the laptop, next to SSH keys and cloud credentials | The agent in a `chainctl develop` microVM, where every token is a placeholder | `demo/reach.sh` on the laptop, then in the session |
+| Agent Skills | A skill copied from Slack into `.claude/skills/` | Installed from `skills.cgr.dev`, signed and hardened | `chainctl skills list`, `describe` and `install` |
+
+## What's in this repo
+
+| Path | What it is |
+|---|---|
+| `kit`, `kit.ini`, `demo/kit/` | The demo kit: a local console with one switch per product (below). `kit.ini` holds the customer name, Chainguard org and GitHub repo |
+| `demo/reach.sh` | Lists what any process can reach: credential files, a `gh` token, ssh-agent keys and secret-named variables. Names and counts only. Inside a Workspaces session, it also quotes the session's guide on placeholders |
+| `demo/pull-tokens.sh` | Mints short-lived Chainguard Libraries pull tokens |
+| `demo/capture.py`, `demo/index.html`, `demo/results.js` | The static before and after page, a fallback if the kit can't run. `BUILD_APPS=1 python3 demo/capture.py` refreshes its numbers |
+| `RUNBOOK.md` | The presenter guide |
+| `CHECKLIST.md` | Setup, in checklist form, with what's already done for the demo org |
+| `payments-api/`, `fraud-scoring/`, `.github/workflows/ci.yml` | Ledgerstone's two services and CI, in their Today state |
+
+## Branches
+
+| Branch | What it is | Rule |
+|---|---|---|
+| `main` | Ledgerstone today. With every console switch off, the kit generates exactly these files | Keep it in the Today state |
+| `demo/…` | Pushed by **Run CI**, one per switch combination | Never open or merge a pull request from one. GitHub's "Compare & pull request" banner offers it; ignore it |
+| `guardener/_dot_github/workflows` | Pull request #4, opened by the Chainguard App | Leave it open. Never merge it |
+| `after` | A December 7 snapshot of the full migration, from before the kit | Reference only. The console's **What changes** shows the current diff for any combination |
+
+## Materials
+
+- The deck: [Ledgerstone Bank, Google Slides](https://docs.google.com/presentation/d/1PJr_V4rl3xgK0av42T9cQEP2DNz2HYH7zpkrELglgFw/edit). Its speaker notes carry the talk tracks.
+- The story page, "Same Change, Two Supply Chains", and the static console, "Ledgerstone Before and After", are claude.ai pages owned by the demo's author. Ask them to share the links.
 
 ## The demo kit: switch products on and off, rebuild live
 
@@ -49,7 +85,7 @@ Each service card also counts findings by exploit evidence, from the same grype 
 ### Set up for your own account
 
 1. Fork or copy this repo, then edit `kit.ini`: customer name, your Chainguard org, and your GitHub repo.
-2. `./kit doctor` checks docker, grype, chainctl, git, gh, your sign-ins, and the Libraries entitlements.
+2. `./kit doctor` checks docker, grype, chainctl, git, gh, your sign-ins, the Libraries, Actions and Skills entitlements, and the CI secrets. It doesn't check Workspaces: run `chainctl plans describe --parent YOUR_ORG` for that.
 3. `./kit warm` builds and scans every combination once, about 10 to 15 minutes. Do this before the demo: the first fetch of an artifact through Libraries can be slow or fail once, and later rebuilds come from the cache.
 4. Optional, for **Run CI** with Libraries on: `./kit ci-secrets` stores short-lived pull tokens as repo secrets. It asks first. Delete the secrets after the demo.
 5. `./kit up`, then open the URL it prints.
@@ -58,6 +94,7 @@ Each service card also counts findings by exploit evidence, from the same grype 
 
 - The console listens on 127.0.0.1 only, and it rejects requests without the session key printed at start-up or with any other Host header. So another web page can't drive it.
 - It runs a fixed set of commands. Pull tokens are minted with `chainctl`, kept in memory, passed to builds as BuildKit secrets, and redacted from every log line the browser sees.
-- Run CI only pushes `demo/…` branches, with `--force-with-lease`.
+- Run CI only pushes `demo/…` branches, with `--force-with-lease`. They exist for the console's CI section; never merge one.
+- `demo/reach.sh` tests files for existence and counts variables by name. It never prints, copies or sends a secret.
 - The breach check only starts each tool with `--version`, with `--network none` and `--rm`. It never downloads, installs or changes anything.
 - State and results live in `.kit/`, which git ignores.

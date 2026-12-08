@@ -2,22 +2,85 @@
 
 A 90-minute demo, with a 60-minute cut, for a CISO who may leave early plus AppSec and platform engineers who stay. The business case is done by minute 17. Then each of the five products gets the same three beats, live: **before**, **after**, and what it means.
 
-This guide covers setup, the run of show with what to do and what to say, recovery, and cleanup. [CHECKLIST.md](CHECKLIST.md) covers the one-time environment setup. The deck's speaker notes carry the same talk tracks in short form.
+| Part | What it covers |
+|---|---|
+| [1. Before the demo](#part-1-before-the-demo) | One-time setup, the day before, and the 30 minutes before |
+| [2. Run of show](#part-2-run-of-show) | Minute by minute: what to do and what to say |
+| [3. The 60-minute cut](#part-3-the-60-minute-cut) | What to drop when the slot is shorter |
+| [4. If something goes wrong](#part-4-if-something-goes-wrong) | Recovery, one row per failure |
+| [5. After the demo](#part-5-after-the-demo) | Cleanup |
+| [6. Questions to expect](#part-6-questions-to-expect) | Answers, with the caveats |
 
-Numbers below were checked on December 7, 2026, with grype 0.119. Rescan before each demo (see "The day before"). If a number on screen differs from this guide, trust the screen and say the screen's number.
+[CHECKLIST.md](CHECKLIST.md) is the one-time setup in checklist form. The deck's speaker notes carry the same talk tracks in short form.
+
+Scan numbers were checked on December 7, 2026, with grype 0.119; the Actions and Workspaces steps on December 8. Rescan before each demo (see "The day before"). If a number on screen differs from this guide, trust the screen and say the screen's number.
+
+Every code block in this guide is safe to paste into zsh as is. There are no inline `#` comments, because zsh doesn't treat a pasted `#` as a comment by default.
 
 ---
 
 ## Part 1: Before the demo
 
-### One time, per presenter
+### One time, per presenter (about an hour)
 
-Work through [CHECKLIST.md](CHECKLIST.md). At the end of it you have:
+The org and repo setup is already done for `fakecorp.meme` and `brumef2g2/ledgerstone-bank-demo`. What's left is your own laptop. [CHECKLIST.md](CHECKLIST.md) has every item; these are the steps in order.
 
-- `chainctl` signed in with your Chainguard Google account, and able to see `fakecorp.meme`
-- Libraries (Java and Python), Actions and Skills entitlements on `fakecorp.meme`, and Workspaces active on its plan (`chainctl plans describe --parent fakecorp.meme`)
-- This repo on GitHub, with the Chainguard App installed and linked, and the App's migration pull request [#4](https://github.com/brumef2g2/ledgerstone-bank-demo/pull/4) open with all four checks passing
-- `./kit doctor` printing `Ready.`
+1. Sign in, and clone this repo and the Libraries validation scripts side by side:
+
+```sh
+chainctl auth login
+gh auth login
+cd ~/Downloads
+gh repo clone brumef2g2/ledgerstone-bank-demo
+gh repo clone brumef2g2/scripts
+cd ledgerstone-bank-demo
+```
+
+2. Check the kit. Every line should say `[ok]`, ending with `Ready.`:
+
+```sh
+./kit doctor
+```
+
+3. Connect your GitHub account to Workspaces sessions. A browser window opens:
+
+```sh
+chainctl develop github login
+```
+
+4. Check what the laptop exposes, so nothing surprises you on stage. It prints names and counts only:
+
+```sh
+sh demo/reach.sh
+```
+
+5. Open a Workspaces session, so the first-time questions happen now and not on stage:
+
+```sh
+chainctl develop --parent fakecorp.meme
+```
+
+When it asks which claude.ai connectors the session may use, press `n` to deselect all, then Enter. If it asks you to accept terms, stop: that's the org owner's call. Inside the session, run these one at a time:
+
+```sh
+sh demo/reach.sh
+```
+
+```sh
+gh api user --jq .login
+```
+
+`reach.sh` should find no key files, count 2 placeholders, and quote the session's guide saying so. `gh api user` should print your GitHub login. Then press Ctrl+], then `d`, then Enter to detach.
+
+6. Check the Station 2 script, then come back:
+
+```sh
+cd ~/Downloads/scripts
+ORG=fakecorp.meme ./libraries-test-python.sh
+cd ~/Downloads/ledgerstone-bank-demo
+```
+
+7. Record a 2-minute fallback video of steps 4 and 5, with QuickTime or Cmd+Shift+5.
 
 ### The day before (about 30 minutes, mostly waiting)
 
@@ -36,16 +99,16 @@ git pull
 - `./kit ci-secrets`: answer `y`. It stores Libraries pull tokens for CI, valid 72 hours.
 - `./kit up` prints `open: http://127.0.0.1:8787/#k=...`. Leave that terminal open.
 
-Every code block in this guide is safe to paste into zsh as is. There are no inline `#` comments, because zsh doesn't treat a pasted `#` as a comment by default.
-
 Open the link `./kit up` printed, then in the console:
 
 1. Press **Today**, then **Rebuild and run**. Wait for the drawer at the bottom to show every step done.
 2. Press **All Chainguard**, then **Rebuild and run**.
 3. Scroll to "Assume breach" and press **Run the breach check**.
 4. Press **Run CI**, and let it finish (about 8 minutes). The "CI on GitHub" section then links a passing run for the All Chainguard combination.
-5. Check that pull request #4 still shows four passing checks. If `main` has changed since, run `gh pr update-branch 4 --rebase` and let the checks rerun.
-6. Rehearse Station 4 once in Terminal B, end to end, and record it (2 minutes) as the fallback.
+5. Check that pull request #4 still shows four passing checks. If `main` has changed since, run `gh pr update-branch 4 --rebase --repo brumef2g2/ledgerstone-bank-demo` and let the checks rerun.
+6. Wake the Workspaces session and update it. In a second terminal, `chainctl develop --parent fakecorp.meme`, then `git pull` inside it, then detach (Ctrl+], `d`, Enter). A paused session is deleted after 5 days without an attach; if it's gone, this opens a new one, so answer the first-time questions as in the one-time steps.
+
+When Run CI pushes a `demo/…` branch, GitHub offers a "Compare & pull request" banner. Ignore it. Never open or merge a pull request from a `demo/…` branch: it would replace `main`'s Today files.
 
 ### 30 minutes before
 
@@ -56,7 +119,7 @@ Open the link `./kit up` printed, then in the console:
    1. The deck
    2. The kit console, on **Today**
    3. Terminal A, "laptop": this repo, on `main`
-   4. Terminal B, "Chainguard": this repo, ready for `chainctl develop --parent fakecorp.meme`
+   4. Terminal B, "Chainguard": this repo, ready for `chainctl develop --parent fakecorp.meme`. Run it once now to wake the session, then detach, so it resumes in seconds on stage
    5. GitHub: pull request #4 in one tab, and the HARDENING.md for `chainguard-actions/aquasecurity-trivy-action` in another
    6. The fallback recording of Station 4
 5. Run `chainctl auth status` in Terminal A. If it says the session expired, `chainctl auth login` now, not on stage.
@@ -162,11 +225,13 @@ It shows `pip install -r requirements.txt` and two `mvn` lines, with no index or
 
 1. Press **2** (Chainguard Libraries). Open **What changes**: `settings.xml` points Maven at Chainguard, the pip install uses the Chainguard index, and the build gets short-lived credentials as BuildKit secrets.
 2. Numbers don't move, and that's the point. **Say:** "Same versions, now built from source by Chainguard instead of downloaded from Maven Central and PyPI. That doesn't change CVE counts. It changes whether a poisoned upload can reach you."
-3. In Terminal A, from the Libraries validation scripts repo:
+3. In Terminal A, from the Libraries validation scripts repo, then back:
 
 ```sh
+cd ~/Downloads/scripts
 ORG=fakecorp.meme ./libraries-test-python.sh
 chainctl libraries packages malware list --ecosystem PYTHON --package litellm --version 1.82.8
+cd ~/Downloads/ledgerstone-bank-demo
 ```
 
 **Say:** "That's the LiteLLM version from slide 3, on Chainguard's malware blocklist as publicly confirmed malware. A row back means blocked: the index never serves it." The list has about 230 entries across ecosystems; `chainctl libraries packages malware list | head` shows a sample.
@@ -372,23 +437,30 @@ Then take questions. Leave the story page and console links with the team.
 | Run CI fails at the Libraries step | The repo secrets expired. Show the earlier passing run, and run `./kit ci-secrets` after the demo |
 | Run CI says another job is running | A rebuild is still going. Wait for the drawer, then press it again |
 | `chainctl develop` hangs | Play the recording |
+| `chainctl develop` opens a new session instead of resuming | The old one was deleted after 5 days idle. Answer the connector question with `n`, run `git pull` inside, and carry on |
+| The session says "your answers were not kept" for connectors | After the demo: `chainctl develop creds SESSION --parent fakecorp.meme --source claude-connectors=off` |
+| After detaching, the terminal says it "keeps serving from this terminal" | You picked "keep running". Press Ctrl-C. Next time use Ctrl+], `d`, Enter |
+| `gh` in the session refuses a repo | Its message names the fix, usually installing the chainguard-develop App on the repo's owner. Read it out, and use the recording |
 | Any command hangs for 20 seconds | Move on to the console, which shows the same evidence |
 
 ---
 
 ## Part 5: After the demo
 
-In the console, press **Stop services**, then **Today**. Or from a terminal, stop the services and delete the CI secrets:
+1. In the console, press **Stop services**, then **Today**. Or from a terminal: `docker rm -f kit-payments-api kit-fraud-scoring`.
+2. Delete the CI secrets:
 
 ```sh
-docker rm -f kit-payments-api kit-fraud-scoring
 gh secret delete CHAINGUARD_JAVA_IDENTITY_ID --repo brumef2g2/ledgerstone-bank-demo
 gh secret delete CHAINGUARD_JAVA_TOKEN       --repo brumef2g2/ledgerstone-bank-demo
 gh secret delete CHAINGUARD_PYTHON_IDENTITY_ID --repo brumef2g2/ledgerstone-bank-demo
 gh secret delete CHAINGUARD_PYTHON_TOKEN     --repo brumef2g2/ledgerstone-bank-demo
 ```
 
-Then Ctrl-C `./kit up`. Leave pull request #4 open for the next demo. The `demo/…` branches that Run CI pushed can stay; each Run CI overwrites its own branch.
+3. Detach the Workspaces session if it's still attached (Ctrl+], `d`, Enter). It pauses by itself and is deleted after 5 days idle. To delete it now: `chainctl develop list --parent fakecorp.meme` for its name, then `chainctl develop delete NAME --parent fakecorp.meme`.
+4. Ctrl-C `./kit up`.
+
+Leave pull request #4 open for the next demo, and don't merge anything from the `demo/…` branches that Run CI pushed; each Run CI overwrites its own branch.
 
 ---
 
