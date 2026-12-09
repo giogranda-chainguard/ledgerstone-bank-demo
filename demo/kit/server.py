@@ -4,6 +4,7 @@
   ./kit up          start the console on 127.0.0.1 (prints the URL to open)
   ./kit doctor      check tools, sign-ins and settings
   ./kit warm        build and scan every switch combination ahead of the demo
+  ./kit rescan      rescan the images already built (after a grype update), no rebuild
   ./kit ci-secrets  store Libraries pull tokens as GitHub repo secrets (asks first)
 
 The server only ever runs a fixed set of actions: compose, docker build, grype,
@@ -436,7 +437,12 @@ def results():
         for name in os.listdir(RESULTS_DIR):
             if name.endswith(".json"):
                 with open(os.path.join(RESULTS_DIR, name)) as f:
-                    out[name[:-5]] = json.load(f)
+                    r = json.load(f)
+                # Images and library sources follow from the switches the build used,
+                # so older results get them too, without a rebuild.
+                if "toggles" in r and "services" in r:
+                    r["supply"] = C.supply(CFG, r["toggles"])
+                out[name[:-5]] = r
     return out
 
 
@@ -646,6 +652,39 @@ def warm():
     return 0
 
 
+def rescan():
+    """Rescan every image the kit has already built, without rebuilding it.
+
+    Use it after the grype database or the scan logic changes: it rewrites each
+    saved result's scan, keeps the build time, and skips images that are gone."""
+    if not os.path.isdir(RESULTS_DIR):
+        print("Nothing built yet. Run ./kit warm first.")
+        return 1
+    names = sorted(f for f in os.listdir(RESULTS_DIR) if f.endswith(".json") and not f.startswith("ci-"))
+    print(f"Rescanning {len(names)} saved builds with the current grype database.")
+    for name in names:
+        path = os.path.join(RESULTS_DIR, name)
+        with open(path) as f:
+            res = json.load(f)
+        iv = res.get("variant") or name[:-5]
+        print(f"== {iv}")
+        for svc, x in res.get("services", {}).items():
+            tag = f"kit/{svc}:{iv}"
+            if subprocess.run(["docker", "image", "inspect", tag], capture_output=True).returncode != 0:
+                print(f"   {svc}: image {tag} is gone, kept the old scan")
+                continue
+            s = scan_image(tag)
+            s["build_s"] = (x.get("scan") or {}).get("build_s")
+            x["scan"] = s
+            e = s["exploit"]
+            print(f"   {svc}: {s['total']} findings, {e['expected']} expected exploits, {e['real']} at 1%+, "
+                  f"{e['kev']} KEV, {e['stale_fixes']} critical or high with a fix out over a year")
+        res["scanned_at"] = now()
+        with open(path, "w") as f:
+            json.dump(res, f, indent=1)
+    return 0
+
+
 def up():
     port = CFG["port"]
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler)
@@ -663,7 +702,7 @@ def up():
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "up"
-    fn = {"up": up, "doctor": doctor, "warm": warm, "ci-secrets": ci_secrets}.get(cmd)
+    fn = {"up": up, "doctor": doctor, "warm": warm, "rescan": rescan, "ci-secrets": ci_secrets}.get(cmd)
     if not fn:
         print(__doc__)
         sys.exit(2)

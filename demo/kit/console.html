@@ -59,7 +59,16 @@ main{padding-block:20px 140px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:14px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .cves{margin-top:8px}
-.cve{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.5fr) 4.2em;gap:8px;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}
+.cve{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.5fr) 3.3em 4.3em 4.6em;gap:8px;align-items:baseline;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}
+.cve.hd{font-size:12px;color:var(--mute);padding-top:0}
+.cve .num{text-align:right;font-variant-numeric:tabular-nums}
+.cve .v{white-space:nowrap}.cve a{text-underline-offset:2px}.cve a code{color:var(--cob)}
+details.more summary{cursor:pointer;font-size:13px;color:var(--cob);padding:6px 0;min-height:32px}
+.src{margin:8px 0 4px;font-size:13px}
+.src div{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:8px;padding:3px 0}
+.src dt{color:var(--mute)}.src dd{margin:0;overflow-wrap:anywhere}
+.from{display:inline-block;font:600 11px Inter,sans-serif;padding:1px 7px;border-radius:9px;background:color-mix(in srgb,var(--risk) 16%,transparent);margin-left:4px;vertical-align:1px}
+.from.cg{background:color-mix(in srgb,var(--cob) 18%,transparent)}
 .cve em{font-style:normal;font-weight:600;color:var(--s1);text-align:right}.cve em.c{color:var(--s0)}
 .run{margin-top:10px;font-size:14px;background:var(--code);border-radius:6px;padding:8px 10px}
 .run b.ok{color:var(--ok)}.run b.bad{color:var(--risk)}
@@ -80,12 +89,15 @@ pre .p{color:var(--cob)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 .drawer header h3{font-size:15px;margin-right:6px}
 .drawer pre{margin:0;padding:6px max(3vw,16px) 14px;overflow:auto;flex:1;background:var(--code)}
 .drawer.min pre{display:none}
-.rk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.rk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.both{display:flex;flex-wrap:wrap;gap:8px 28px;background:var(--zone);border-radius:8px;padding:12px 16px;margin:0 0 16px}
+.both b{font:600 clamp(20px,2.4vw,28px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.both span{display:block;font-size:12px;color:var(--mute)}
 .rk div{background:var(--zone);border-radius:6px;padding:8px 10px}
 .rk b{display:block;font:600 clamp(22px,2.6vw,32px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
 .rk b.hot{color:var(--s0)}
 .rk span{font-size:12px;color:var(--mute);line-height:1.25;display:block}
-.cve .tag{display:inline-block;font:600 11px Inter,sans-serif;padding:1px 6px;border-radius:9px;background:var(--s0);color:#fff;margin-left:6px;vertical-align:1px}
+.cve .tag{text-decoration:none;display:inline-block;font:600 11px Inter,sans-serif;padding:1px 6px;border-radius:9px;background:var(--s0);color:#fff;margin-left:6px;vertical-align:1px}
 .cve .ep{color:var(--mute);font-variant-numeric:tabular-nums}
 .spot{margin-top:16px;border-left:6px solid var(--s0);background:var(--zone);padding:12px 14px;border-radius:0 6px 6px 0}
 .spot h4{margin:0 0 4px;font:600 16px "Space Grotesk",sans-serif}
@@ -155,14 +167,50 @@ function sideHtml(k,title,res,svc,max){
   if(!res)return `<div class="side" style="--k:${k}"><h3>${title}</h3><p class="empty">Not built yet. ${k==='var(--risk)'?'Set the switches to Today and press Rebuild once.':'Press Rebuild and run.'}</p></div>`;
   const x=res.services[svc],s=x.scan,e=s.exploit;
   // With exploit data, list by risk (KEV first, then EPSS); older results fall back to severity.
-  const top=e?e.top.slice(0,5).map(c=>({id:c.cve,pkg:c.pkg,ver:c.ver,sev:c.sev,epss:c.epss,kev:!!c.kev})):(s.critical_high||[]).slice(0,5);
+  const top=e?e.top.map(c=>({id:c.cve,pkg:c.pkg,ver:c.ver,sev:c.sev,epss:c.epss,kev:!!c.kev,cvss:c.cvss,advisory:c.advisory,summary:c.summary})):(s.critical_high||[]);
   return `<div class="side" style="--k:${k}"><h3>${title}</h3>
   <div class="big"><div><b>${n(ch(s))}</b><span>critical or high</span></div><div><b>${n(s.total)}</b><span>findings in total</span></div></div>
-  ${e?`<div class="rk"><div><b class="${e.kev?'hot':''}">${n(e.kev)}</b><span>known exploited<br>(CISA KEV)</span></div><div><b class="${e.likely?'hot':''}">${n(e.likely)}</b><span>likely exploited<br>(EPSS ≥ ${pct(e.likely_threshold)})</span></div><div><b>${pct(e.max_epss)}</b><span>highest chance of<br>exploit in 30 days</span></div></div>`:'<p class="meta">Rebuild to add exploit data (KEV and EPSS).</p>'}
-  <div class="meta"><code>${esc(s.image)}</code> · ${n(Math.round(s.size_mb))} MB · ${s.has_shell?'has a shell':'no shell'} · built ${new Date(res.built_at).toLocaleTimeString([],{timeStyle:'short'})}${s.build_s!=null?` in ${n(s.build_s)}s`:''}</div>
+  ${e&&e.expected!=null?`<div class="rk"><div><b class="${e.expected>=1?'hot':''}">${xp(e.expected)}</b><span>expected exploits<br>in 30 days (EPSS)</span></div><div><b class="${e.real?'hot':''}">${n(e.real)}</b><span>CVEs with a ${Math.round(e.real_threshold*100)}%+<br>chance of exploit</span></div><div><b class="${e.kev?'hot':''}">${n(e.kev)}</b><span>known exploited<br>(CISA KEV)</span></div><div><b class="${e.stale_fixes?'hot':''}">${n(e.stale_fixes)}</b><span>critical or high, fix<br>out over a year${e.oldest_fix_days?` (oldest ${n(e.oldest_fix_days)} days)`:''}</span></div></div>`:e?`<div class="rk"><div><b class="${e.kev?'hot':''}">${n(e.kev)}</b><span>known exploited<br>(CISA KEV)</span></div><div><b class="${e.likely?'hot':''}">${n(e.likely)}</b><span>likely exploited<br>(EPSS ≥ ${pct(e.likely_threshold)})</span></div><div><b>${pct(e.max_epss)}</b><span>highest chance of<br>exploit in 30 days</span></div></div><p class="meta">Rebuild to add expected exploits and fix age.</p>`:'<p class="meta">Rebuild to add exploit data (KEV and EPSS).</p>'}
+  <div class="meta">Image <code>${esc(s.image)}</code> · ${n(Math.round(s.size_mb))} MB · ${s.has_shell?'has a shell':'no shell'} · built ${new Date(res.built_at).toLocaleTimeString([],{timeStyle:'short'})}${s.build_s!=null?` in ${n(s.build_s)}s`:''}</div>
+  ${supplyHtml(res,svc)}
   ${layers(s,max)}
-  ${top.length?`<div class="cves">${top.map(c=>`<div class="cve"><code>${esc(c.id)}${c.kev?'<span class="tag">KEV</span>':''}</code><code>${esc(c.pkg)} ${esc(c.ver)}${c.epss!=null?` <span class="ep">· EPSS ${pct(c.epss)}</span>`:''}</code><em class="${c.sev==='Critical'?'c':''}">${esc(c.sev)}</em></div>`).join('')}</div>`:''}
+  ${cveList(top)}
   ${runBox(x.run)}</div>`;
+}
+// Links open in a new tab so the console stays where it is.
+const EXT='target="_blank" rel="noopener"';
+const cveUrl=c=>/^CVE-/.test(c.id)?`https://nvd.nist.gov/vuln/detail/${encodeURIComponent(c.id)}`:c.advisory||(/^GHSA-/.test(c.id)?`https://github.com/advisories/${encodeURIComponent(c.id)}`:'');
+const kevUrl=id=>`https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=${encodeURIComponent(id)}`;
+const cvssTxt=v=>v==null?'–':Number(v).toFixed(1);
+function cveRow(c){
+  const u=cveUrl(c),id=`<code>${esc(c.id)}</code>`;
+  return `<div class="cve"><span>${u?`<a href="${esc(u)}" ${EXT} title="${esc(c.summary||'Open the advisory')}">${id}</a>`:id}${c.kev?`<a class="tag" href="${esc(kevUrl(c.id))}" ${EXT} title="Open CISA's KEV entry">KEV</a>`:''}</span><span><code>${esc(c.pkg)}</code> <code class="v">${esc(c.ver)}</code></span><span class="num">${cvssTxt(c.cvss)}</span><span class="num">${c.epss!=null?pct(c.epss):'–'}</span><em class="${c.sev==='Critical'?'c':''}">${esc(c.sev)}</em></div>`;
+}
+// Highest risk first (KEV, then grype's risk score): five shown, the rest one click away.
+function cveList(top){
+  if(!top.length)return '';
+  const hd='<div class="cve hd"><span>CVE (opens the advisory)</span><span>Package</span><span class="num">CVSS</span><span class="num">EPSS</span><span class="num">Severity</span></div>';
+  const rest=top.slice(5);
+  return `<div class="cves">${hd}${top.slice(0,5).map(cveRow).join('')}${rest.length?`<details class="more"><summary>${rest.length} more, by risk</summary>${rest.map(cveRow).join('')}</details>`:''}</div>`;
+}
+// Where this build comes from: base images and the repository every library resolved through.
+function supplyHtml(res,svc){
+  const p=(res.supply||{})[svc];if(!p)return '';
+  const tag=src=>`<span class="from ${src.startsWith('Chainguard')?'cg':''}">${esc(src)}</span>`;
+  const L=p.libraries;
+  return `<dl class="src">${p.images.map(i=>`<div><dt>${esc(i.stage[0].toUpperCase()+i.stage.slice(1))} image</dt><dd><a href="${esc(i.url)}" ${EXT}><code>${esc(i.ref)}</code></a>${tag(i.source)}</dd></div>`).join('')}
+  <div><dt>Libraries from</dt><dd><a href="${esc(L.url)}" ${EXT}>${esc(L.source)}</a>${tag(L.source.startsWith('Chainguard')?'Chainguard':'Upstream')} ${L.where.map(w=>`<code>${esc(w)}</code>`).join(', ')}</dd></div>
+  ${p.remediated.length?`<div><dt>Remediated builds</dt><dd>${p.remediated.map(x=>`<code>${esc(x)}</code>`).join(', ')}</dd></div>`:''}</dl>`;
+}
+// Expected exploits: one decimal from 1 up, two below, so 0.52 doesn't read as 1.
+const xp=v=>{v=Number(v||0);return v>=1?v.toFixed(1):v.toFixed(2)};
+// Both services at once: the headline the room remembers.
+function bothHtml(base,cur,same){
+  const sum=(r,k)=>['payments-api','fraud-scoring'].reduce((a,svc)=>a+((r.services[svc].scan.exploit||{})[k]||0),0);
+  const ok=r=>r&&['payments-api','fraud-scoring'].every(svc=>(r.services[svc].scan.exploit||{}).expected!=null);
+  if(!ok(base)||(!same&&!ok(cur)))return '';
+  const cell=(k,label,f)=>`<div><b>${f(sum(base,k))}${same?'':` → ${f(sum(cur,k))}`}</b><span>${label}</span></div>`;
+  return `<div class="both"><div><b>Both services</b><span>${same?'Today':'Today → this build'}</span></div>${cell('expected','expected to be exploited in 30 days',xp)}${cell('real','CVEs with a 1%+ chance of exploit',n)}${cell('kev','known exploited (CISA KEV)',n)}</div>`;
 }
 // Never round up to 100%: EPSS is a probability, and 99.94% is not certainty.
 const pct=v=>{v=Number(v||0)*100;return (v===0?'0':v>=99?(Math.floor(v*10)/10).toFixed(1):v>=10?Math.round(v):v>=1?v.toFixed(1):v.toFixed(2))+'%'};
@@ -181,8 +229,9 @@ function spotlight(base,cur,svc,same){
     <p>${esc(c.summary)}</p>
     <dl>${c.kev?`<div><dt>CISA listed it as exploited</dt><dd>${fdate(c.kev.added)}</dd></div><div><dt>CISA fix deadline</dt><dd>${fdate(c.kev.due)}</dd></div>`:''}
     <div><dt>Chance of exploit in 30 days (EPSS)</dt><dd>${pct(c.epss)}, higher than ${(Math.floor(c.percentile*10000)/100).toFixed(2)}% of all CVEs</dd></div>
+    ${c.cvss!=null?`<div><dt>CVSS base score</dt><dd>${cvssTxt(c.cvss)} (v${esc(c.cvss_version)})</dd></div>`:''}
     <div><dt>Fixed upstream in</dt><dd>${c.fixed_in.length?esc(c.fixed_in.join(', ')):'no fix yet'}</dd></div></dl>
-    <p>${c.kev?`<a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=${encodeURIComponent(c.cve)}">CISA KEV entry</a> · `:''}<a href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(c.cve)}">NVD</a> · <a href="https://www.first.org/epss/">What EPSS means</a></p>
+    <p>${c.kev?`<a href="${esc(kevUrl(c.cve))}" ${EXT}>CISA KEV entry</a> · `:''}<a href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(c.cve)}" ${EXT}>NVD</a> · <a href="https://www.first.org/epss/" ${EXT}>What EPSS means</a></p>
     ${here===null?'<p class="meta">Turn on switches and rebuild to see whether this build still has it.</p>':`<p class="now ${here?'here':'gone'}">${here?'Still in this build.':'Not in this build.'}</p>`}</div>`}).join('');
 }
 // Assume breach: what an attacker who gets code running would find in each image.
@@ -217,12 +266,13 @@ function render(){
   let h=flashMsg?`<div class="warn err">${esc(flashMsg)}</div>`:'';flashMsg='';
   h+=`<p class="status">${same?'All switches off: this is how the bank builds today.':`This build: ${esc(lbl.join(', '))}.`} ${S.toggles.actions&&!S.toggles.containers&&!S.toggles.libraries?'Actions changes CI only, so the images match today; use Run CI to see it.':''}</p>`;
   if(cur&&!same){const stale=Object.keys(S.diffs).length&&!cur;if(stale)h+=''}
+  h+=bothHtml(base,cur,same);
   for(const svc of svcs){
     const vals=[base,cur].filter(Boolean).flatMap(r=>Object.values(r.services[svc].scan.by_layer||{}).map(c=>Object.values(c).reduce((a,b)=>a+b,0)));
     const max=Math.max(1,...vals);
     h+=`<section class="card"><h3><code>${svc}</code></h3><div class="pair">${sideHtml('var(--risk)','Today',base,svc,max)}${same?'':sideHtml('var(--cob)','This build',cur,svc,max)}</div>${spotlight(base,cur,svc,same)}</section>`;
   }
-  h+=`<div class="legend">${SEV.slice(0,5).map((s,i)=>`<span><i style="background:${SC[i]}"></i>${s}</span>`).join('')}<span>Bars in each card share one scale. KEV: CISA’s list of CVEs exploited in real attacks. EPSS: FIRST’s estimate of the chance of exploitation in the next 30 days.</span></div>`;
+  h+=`<div class="legend">${SEV.slice(0,5).map((s,i)=>`<span><i style="background:${SC[i]}"></i>${s}</span>`).join('')}<span>Bars in each card share one scale. KEV: CISA’s list of CVEs exploited in real attacks. EPSS: FIRST’s estimate of the chance a CVE is exploited somewhere in the next 30 days; summed, it estimates how many will be. CVSS: the CVE’s base severity score, 0 to 10, from NVD or GitHub’s advisory. Each CVE opens its advisory; a KEV tag opens CISA’s entry.</span></div>`;
   h+=breachHtml(base,cur,same);
   const D=Object.entries(S.diffs);
   h+=`<section class="card"><h2>What changes</h2>${D.length?D.map(([f,d],i)=>`<details class="df"${i?'':' open'}><summary>${esc(f)}</summary><pre>${diffHtml(d)}</pre></details>`).join(''):'<p class="empty">Nothing yet: turn on a switch to see the exact files a team would change.</p>'}</section>`;

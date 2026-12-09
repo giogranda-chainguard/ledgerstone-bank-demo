@@ -84,6 +84,47 @@ def images(cfg, t):
             "mvn": "maven:3.9-eclipse-temurin-21", "jre": "eclipse-temurin:21-jre"}
 
 
+HUB = "https://hub.docker.com/_/{}"
+DIRECTORY = "https://images.chainguard.dev/directory/image/{}/overview"
+LIB_DOCS = "https://edu.chainguard.dev/chainguard/libraries/{}/overview/"
+
+
+def image_source(cfg, ref):
+    """Where a base image comes from, with a page the room can open."""
+    name = ref.rsplit("/", 1)[-1].split(":")[0]
+    if ref.startswith(cfg["registry"] + "/"):
+        return {"ref": ref, "source": "Chainguard Containers", "url": DIRECTORY.format(name)}
+    return {"ref": ref, "source": "Docker Hub", "url": HUB.format(name)}
+
+
+def supply(cfg, t):
+    """Per service: the base images it is built from and where its libraries come from."""
+    t = normalize(t)
+    im = images(cfg, t)
+    java = ({"source": "Chainguard Libraries for Java", "where": [f"{CG_HOST}/java/"], "url": LIB_DOCS.format("java")}
+            if t["libraries"] else
+            {"source": "Maven Central", "where": ["repo.maven.apache.org/maven2"], "url": "https://central.sonatype.com/"})
+    py = ({"source": "Chainguard Libraries for Python", "where": [f"{CG_HOST}/python/simple/"], "url": LIB_DOCS.format("python")}
+          if t["libraries"] else
+          {"source": "PyPI", "where": ["pypi.org/simple/"], "url": "https://pypi.org/"})
+    remediated = []
+    if t["remediated"]:
+        java["where"].append(f"{CG_HOST}/java-remediated/")
+        py["where"].append(f"{CG_HOST}/python-remediated/simple/")
+        remediated = [f"spring-boot-starter-parent {cfg['spring_boot_remediated']}"]
+        remediated += [f"{k} {v}" for k, v in cfg["remediated_properties"]]
+        remediated += [f"{ga.split(':', 1)[1]} {v}" for ga, v in cfg["remediated_pins"]]
+    py_images = ([("build", im["py_build"]), ("runtime", im["py_run"])] if t["containers"]
+                 else [("base", im["py_run"])])
+    return {
+        "payments-api": {"images": [{"stage": s, **image_source(cfg, r)} for s, r in
+                                    [("build", im["mvn"]), ("runtime", im["jre"])]],
+                         "libraries": java, "remediated": remediated},
+        "fraud-scoring": {"images": [{"stage": s, **image_source(cfg, r)} for s, r in py_images],
+                          "libraries": py, "remediated": []},
+    }
+
+
 SECRETS = ("--mount=type=secret,id=cg_user,env=CG_USER \\\n"
            "    --mount=type=secret,id=cg_pass,env=CG_PASS \\\n    ")
 

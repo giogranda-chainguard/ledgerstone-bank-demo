@@ -65,6 +65,7 @@ Never open a pull request from a `demo/…` branch. **Run CI** pushes one each t
 
 - [x] Scan numbers: grype 0.119, December 7. `./kit warm` rescans; trust the screen if it differs
 - [x] Remediated Java: `spring-boot-starter-parent 3.2.12-0.cgr.1`, `tomcat-embed-* 10.1.55-0.cgr.2`, `jackson-databind` and `jackson-core 2.15.4-0.cgr.1` and `micrometer-core 1.12.13-0.cgr.3` resolve for fakecorp.meme, and take payments-api from 94 to 43 critical and high (December 8)
+- [x] Risk across both services, Today → All Chainguard: expected exploits in 30 days 10.7 → 0.52, CVEs at 1%+ EPSS 118 → 8, KEV 2 → 0, critical or high with a fix out over a year 16 → 2 (both gunicorn 21.2.0). fraud-scoring critical and high is 487 with today's database (December 9)
 - [x] grype's database includes Chainguard's Libraries VEX feed (`chainguard-libraries` provider); `--vex` with the feed's documents changes no counts (December 8)
 - [x] Remediated Python: `werkzeug 2.3.7+cgr.3` exists; jinja2 3.1.2, requests 2.31.0, flask and gunicorn have none (December 7)
 - [x] FIPS: no plain FIPS JRE in the org; `adoptium-jdk-fips` and `custom-python-fips` exist (December 7)

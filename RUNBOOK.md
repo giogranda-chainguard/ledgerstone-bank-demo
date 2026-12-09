@@ -107,7 +107,7 @@ git pull
 ```
 
 - `./kit doctor`: every line should say `[ok]`, with `Ready.` at the end.
-- `./kit warm` rebuilds and rescans all 6 combinations, so the numbers and EPSS are current.
+- `./kit warm` rebuilds and rescans all 6 combinations, so the numbers and EPSS are current. If the images are already built and only the grype database changed, `./kit rescan` rescans them in a few minutes without rebuilding.
 - `./kit ci-secrets`: answer `y`. It stores Libraries pull tokens for CI, valid 72 hours.
 - `./kit up` prints `open: http://127.0.0.1:8787/#k=...`. Leave that terminal open.
 
@@ -141,7 +141,9 @@ When Run CI pushes a `demo/…` branch, GitHub offers a "Compare & pull request"
 - **Four switches**, keys 1 to 4: Chainguard Containers, Chainguard Libraries, Remediated libraries (needs Libraries on), Chainguard Actions. **Today** and **All Chainguard** set them all at once.
 - **Every combination is already built.** Flipping a switch shows that combination's saved results at once: the left column is always Today, the right column is "This build". **Rebuild and run** rebuilds, rescans and restarts the services for real; from the cache it takes about a minute, and the drawer shows each step and the log.
 - **What changes** shows the exact file diff for the switches that are on. This is the change a team would make.
-- **Each service card** shows critical and high findings, total findings, and a risk row: known exploited (on CISA's KEV list), likely exploited (EPSS of 10% or more), and the highest EPSS. Below the cards, a spotlight shows today's worst finding and whether this build still has it.
+- **Above the cards**, a "Both services" line adds up the risk for the two services, Today → this build: CVEs expected to be exploited in the next 30 days, CVEs with a 1% or higher chance of exploit, and known exploited.
+- **Each service card** shows critical and high findings, total findings, and a risk row: expected exploits (the sum of EPSS over its CVEs), CVEs with a 1%+ chance, known exploited (on CISA's KEV list), and critical or high findings whose fix has been out for over a year. Under the image name, **Build image**, **Runtime image** and **Libraries from** say where that build comes from (Docker Hub or Chainguard Containers; Maven Central, PyPI or Chainguard Libraries), with any remediated builds it pins. Each image name opens its Docker Hub or Chainguard Directory page.
+- **The CVE list** in each card shows the 25 highest-risk CVEs, five at a time: CVSS score, EPSS and severity for each. Each CVE ID opens its NVD or GitHub advisory, and a **KEV** tag opens CISA's catalog entry. Links open in a new tab. Below the cards, a spotlight shows today's worst finding and whether this build still has it.
 - **Assume breach** shows what an attacker with code running in each image would find.
 - **Run CI** pushes the current combination to a `demo/…` branch and follows the GitHub Actions run. Only one job runs at a time, so Run CI blocks Rebuild until it finishes.
 
@@ -190,7 +192,7 @@ The original before and after pipeline diagrams are in the appendix, if the room
 **Before, live.**
 
 1. Switch to the console, on **Today**.
-2. **Say:** "This is Ledgerstone today: two services, built and scanned on this laptop a few minutes ago. fraud-scoring has 436 critical and high findings, and the image is 1.6 GB."
+2. **Say:** "This is Ledgerstone today: two services, built and scanned on this laptop a few minutes ago. fraud-scoring has 487 critical and high findings, and the image is 1.6 GB."
 3. In Terminal A, ask today's base image, from Docker Hub, what an attacker would find:
 
 ```sh
@@ -205,7 +207,7 @@ It prints `hi`, then `uid=0(root)`, then the path to each tool: bash, curl, wget
 2. Press **Rebuild and run**. While the drawer runs (about a minute), talk through the diff.
 3. When it finishes, point at fraud-scoring.
 
-**Say:** "Same code, same scanner, a different base image. fraud-scoring goes from 436 critical and high to 3, and from 1.6 GB to 137 MB. It runs as a non-root user, with no shell. And the service still answers: here's the live call to /v1/score."
+**Say:** "Same code, same scanner, a different base image. fraud-scoring goes from 487 critical and high to 3, and from 1.6 GB to 137 MB. It runs as a non-root user, with no shell. And the service still answers: here's the live call to /v1/score."
 
 **Then point at payments-api:** "payments-api barely moved: still 94. Its risk isn't in the operating system. Hold that thought."
 
@@ -281,16 +283,21 @@ grype db providers | grep chainguard-libraries
 
 **Ask any vendor:** "Did you rebuild it from verified source, or only scan it? Can you fix a CVE without forcing an upgrade?" Firewalls and policy engines scan or block what's published; they don't rebuild it, and most fix CVEs by forcing an upgrade. If the bank runs JFrog Curation or Sonatype Firewall, position Chainguard behind it, not against it.
 
-**What it means, part 1: from score to risk.** Point at payments-api's risk row, then the spotlight under it.
+**What it means, part 1: from score to risk.** Point at the "Both services" line at the top of the console, then payments-api's risk row and the spotlight under it.
 
-| payments-api | Today | All Chainguard |
+| Both services | Today | All Chainguard |
 |---|---|---|
-| Critical and high | 94 | 43 |
-| Known exploited (CISA KEV) | 1 | 0 |
-| Likely exploited (EPSS ≥ 10%) | 7 | 0 |
-| Highest chance of exploit in 30 days | 99.9% | 2.4% |
+| CVEs expected to be exploited in 30 days (sum of EPSS) | 10.7 | 0.52 |
+| CVEs with a 1%+ chance of exploit | 118 | 8 |
+| Known exploited (CISA KEV) | 2 | 0 |
+| Critical or high, fix out over a year | 16 | 2 |
+| payments-api critical and high | 94 | 43 |
 
-**Say:** "43 is still a lot. So look at risk instead of score. Today, one of these is on CISA's list of CVEs being used in real attacks: CVE-2025-24813, remote code execution in Tomcat. CISA listed it on April 1, 2025, and gave agencies until April 22 to fix it. Seven more have at least a 10% chance of being exploited in the next 30 days. In this build: none on CISA's list, nothing above 2.4%. The one being exploited right now is gone."
+**Say:** "Here's how to read the 43. First, the count: 43 left in payments-api, mostly Tomcat and Spring Framework, and we've fixed what can be fixed on the versions you run. Second, the risk. EPSS is the industry's estimate of the chance each CVE gets exploited somewhere in the next 30 days. Add it up across both services: today, expect about 11 of your CVEs to be exploited in the wild this month. On Chainguard, about half of one. That's 95% less. 118 CVEs today have a real, 1%-or-higher chance; 8 do on Chainguard. Two are already on CISA's list of CVEs used in real attacks, including CVE-2025-24813, remote code execution in Tomcat; both are gone. And 16 critical and high findings today have had a fix available for over a year. On Chainguard, 2 do, both in gunicorn 21.2.0, a version your team pinned, where the fix is an upgrade."
+
+Say "exploited in the wild", never "you'll be breached": EPSS counts exploitation anywhere, not against the bank, and the sum is an estimate. Round to "about 11" and "about half of one" out loud.
+
+**Show, if asked "is that real?":** click **CVE-2025-24813** in payments-api's Today list to open NVD (CVSS 9.8), then its **KEV** tag to open CISA's entry. Then point at **Libraries from** on each side: Maven Central today, Chainguard Libraries in this build.
 
 **Optional, if the room is engaged:** flip **3** off and on. The spotlight says "Still in this build" with Containers and Libraries alone, and "Not in this build" only with Remediated on. **Say:** "Containers didn't fix it, and moving the source didn't fix it. Remediated libraries did."
 
@@ -523,6 +530,8 @@ Leave pull request #4 open for the next demo, and don't merge anything from the 
 **"Why does the Chainguard Python image still have pip?"** The `python:latest` runtime image ships it, and the breach check shows it rather than hiding it. pip with no shell, no download tools and no network tools is still a much smaller foothold than today's image. If the account needs it gone, ask the Chainguard product team what they recommend; don't improvise an answer.
 
 **"Where do EPSS and KEV come from?"** EPSS is FIRST's model of the chance a CVE is exploited in the next 30 days. KEV is CISA's catalog of CVEs exploited in real attacks. Grype ships both in its database, so the numbers here are from the same scan, not looked up separately.
+
+**"How can you add up probabilities?"** Each CVE's EPSS is its chance of being exploited somewhere in the next 30 days. The sum is how many of them to expect to see exploited: if 10 CVEs each have a 10% chance, expect about one. It treats the CVEs as independent, so it's an estimate, and it measures exploitation in the wild, not against the bank. The kit counts each CVE once per image, even when several packages carry it. The comparison is what matters: same scanner, same model, same day, about 11 → about half of one.
 
 **"Can you show a live exploit?"** Not from this kit. If the account needs one, ask Chainguard's security research team for an approved demo, run it in an isolated lab, and tell the bank's security team in advance.
 

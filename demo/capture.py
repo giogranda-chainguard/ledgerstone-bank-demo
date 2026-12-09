@@ -74,6 +74,7 @@ def scan(image, pull=True):
         if cur is None or ex["risk"] > cur["risk"]:
             vulns[ex["cve"]] = {**ex, "sev": sev, "pkg": m["artifact"]["name"], "ver": m["artifact"]["version"],
                                 "layer": layer, "fixed_in": (v.get("fix") or {}).get("versions") or [],
+                                "fix_age_days": fix_age_days(v.get("fix") or {}),
                                 "summary": first_sentence(v.get("description") or "")}
     insp = json.loads(run(["docker", "image", "inspect", image]).stdout)[0]
     shell = run(["docker", "run", "--rm", "--entrypoint", "/bin/sh", image, "-c", "true"], check=False).returncode == 0
@@ -93,6 +94,17 @@ def scan(image, pull=True):
 
 
 LIKELY_EPSS = 0.10  # EPSS: modelled chance of exploitation in the next 30 days
+REAL_EPSS = 0.01    # a real chance: about the top fifth of all scored CVEs
+STALE_DAYS = 365    # a fix that has been out this long and still isn't in the build
+TOP_N = 25          # CVEs kept per image for the console's list, highest risk first
+
+
+def fix_age_days(fix):
+    """Days since grype first saw a fix for this finding, or None if there is no fix."""
+    dates = [a.get("date") for a in fix.get("available") or [] if a.get("date")]
+    if fix.get("state") != "fixed" or not dates:
+        return None
+    return (dt.date.today() - dt.date.fromisoformat(min(dates)[:10])).days
 
 
 def exploit_signals(m):
@@ -105,8 +117,34 @@ def exploit_signals(m):
     k = (v.get("knownExploited") or [None])[0]
     kev = {"added": k.get("dateAdded"), "due": k.get("dueDate"),
            "ransomware": k.get("knownRansomwareCampaignUse")} if k else None
+    score, version = cvss(m, cve)
     return {"cve": cve, "epss": round(epss, 5), "percentile": round(pct, 5), "kev": kev,
-            "risk": round(v.get("risk") or 0, 2)}
+            "risk": round(v.get("risk") or 0, 2), "cvss": score, "cvss_version": version,
+            # The record grype matched on: NVD for a CVE, GitHub's advisory for a GHSA
+            "advisory": v.get("dataSource") or ""}
+
+
+CVSS_PREFERENCE = ["3.1", "3.0", "4.0", "2.0"]  # the version NVD and GitHub headline
+
+
+def cvss(m, cve):
+    """The CVSS base score for this CVE, from the match or its CVE record: (score, version).
+
+    NVD's own (Primary) score comes first, so the number matches the NVD page the
+    console links to; then other sources, preferring CVSS 3.x, then the highest."""
+    recs = [m["vulnerability"]] + [r for r in m.get("relatedVulnerabilities") or [] if r.get("id") == cve]
+    found = []
+    for r in recs:
+        for c in r.get("cvss") or []:
+            s = (c.get("metrics") or {}).get("baseScore")
+            if s is not None:
+                ver = str(c.get("version"))
+                rank = CVSS_PREFERENCE.index(ver) if ver in CVSS_PREFERENCE else len(CVSS_PREFERENCE)
+                found.append((c.get("type") != "Primary", rank, -s, s, ver))
+    if not found:
+        return None, None
+    best = min(found)
+    return best[3], best[4]
 
 
 def first_sentence(text, limit=260):
@@ -119,14 +157,24 @@ def exploit_summary(vulns):
     vs = sorted(vulns.values(), key=lambda x: -x["risk"])
     kev = [x for x in vs if x["kev"]]
     likely = [x for x in vs if not x["kev"] and x["epss"] >= LIKELY_EPSS]
+    stale = [x["fix_age_days"] for x in vs if x["sev"] in ("Critical", "High") and (x.get("fix_age_days") or 0) > STALE_DAYS]
     return {
         "unique": len(vs),
         "kev": len(kev),
         "likely": len(likely),
         "likely_threshold": LIKELY_EPSS,
         "max_epss": max((x["epss"] for x in vs), default=0),
+        # The sum of EPSS over unique CVEs: how many of them to expect to see exploited
+        # somewhere in the next 30 days. An estimate (it treats CVEs as independent).
+        "expected": round(sum(x["epss"] for x in vs), 2),
+        "real": sum(x["epss"] >= REAL_EPSS for x in vs),
+        "real_threshold": REAL_EPSS,
+        # Critical and high CVEs whose fix has been out over a year, and the oldest.
+        "stale_fixes": len(stale),
+        "stale_days": STALE_DAYS,
+        "oldest_fix_days": max(stale, default=0),
         # KEV entries of any severity first (a distro can rate an exploited CVE "negligible"), then by risk
-        "top": (kev + [x for x in vs if not x["kev"]])[:8],
+        "top": (kev + [x for x in vs if not x["kev"]])[:TOP_N],
         "ids": sorted(vulns),
     }
 
