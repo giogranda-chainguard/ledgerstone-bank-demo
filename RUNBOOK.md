@@ -141,9 +141,10 @@ When Run CI pushes a `demo/…` branch, GitHub offers a "Compare & pull request"
 - **Four switches**, keys 1 to 4: Chainguard Containers, Chainguard Libraries, Remediated libraries (needs Libraries on), Chainguard Actions. **Today** and **All Chainguard** set them all at once.
 - **Every combination is already built.** Flipping a switch shows that combination's saved results at once: the left column is always Today, the right column is "This build". **Rebuild and run** rebuilds, rescans and restarts the services for real; from the cache it takes about a minute, and the drawer shows each step and the log.
 - **What changes** shows the exact file diff for the switches that are on. This is the change a team would make.
-- **Above the cards**, a "Both services" line adds up the risk for the two services, Today → this build: CVEs expected to be exploited in the next 30 days, CVEs with a 1% or higher chance of exploit, and known exploited.
-- **Each service card** shows critical and high findings, total findings, and a risk row: expected exploits (the sum of EPSS over its CVEs), CVEs with a 1%+ chance, known exploited (on CISA's KEV list), and critical or high findings whose fix has been out for over a year. Under the image name, **Build image**, **Runtime image** and **Libraries from** say where that build comes from (Docker Hub or Chainguard Containers; Maven Central, PyPI or Chainguard Libraries), with any remediated builds it pins. Each image name opens its Docker Hub or Chainguard Directory page.
-- **The CVE list** in each card shows the 25 highest-risk CVEs, five at a time: CVSS score, EPSS and severity for each. Each CVE ID opens its NVD or GitHub advisory, and a **KEV** tag opens CISA's catalog entry. Links open in a new tab. Below the cards, a spotlight shows today's worst finding and whether this build still has it.
+- **Above the cards**, a "Both services" table, Today → this build, with one row for the base images, one for the application dependencies, and a small row for the whole images (the numbers on the slides). Columns: CVEs expected to be exploited in the next 30 days, CVEs with a 1% or higher chance of exploit, known exploited, critical or high.
+- **Each service card** keeps the two parts of the image apart. **Base image** is everything from the `FROM` image: OS packages, the runtime and its tools; Chainguard Containers changes it. **Application dependencies** is what the Dockerfile adds: the Maven jars or pip packages; Chainguard Libraries and Remediated change it. A package belongs to the part whose image layers it sits in. Each part has its own critical and high, total findings, risk row (expected exploits, CVEs with a 1%+ chance, known exploited, critical or high with a fix out over a year), severity bar and CVE list. The base image row names the base and build-stage images, each linked to its Docker Hub or Chainguard Directory page. The dependencies row names where the libraries came from (Maven Central, PyPI or Chainguard Libraries) and any remediated builds.
+- **The CVE lists** show the 25 highest-risk CVEs per part, five at a time: CVSS score, EPSS and severity for each. Each CVE ID opens its NVD or GitHub advisory, and a **KEV** tag opens CISA's catalog entry. Links open in a new tab. Below the cards, a spotlight shows today's worst finding, which part it's in, and whether this build still has it.
+- **How this was scanned**, below the cards: the grype version and command, the vulnerability database's build date, when each data source was captured (NVD, GitHub, Debian, Chainguard, the Chainguard Libraries VEX feed, EPSS, KEV), how packages are split between the parts, and the counting rules. Point at it when someone asks "what scanner is that?"
 - **Assume breach** shows what an attacker with code running in each image would find.
 - **Run CI** pushes the current combination to a `demo/…` branch and follows the GitHub Actions run. Only one job runs at a time, so Run CI blocks Rebuild until it finishes.
 
@@ -205,11 +206,11 @@ It prints `hi`, then `uid=0(root)`, then the path to each tool: bash, curl, wget
 
 1. Press **1** (Chainguard Containers). Open **What changes**: only the two `FROM` lines changed.
 2. Press **Rebuild and run**. While the drawer runs (about a minute), talk through the diff.
-3. When it finishes, point at fraud-scoring.
+3. When it finishes, point at fraud-scoring's **Base image** row: 484 critical and high → 0.
 
 **Say:** "Same code, same scanner, a different base image. fraud-scoring goes from 487 critical and high to 3, and from 1.6 GB to 137 MB. It runs as a non-root user, with no shell. And the service still answers: here's the live call to /v1/score."
 
-**Then point at payments-api:** "payments-api barely moved: still 94. Its risk isn't in the operating system. Hold that thought."
+**Then point at payments-api:** "payments-api barely moved: still 94. Look where they are: its base image has none today. All 94 are in its application dependencies, the Maven jars. Hold that thought."
 
 4. In Terminal A, ask Chainguard's image the same question:
 
@@ -283,7 +284,7 @@ grype db providers | grep chainguard-libraries
 
 **Ask any vendor:** "Did you rebuild it from verified source, or only scan it? Can you fix a CVE without forcing an upgrade?" Firewalls and policy engines scan or block what's published; they don't rebuild it, and most fix CVEs by forcing an upgrade. If the bank runs JFrog Curation or Sonatype Firewall, position Chainguard behind it, not against it.
 
-**What it means, part 1: from score to risk.** Point at the "Both services" line at the top of the console, then payments-api's risk row and the spotlight under it.
+**What it means, part 1: from score to risk.** Point at the "Both services" table at the top of the console, then payments-api's **Application dependencies** row and the spotlight under it.
 
 | Both services | Today | All Chainguard |
 |---|---|---|
@@ -292,6 +293,17 @@ grype db providers | grep chainguard-libraries
 | Known exploited (CISA KEV) | 2 | 0 |
 | Critical or high, fix out over a year | 16 | 2 |
 | payments-api critical and high | 94 | 43 |
+
+Split by part, from the same scans (both services):
+
+| | Base images | Application dependencies |
+|---|---|---|
+| Expected exploits in 30 days | 6.3 → 0.01 | 4.5 → 0.51 |
+| CVEs with a 1%+ chance | 87 → 0 | 31 → 8 |
+| Known exploited (KEV) | 1 → 0 | 1 → 0 |
+| Critical or high | 484 → 0 | 97 → 45 |
+
+The base image's known-exploited CVE is the OpenSSH one in fraud-scoring (see the Q&A); the dependencies' one is CVE-2025-24813 in Tomcat. Turning on Libraries alone doesn't change the dependency numbers: it rebuilds the same versions from source, so the same CVEs apply. Remediated is what moves them.
 
 **Say:** "Here's how to read the 43. First, the count: 43 left in payments-api, mostly Tomcat and Spring Framework, and we've fixed what can be fixed on the versions you run. Second, the risk. EPSS is the industry's estimate of the chance each CVE gets exploited somewhere in the next 30 days. Add it up across both services: today, expect about 11 of your CVEs to be exploited in the wild this month. On Chainguard, about half of one. That's 95% less. 118 CVEs today have a real, 1%-or-higher chance; 8 do on Chainguard. Two are already on CISA's list of CVEs used in real attacks, including CVE-2025-24813, remote code execution in Tomcat; both are gone. And 16 critical and high findings today have had a fix available for over a year. On Chainguard, 2 do, both in gunicorn 21.2.0, a version your team pinned, where the fix is an upgrade."
 

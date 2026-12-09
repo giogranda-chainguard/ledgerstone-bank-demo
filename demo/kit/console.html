@@ -105,6 +105,19 @@ pre .p{color:var(--cob)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 .spot dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 16px;margin:8px 0 4px;font-size:13px}
 .spot dt{color:var(--mute)}.spot dd{margin:0;font-weight:600}
 .spot .now{font-weight:600}.spot .now.gone{color:var(--ok)}.spot .now.here{color:var(--risk)}
+.ph{margin:20px 0 0;font:600 16px "Space Grotesk",sans-serif}
+.ph span{display:block;font:400 13px/1.4 Inter,sans-serif;color:var(--mute);margin-top:2px}
+.side.part{border-top-width:2px;padding-top:6px}
+.side .big{margin-top:6px}
+.bt{width:100%;border-collapse:collapse;background:var(--zone);border-radius:8px;margin:0 0 16px;font-size:14px}
+.bt th,.bt td{text-align:left;padding:8px 14px;border-bottom:1px solid var(--line)}
+.bt thead th{font-size:12px;font-weight:400;color:var(--mute)}
+.bt td{font:600 clamp(17px,1.9vw,22px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.bt tr.whole th,.bt tr.whole td{font-size:13px;font-weight:400;color:var(--mute);border-bottom:0}
+.how{display:grid;gap:8px;font-size:14px;margin:10px 0 0}
+.how div{display:grid;grid-template-columns:13em minmax(0,1fr);gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.how dt{font-weight:600}.how dd{margin:0}
+.how ul{margin:4px 0 0;padding-left:18px}
 .brt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
 .brt th,.brt td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .brt th{font-weight:600}.brt thead th{font-size:13px;color:var(--mute)}
@@ -161,21 +174,48 @@ let flashMsg='';const flash=t=>{flashMsg=t;render()};
 
 const ch=s=>(s.by_severity.Critical||0)+(s.by_severity.High||0);
 const sevBar=(c,max)=>`<div class="sev">${SEV.map((s,i)=>c[s]?`<i style="width:${c[s]/max*100}%;background:${SC[i]}" title="${s}: ${n(c[s])}"></i>`:'').join('')}</div>`;
-const layers=(s,max)=>['os','language'].map(L=>{const c=(s.by_layer||{})[L]||{},tot=Object.values(c).reduce((a,b)=>a+b,0);return `<div class="lay"><span>${L==='os'?'OS packages':'Dependencies'}</span>${sevBar(c,max)}<em>${n(tot)}</em></div>`}).join('');
 const runBox=r=>!r?'':`<div class="run">${r.ok?'<b class="ok">Running</b>':'<b class="bad">Not responding</b>'} <code>${esc(r.request)}</code>${r.ok?` → HTTP ${r.status} in ${n(r.latency_ms)} ms, ready after ${r.ready_s}s`:''}${r.response?`<pre>${esc(JSON.stringify(r.response))}</pre>`:r.error?`<pre>${esc(r.error)}</pre>`:''}</div>`;
-function sideHtml(k,title,res,svc,max){
+// The two parts of every image, kept apart: what the FROM image brings, and what the build adds.
+const PART={base:'Base image',deps:'Application dependencies'};
+const PART_SUB={base:'Everything in the image the Dockerfile starts FROM: OS packages, the language runtime and its tools. Chainguard Containers changes this part.',
+  deps:{'payments-api':'The Maven jars the build packages into the app. Chainguard Libraries (and Remediated) change this part.','fraud-scoring':'The pip packages the build installs. Chainguard Libraries (and Remediated) change this part.'}};
+const partOf=(s,p)=>p==='all'?{total:s.total,by_severity:s.by_severity,critical_high:ch(s),exploit:s.exploit}:(s.parts||{})[p];
+function headHtml(k,title,res,svc){
   if(!res)return `<div class="side" style="--k:${k}"><h3>${title}</h3><p class="empty">Not built yet. ${k==='var(--risk)'?'Set the switches to Today and press Rebuild once.':'Press Rebuild and run.'}</p></div>`;
   const x=res.services[svc],s=x.scan,e=s.exploit;
-  // With exploit data, list by risk (KEV first, then EPSS); older results fall back to severity.
-  const top=e?e.top.map(c=>({id:c.cve,pkg:c.pkg,ver:c.ver,sev:c.sev,epss:c.epss,kev:!!c.kev,cvss:c.cvss,advisory:c.advisory,summary:c.summary})):(s.critical_high||[]);
   return `<div class="side" style="--k:${k}"><h3>${title}</h3>
-  <div class="big"><div><b>${n(ch(s))}</b><span>critical or high</span></div><div><b>${n(s.total)}</b><span>findings in total</span></div></div>
-  ${e&&e.expected!=null?`<div class="rk"><div><b class="${e.expected>=1?'hot':''}">${xp(e.expected)}</b><span>expected exploits<br>in 30 days (EPSS)</span></div><div><b class="${e.real?'hot':''}">${n(e.real)}</b><span>CVEs with a ${Math.round(e.real_threshold*100)}%+<br>chance of exploit</span></div><div><b class="${e.kev?'hot':''}">${n(e.kev)}</b><span>known exploited<br>(CISA KEV)</span></div><div><b class="${e.stale_fixes?'hot':''}">${n(e.stale_fixes)}</b><span>critical or high, fix<br>out over a year${e.oldest_fix_days?` (oldest ${n(e.oldest_fix_days)} days)`:''}</span></div></div>`:e?`<div class="rk"><div><b class="${e.kev?'hot':''}">${n(e.kev)}</b><span>known exploited<br>(CISA KEV)</span></div><div><b class="${e.likely?'hot':''}">${n(e.likely)}</b><span>likely exploited<br>(EPSS ≥ ${pct(e.likely_threshold)})</span></div><div><b>${pct(e.max_epss)}</b><span>highest chance of<br>exploit in 30 days</span></div></div><p class="meta">Rebuild to add expected exploits and fix age.</p>`:'<p class="meta">Rebuild to add exploit data (KEV and EPSS).</p>'}
   <div class="meta">Image <code>${esc(s.image)}</code> · ${n(Math.round(s.size_mb))} MB · ${s.has_shell?'has a shell':'no shell'} · built ${new Date(res.built_at).toLocaleTimeString([],{timeStyle:'short'})}${s.build_s!=null?` in ${n(s.build_s)}s`:''}</div>
-  ${supplyHtml(res,svc)}
-  ${layers(s,max)}
-  ${cveList(top)}
+  <div class="meta">Whole image: ${n(ch(s))} critical or high, ${n(s.total)} findings${e&&e.expected!=null?`, ${xp(e.expected)} expected exploits`:''}</div>
   ${runBox(x.run)}</div>`;
+}
+const srcTag=src=>`<span class="from ${src.startsWith('Chainguard')?'cg':''}">${esc(src)}</span>`;
+function srcHtml(res,svc,p){
+  const q=(res.supply||{})[svc];if(!q||p==='all')return '';
+  const img=i=>`<a href="${esc(i.url)}" ${EXT}><code>${esc(i.ref)}</code></a>${srcTag(i.source)}`;
+  if(p==='base'){
+    const run=q.images[q.images.length-1],bld=q.images.length>1?q.images[0]:null;
+    return `<dl class="src"><div><dt>Base image</dt><dd>${img(run)}</dd></div>${bld?`<div><dt>Build stage</dt><dd>${img(bld)} <span class="meta">compiles the app; it doesn’t ship, so it isn’t scanned</span></dd></div>`:''}</dl>`;
+  }
+  const L=q.libraries;
+  return `<dl class="src"><div><dt>Libraries from</dt><dd><a href="${esc(L.url)}" ${EXT}>${esc(L.source)}</a>${srcTag(L.source.startsWith('Chainguard')?'Chainguard':'Upstream')} ${L.where.map(w=>`<code>${esc(w)}</code>`).join(', ')}</dd></div>
+  ${q.remediated.length?`<div><dt>Remediated builds</dt><dd>${q.remediated.map(x=>`<code>${esc(x)}</code>`).join(', ')}</dd></div>`:''}</dl>`;
+}
+function tiles(e){
+  if(!e)return '<p class="meta">Rebuild to add exploit data (KEV and EPSS).</p>';
+  if(e.expected==null)return '<p class="meta">Run ./kit rescan to add expected exploits and fix age.</p>';
+  return `<div class="rk"><div><b class="${e.expected>=1?'hot':''}">${xp(e.expected)}</b><span>expected exploits<br>in 30 days (EPSS)</span></div><div><b class="${e.real?'hot':''}">${n(e.real)}</b><span>CVEs with a ${Math.round(e.real_threshold*100)}%+<br>chance of exploit</span></div><div><b class="${e.kev?'hot':''}">${n(e.kev)}</b><span>known exploited<br>(CISA KEV)</span></div><div><b class="${e.stale_fixes?'hot':''}">${n(e.stale_fixes)}</b><span>critical or high, fix<br>out over a year${e.oldest_fix_days?` (oldest ${n(e.oldest_fix_days)} days)`:''}</span></div></div>`;
+}
+function partHtml(k,res,svc,p,max){
+  if(!res)return `<div class="side part" style="--k:${k}"></div>`;
+  const s=res.services[svc].scan,x=partOf(s,p);
+  if(!x)return `<div class="side part" style="--k:${k}"><p class="meta">Run <code>./kit rescan</code> to split this image into base image and dependencies.</p></div>`;
+  const e=x.exploit;
+  const top=e?e.top.map(c=>({id:c.cve,pkg:c.pkg,ver:c.ver,sev:c.sev,epss:c.epss,kev:!!c.kev,cvss:c.cvss,advisory:c.advisory,summary:c.summary})):[];
+  return `<div class="side part" style="--k:${k}">${srcHtml(res,svc,p)}
+  <div class="big"><div><b>${n(x.critical_high)}</b><span>critical or high</span></div><div><b>${n(x.total)}</b><span>findings in total</span></div></div>
+  ${tiles(e)}
+  ${sevBar(x.by_severity,max)}
+  ${x.total?cveList(top):'<p class="meta">No findings in this part.</p>'}</div>`;
 }
 // Links open in a new tab so the console stays where it is.
 const EXT='target="_blank" rel="noopener"';
@@ -193,24 +233,19 @@ function cveList(top){
   const rest=top.slice(5);
   return `<div class="cves">${hd}${top.slice(0,5).map(cveRow).join('')}${rest.length?`<details class="more"><summary>${rest.length} more, by risk</summary>${rest.map(cveRow).join('')}</details>`:''}</div>`;
 }
-// Where this build comes from: base images and the repository every library resolved through.
-function supplyHtml(res,svc){
-  const p=(res.supply||{})[svc];if(!p)return '';
-  const tag=src=>`<span class="from ${src.startsWith('Chainguard')?'cg':''}">${esc(src)}</span>`;
-  const L=p.libraries;
-  return `<dl class="src">${p.images.map(i=>`<div><dt>${esc(i.stage[0].toUpperCase()+i.stage.slice(1))} image</dt><dd><a href="${esc(i.url)}" ${EXT}><code>${esc(i.ref)}</code></a>${tag(i.source)}</dd></div>`).join('')}
-  <div><dt>Libraries from</dt><dd><a href="${esc(L.url)}" ${EXT}>${esc(L.source)}</a>${tag(L.source.startsWith('Chainguard')?'Chainguard':'Upstream')} ${L.where.map(w=>`<code>${esc(w)}</code>`).join(', ')}</dd></div>
-  ${p.remediated.length?`<div><dt>Remediated builds</dt><dd>${p.remediated.map(x=>`<code>${esc(x)}</code>`).join(', ')}</dd></div>`:''}</dl>`;
-}
 // Expected exploits: one decimal from 1 up, two below, so 0.52 doesn't read as 1.
 const xp=v=>{v=Number(v||0);return v>=1?v.toFixed(1):v.toFixed(2)};
-// Both services at once: the headline the room remembers.
+// Both services at once, one row per part, and the whole images for the slides.
 function bothHtml(base,cur,same){
-  const sum=(r,k)=>['payments-api','fraud-scoring'].reduce((a,svc)=>a+((r.services[svc].scan.exploit||{})[k]||0),0);
-  const ok=r=>r&&['payments-api','fraud-scoring'].every(svc=>(r.services[svc].scan.exploit||{}).expected!=null);
-  if(!ok(base)||(!same&&!ok(cur)))return '';
-  const cell=(k,label,f)=>`<div><b>${f(sum(base,k))}${same?'':` → ${f(sum(cur,k))}`}</b><span>${label}</span></div>`;
-  return `<div class="both"><div><b>Both services</b><span>${same?'Today':'Today → this build'}</span></div>${cell('expected','expected to be exploited in 30 days',xp)}${cell('real','CVEs with a 1%+ chance of exploit',n)}${cell('kev','known exploited (CISA KEV)',n)}</div>`;
+  const svcs=['payments-api','fraud-scoring'],rs=same?[base]:[base,cur];
+  const ok=(r,p)=>r&&svcs.every(svc=>{const x=partOf(r.services[svc].scan,p);return x&&x.exploit&&x.exploit.expected!=null});
+  const sum=(r,p,k)=>svcs.reduce((a,svc)=>{const x=partOf(r.services[svc].scan,p);return a+(k==='critical_high'?x.critical_high:x.exploit[k]||0)},0);
+  const cell=(p,k,f)=>`<td>${rs.map(r=>f(sum(r,p,k))).join(' → ')}</td>`;
+  const row=(p,label,cls='')=>`<tr class="${cls}"><th scope="row">${label}</th>${cell(p,'expected',xp)}${cell(p,'real',n)}${cell(p,'kev',n)}${cell(p,'critical_high',n)}</tr>`;
+  if(!rs.every(r=>ok(r,'all')))return '';
+  const split=rs.every(r=>ok(r,'base'));
+  return `<table class="bt"><thead><tr><th scope="col">Both services, ${same?'Today':'Today → this build'}</th><th scope="col">expected exploits in 30 days</th><th scope="col">CVEs with a 1%+ chance</th><th scope="col">known exploited (KEV)</th><th scope="col">critical or high</th></tr></thead><tbody>
+  ${split?row('base','Base images')+row('deps','Application dependencies')+row('all','Whole images, as on the slides','whole'):row('all','Whole images (run ./kit rescan to split)')}</tbody></table>`;
 }
 // Never round up to 100%: EPSS is a probability, and 99.94% is not certainty.
 const pct=v=>{v=Number(v||0)*100;return (v===0?'0':v>=99?(Math.floor(v*10)/10).toFixed(1):v>=10?Math.round(v):v>=1?v.toFixed(1):v.toFixed(2))+'%'};
@@ -225,7 +260,7 @@ function spotlight(base,cur,svc,same){
   const ce=!same&&cur&&cur.services[svc].scan.exploit;
   return picks.map(c=>{
     const here=ce?ce.ids.includes(c.cve):null;
-    return `<div class="spot"><h4><code>${esc(c.cve)}</code> in ${esc(c.pkg)} ${esc(c.ver)}${c.kev?' · exploited in real attacks':''}</h4>
+    return `<div class="spot"><h4><code>${esc(c.cve)}</code> in ${esc(c.pkg)} ${esc(c.ver)}${c.part?` (${c.part==='deps'?'an application dependency':'the base image'})`:''}${c.kev?' · exploited in real attacks':''}</h4>
     <p>${esc(c.summary)}</p>
     <dl>${c.kev?`<div><dt>CISA listed it as exploited</dt><dd>${fdate(c.kev.added)}</dd></div><div><dt>CISA fix deadline</dt><dd>${fdate(c.kev.due)}</dd></div>`:''}
     <div><dt>Chance of exploit in 30 days (EPSS)</dt><dd>${pct(c.epss)}, higher than ${(Math.floor(c.percentile*10000)/100).toFixed(2)}% of all CVEs</dd></div>
@@ -233,6 +268,23 @@ function spotlight(base,cur,svc,same){
     <div><dt>Fixed upstream in</dt><dd>${c.fixed_in.length?esc(c.fixed_in.join(', ')):'no fix yet'}</dd></div></dl>
     <p>${c.kev?`<a href="${esc(kevUrl(c.cve))}" ${EXT}>CISA KEV entry</a> · `:''}<a href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(c.cve)}" ${EXT}>NVD</a> · <a href="https://www.first.org/epss/" ${EXT}>What EPSS means</a></p>
     ${here===null?'<p class="meta">Turn on switches and rebuild to see whether this build still has it.</p>':`<p class="now ${here?'here':'gone'}">${here?'Still in this build.':'Not in this build.'}</p>`}</div>`}).join('');
+}
+// How the numbers were made: the scanner, its database and sources, and the counting rules.
+function howHtml(base,cur,same){
+  const sc=[['Today',base]].concat(same?[]:[['This build',cur]]).map(([t,r])=>[t,r&&r.services['payments-api'].scan.scanner,r]).filter(([,x])=>x);
+  if(!sc.length)return `<section class="card"><h2>How this was scanned</h2><p class="meta">Run <code>./kit rescan</code> to record the scanner and database used.</p></section>`;
+  const ts=d=>d?new Date(d).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):'unknown';
+  const one=sc[0][1],sameDb=sc.every(([,x])=>x.version===one.version&&x.db_built===one.db_built);
+  const dbLine=x=>`grype ${esc(x.version)}, vulnerability database built ${ts(x.db_built)} (schema ${esc(x.db_schema)}, ${n(x.source_count)} sources)`;
+  return `<section class="card"><h2>How this was scanned</h2><dl class="how">
+  <div><dt>Scanner</dt><dd><a href="https://github.com/anchore/grype" ${EXT}>grype</a>, open source, from Anchore. Each image is scanned on this machine with <code>grype docker:&lt;image&gt; -o json</code> and grype's default settings: no config file, no ignore rules or VEX documents of our own. ${sameDb?dbLine(one)+'.':sc.map(([t,x])=>`${t}: ${dbLine(x)}.`).join(' ')} Scanned ${sc.map(([t,x])=>`${t.toLowerCase()} ${ts(x.scanned)}`).join(', ')}.</dd></div>
+  <div><dt>Data sources</dt><dd>The database names where every finding comes from. The ones these numbers lean on, with when grype captured each:<ul>${one.sources.map(x=>`<li>${esc(x.name)}: ${ts(x.captured)}</li>`).join('')}</ul>The Chainguard Libraries VEX feed tells grype which CVEs are fixed in, or don't affect, Chainguard's library builds, so those aren't reported.</dd></div>
+  <div><dt>Base image vs dependencies</dt><dd>Each package is assigned by the image layer it sits in. Layers from the <code>FROM</code> image are the base image. Layers the Dockerfile adds (from <code>WORKDIR /app</code> on: the installed packages, the app jar or venv) are application dependencies. The build stage image isn't scanned: it compiles the app and doesn't ship.</dd></div>
+  <div><dt>Counting</dt><dd>A finding is one vulnerability in one package version. Critical, High and the rest are grype's severity for that finding. Risk measures count each CVE once per image part, so a GitHub advisory and its CVE aren't counted twice.</dd></div>
+  <div><dt>Risk measures</dt><dd>Expected exploits: the sum of each CVE's <a href="https://www.first.org/epss/" ${EXT}>EPSS</a> score, its chance of exploitation somewhere in the next 30 days. Known exploited: on <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" ${EXT}>CISA's KEV catalog</a>. Fix age: days since grype first recorded a fix. CVSS: NVD's base score where NVD has one, else the advisory's.</dd></div>
+  <div><dt>Image and library sources</dt><dd>From the Dockerfile and the Maven or pip settings the switches generate. "What changes" below shows the exact files.</dd></div>
+  <div><dt>Breach check</dt><dd>Starts each image with <code>docker run --rm --network none</code> and the tool as its entrypoint, so it works without a shell. Nothing is downloaded or changed.</dd></div>
+  </dl></section>`;
 }
 // Assume breach: what an attacker who gets code running would find in each image.
 function breachHtml(base,cur,same){
@@ -267,12 +319,18 @@ function render(){
   h+=`<p class="status">${same?'All switches off: this is how the bank builds today.':`This build: ${esc(lbl.join(', '))}.`} ${S.toggles.actions&&!S.toggles.containers&&!S.toggles.libraries?'Actions changes CI only, so the images match today; use Run CI to see it.':''}</p>`;
   if(cur&&!same){const stale=Object.keys(S.diffs).length&&!cur;if(stale)h+=''}
   h+=bothHtml(base,cur,same);
+  const parts=[base,cur].filter(Boolean).every(r=>svcs.every(svc=>r.services[svc].scan.parts))?['base','deps']:['all'];
   for(const svc of svcs){
-    const vals=[base,cur].filter(Boolean).flatMap(r=>Object.values(r.services[svc].scan.by_layer||{}).map(c=>Object.values(c).reduce((a,b)=>a+b,0)));
-    const max=Math.max(1,...vals);
-    h+=`<section class="card"><h3><code>${svc}</code></h3><div class="pair">${sideHtml('var(--risk)','Today',base,svc,max)}${same?'':sideHtml('var(--cob)','This build',cur,svc,max)}</div>${spotlight(base,cur,svc,same)}</section>`;
+    h+=`<section class="card"><h3><code>${svc}</code></h3><div class="pair">${headHtml('var(--risk)','Today',base,svc)}${same?'':headHtml('var(--cob)','This build',cur,svc)}</div>`;
+    for(const p of parts){
+      const max=Math.max(1,...[base,cur].filter(Boolean).map(r=>(partOf(r.services[svc].scan,p)||{}).total||0));
+      h+=`<h4 class="ph">${p==='all'?'Whole image':PART[p]}<span>${p==='all'?'':p==='base'?PART_SUB.base:PART_SUB.deps[svc]}</span></h4>
+      <div class="pair">${partHtml('var(--risk)',base,svc,p,max)}${same?'':partHtml('var(--cob)',cur,svc,p,max)}</div>`;
+    }
+    h+=`${spotlight(base,cur,svc,same)}</section>`;
   }
-  h+=`<div class="legend">${SEV.slice(0,5).map((s,i)=>`<span><i style="background:${SC[i]}"></i>${s}</span>`).join('')}<span>Bars in each card share one scale. KEV: CISA’s list of CVEs exploited in real attacks. EPSS: FIRST’s estimate of the chance a CVE is exploited somewhere in the next 30 days; summed, it estimates how many will be. CVSS: the CVE’s base severity score, 0 to 10, from NVD or GitHub’s advisory. Each CVE opens its advisory; a KEV tag opens CISA’s entry.</span></div>`;
+  h+=`<div class="legend">${SEV.slice(0,5).map((s,i)=>`<span><i style="background:${SC[i]}"></i>${s}</span>`).join('')}<span>Severity bars share one scale within each part. KEV: CISA’s list of CVEs exploited in real attacks. EPSS: FIRST’s estimate of the chance a CVE is exploited somewhere in the next 30 days; summed, it estimates how many will be. CVSS: the CVE’s base severity score, 0 to 10, from NVD or GitHub’s advisory. Each CVE opens its advisory; a KEV tag opens CISA’s entry.</span></div>`;
+  h+=howHtml(base,cur,same);
   h+=breachHtml(base,cur,same);
   const D=Object.entries(S.diffs);
   h+=`<section class="card"><h2>What changes</h2>${D.length?D.map(([f,d],i)=>`<details class="df"${i?'':' open'}><summary>${esc(f)}</summary><pre>${diffHtml(d)}</pre></details>`).join(''):'<p class="empty">Nothing yet: turn on a switch to see the exact files a team would change.</p>'}</section>`;

@@ -48,6 +48,9 @@ def scan(image, pull=True):
         run(["docker", "pull", "-q", image])
     log(f"  scanning {image}")
     data = json.loads(run(["grype", f"docker:{image}", "-o", "json", "-q"]).stdout)
+    insp = json.loads(run(["docker", "image", "inspect", image]).stdout)[0]
+    added = app_layers(image, insp["RootFS"]["Layers"])
+    parts = {p: {"counts": {s: 0 for s in SEV}, "vulns": {}} for p in PARTS}
     counts = {s: 0 for s in SEV}
     ids = set()
     fixable = 0
@@ -63,6 +66,8 @@ def scan(image, pull=True):
         counts[sev] += 1
         layer = "os" if m["artifact"].get("type") in OS_TYPES else "language"
         layers.setdefault(layer, {s: 0 for s in SEV})[sev] += 1
+        part = part_of(m, added)
+        parts[part]["counts"][sev] += 1
         ex = exploit_signals(m)
         if sev in ("Critical", "High") and len(top) < 400:
             top.append({"id": v["id"], "sev": sev, "pkg": m["artifact"]["name"], "ver": m["artifact"]["version"],
@@ -70,13 +75,14 @@ def scan(image, pull=True):
                         "epss": ex["epss"], "kev": bool(ex["kev"])})
         if v.get("fix", {}).get("state") == "fixed":
             fixable += 1
-        cur = vulns.get(ex["cve"])
-        if cur is None or ex["risk"] > cur["risk"]:
-            vulns[ex["cve"]] = {**ex, "sev": sev, "pkg": m["artifact"]["name"], "ver": m["artifact"]["version"],
-                                "layer": layer, "fixed_in": (v.get("fix") or {}).get("versions") or [],
-                                "fix_age_days": fix_age_days(v.get("fix") or {}),
-                                "summary": first_sentence(v.get("description") or "")}
-    insp = json.loads(run(["docker", "image", "inspect", image]).stdout)[0]
+        entry = {**ex, "sev": sev, "pkg": m["artifact"]["name"], "ver": m["artifact"]["version"],
+                 "layer": layer, "part": part, "fixed_in": (v.get("fix") or {}).get("versions") or [],
+                 "fix_age_days": fix_age_days(v.get("fix") or {}),
+                 "summary": first_sentence(v.get("description") or "")}
+        for d in (vulns, parts[part]["vulns"]):
+            cur = d.get(ex["cve"])
+            if cur is None or ex["risk"] > cur["risk"]:
+                d[ex["cve"]] = entry
     shell = run(["docker", "run", "--rm", "--entrypoint", "/bin/sh", image, "-c", "true"], check=False).returncode == 0
     digest = (insp.get("RepoDigests") or [""])[0].split("@")[-1]
     return {
@@ -90,7 +96,66 @@ def scan(image, pull=True):
         "by_layer": layers,
         "critical_high": sorted(top, key=lambda x: (x["sev"] != "Critical", x["pkg"]))[:12],
         "exploit": exploit_summary(vulns),
+        # The same findings split by where they came from: the FROM image, or what the
+        # Dockerfile added on top (the application's Maven or pip dependencies).
+        "split": "layers" if added is not None else "package type",
+        "parts": {p: {"total": sum(x["counts"].values()), "by_severity": x["counts"],
+                      "critical_high": x["counts"]["Critical"] + x["counts"]["High"],
+                      "exploit": exploit_summary(x["vulns"])} for p, x in parts.items()},
+        "scanner": scanner(data),
     }
+
+
+PARTS = ["base", "deps"]
+LAYER_STEPS = {"WORKDIR", "COPY", "ADD", "RUN"}  # Dockerfile steps that write a layer
+
+
+def app_layers(image, layers):
+    """Diff IDs of the layers the Dockerfile's final stage added on top of its FROM image.
+
+    The kit's Dockerfiles all start their final stage with `WORKDIR /app`, so the image
+    history, newest first, is walked back to that step, counting the steps that write a
+    layer. Returns None when there is no such step (a plain pulled image)."""
+    r = run(["docker", "image", "history", "--no-trunc", "--format", "{{.CreatedBy}}", image], check=False)
+    n = 0
+    for line in r.stdout.splitlines():
+        line = line.strip()
+        if line.split(" ", 1)[0] in LAYER_STEPS:
+            n += 1
+        if line.startswith("WORKDIR /app"):
+            return set(layers[-n:]) if 0 < n < len(layers) else None
+    return None
+
+
+def part_of(m, added):
+    """'deps' if the package sits in a layer the build added, else 'base'.
+    Without layer data, fall back to package type: language packages count as dependencies."""
+    a = m["artifact"]
+    if added is None:
+        return "base" if a.get("type") in OS_TYPES else "deps"
+    locs = a.get("locations") or []
+    loc = next((l for l in locs if (l.get("annotations") or {}).get("evidence") == "primary"), locs[0] if locs else {})
+    return "deps" if loc.get("layerID") in added else "base"
+
+
+SCANNER_SOURCES = [  # the grype data sources worth naming, in the order the console lists them
+    ("nvd", "NVD"), ("github", "GitHub advisories"), ("debian", "Debian security tracker"),
+    ("chainguard", "Chainguard OS advisories"), ("chainguard-libraries", "Chainguard Libraries VEX feed"),
+    ("epss", "EPSS (FIRST)"), ("kev", "KEV (CISA)"),
+]
+
+
+def scanner(data):
+    """What did this scan: grype's version, its database, and when each source was captured."""
+    d = data.get("descriptor") or {}
+    db = d.get("db") or {}
+    st = db.get("status") or {}
+    prov = db.get("providers") or {}
+    return {"tool": d.get("name", "grype"), "version": d.get("version"), "scanned": d.get("timestamp"),
+            "db_built": st.get("built"), "db_schema": st.get("schemaVersion"),
+            "sources": [{"id": k, "name": n, "captured": (prov.get(k) or {}).get("captured")}
+                        for k, n in SCANNER_SOURCES if k in prov],
+            "source_count": len(prov)}
 
 
 LIKELY_EPSS = 0.10  # EPSS: modelled chance of exploitation in the next 30 days

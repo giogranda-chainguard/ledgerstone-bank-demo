@@ -121,7 +121,10 @@ def supply(cfg, t):
                                     [("build", im["mvn"]), ("runtime", im["jre"])]],
                          "libraries": java, "remediated": remediated},
         "fraud-scoring": {"images": [{"stage": s, **image_source(cfg, r)} for s, r in py_images],
-                          "libraries": py, "remediated": []},
+                          "libraries": py,
+                          # pip chooses these itself: any pinned version python-remediated has a build of
+                          "remediated": ["pip takes a remediated build of a pinned version where one exists (version ends +cgr.N)"]
+                          if t["remediated"] else []},
     }
 
 
