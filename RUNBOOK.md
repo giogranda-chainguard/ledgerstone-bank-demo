@@ -116,7 +116,7 @@ Open the link `./kit up` printed, then in the console:
 1. Press **Today**, then **Rebuild and run**. Wait for the drawer at the bottom to show every step done.
 2. Press **All Chainguard**, then **Rebuild and run**.
 3. Scroll to "Assume breach" and press **Run the breach check**.
-4. Press **Run CI**, and let it finish (about 8 minutes). The "CI on GitHub" section then links a passing run for the All Chainguard combination.
+4. Press **More**, then **Run CI**, and let it finish (about 8 minutes). The "CI on GitHub" section then links a passing run for the All Chainguard combination.
 5. Check that pull request #4 still shows four passing checks. If `main` has changed since, run `gh pr update-branch 4 --rebase --repo brumef2g2/ledgerstone-bank-demo` and let the checks rerun.
 6. Wake the Workspaces session and update it. In a second terminal, `chainctl develop --parent fakecorp.meme`, then `git pull` inside it, then detach (Ctrl+], `d`, Enter). A paused session is deleted after 5 days without an attach; if it's gone, this opens a new one, so answer the first-time questions as in the one-time steps.
 
@@ -140,18 +140,13 @@ When Run CI pushes a `demo/…` branch, GitHub offers a "Compare & pull request"
 
 - **Four switches**, keys 1 to 4: Chainguard Containers, Chainguard Libraries, Remediated libraries (needs Libraries on), Chainguard Actions. **Today** and **All Chainguard** set them all at once.
 - **Every combination is already built.** Flipping a switch shows that combination's saved results at once: the left column is always Today, the right column is "This build", or "With Chainguard" when the three image switches are on. **Rebuild and run** rebuilds, rescans and restarts the services for real; from the cache it takes about a minute, and the drawer shows each step and the log.
-- **What changes** shows the exact file diff for the switches that are on. This is the change a team would make.
-- **Three tabs**, under the switches. The switches and buttons work the same on every tab.
-  - **Current state**: Ledgerstone today on its own. The headline, four figures, one card per service, a table of the images (base image, where the libraries come from, size, shell, critical or high in each part), then every finding.
-  - **Before and after**: the comparison below, then the detail, the breach check, What changes and CI.
-  - **Cost impact**: the remediation work Chainguard avoids, on [gauge](https://github.com/chainguard-dev/gauge)'s cost model (see the Recap).
-- **The summary, at the top of Before and after**, is written for people who don't read CVE tables. It has four parts:
-  - a one-sentence headline ("92% fewer critical and high vulnerabilities, and none known to be exploited in real attacks");
-  - four figures, Today → this build: critical or high, known exploited, CVEs with a 1%+ chance, image size;
-  - **Where the reduction comes from**: one bar per product, in the order they add up. All Chainguard: 581, Containers −484, Libraries no change (same versions; the note says what it does remove), Remediated −52, 45;
-  - one card per service with its base image and dependencies.
-  Lead with it; everything below **The detail behind the numbers** is for engineers.
-- **First in the detail**, a "Both services" table, Today → this build, with one row for the base images, one for the application dependencies, and a small row for the whole images (the numbers on the slides). Columns: CVEs expected to be exploited worldwide in the next 30 days (the EPSS sum; a measure of how attractive the CVEs are, not a forecast of attacks on the bank), CVEs with a 1% or higher chance of exploit, known exploited, critical or high.
+- **Three tabs**, under the switches. Each one says one thing, in one sentence, with four figures under it. The switches work the same on every tab.
+  - **Current state**: "581 critical and high CVEs. 2 being exploited in real attacks." Figures: critical or high, exploited, services with a shell, image size. Then **The images**: each service's base image and where it's from, where its libraries come from, size, shell, and critical or high in the base image and in the libraries.
+  - **Before and after**: "Same code. 92% fewer critical and high CVEs. None being exploited." The same four figures, Today → this build. Then side by side: **What your team changes** (the key lines of each changed file: the `FROM` lines for a Dockerfile) and **What each product removes** (one bar per product: 581, Containers −484, Libraries no change, Remediated −52, 45).
+  - **Cost impact**: "2,568 engineering hours back in the first year", on [gauge](https://github.com/chainguard-dev/gauge)'s cost model, critical and high only to start (see the Recap).
+- **Show the evidence**, at the bottom of each tab, opens everything an engineer might ask for: the per-service cards, every CVE, How this was scanned, and on Before and after also the breach check, the full **What changes** diff and CI. It stays open across tabs until you press **Hide the evidence**. Keep it closed for the story; open it when someone asks "which CVE?" or "what scanner?"
+- **Rebuild and run** is next to the switches. **Run CI** and **Stop services** are under **More**.
+- **In the evidence**, a "Both services" table, Today → this build, with one row for the base images, one for the application dependencies, and a small row for the whole images (the numbers on the slides). Columns: CVEs expected to be exploited worldwide in the next 30 days (the EPSS sum; a measure of how attractive the CVEs are, not a forecast of attacks on the bank), CVEs with a 1% or higher chance of exploit, known exploited, critical or high.
 - **Each service card** keeps the two parts of the image apart. **Base image** is everything from the `FROM` image: OS packages, the runtime and its tools; Chainguard Containers changes it. **Application dependencies** is what the Dockerfile adds: the Maven jars or pip packages; Chainguard Libraries and Remediated change it. A package belongs to the part whose image layers it sits in. Each part has its own critical and high, total findings, risk row (expected exploits, CVEs with a 1%+ chance, known exploited, critical or high with a fix out over a year), severity bar and CVE list. The base image row names the base and build-stage images, each linked to its Docker Hub or Chainguard Directory page. The dependencies row names where the libraries came from (Maven Central, PyPI or Chainguard Libraries) and any remediated builds.
 - **The CVE lists** show the 25 highest-risk CVEs per part, five at a time: CVSS score, EPSS and severity for each. Only critical and high are colored. Where Debian or Ubuntu rated a CVE for its own package, the severity says so: that's why an exploited OpenSSH CVE shows "Negligible · Debian". Each CVE ID opens its NVD or GitHub advisory, and a **KEV** tag opens CISA's catalog entry. Links open in a new tab. Below the cards, a spotlight shows today's worst finding, which part it's in, and whether this build still has it.
 - **How this was scanned**, below the cards: the grype version and command, the vulnerability database's build date, when each data source was captured (NVD, GitHub, Debian, Chainguard, the Chainguard Libraries VEX feed, EPSS, KEV), how packages are split between the parts, and the counting rules. Point at it when someone asks "what scanner is that?"
@@ -214,9 +209,9 @@ It prints `hi`, then `uid=0(root)`, then the path to each tool: bash, curl, wget
 
 **After, live.**
 
-1. Press **1** (Chainguard Containers). Open **What changes**: only the two `FROM` lines changed.
+1. Press **1** (Chainguard Containers) and open **Before and after**. **What your team changes** shows only the `FROM` lines.
 2. Press **Rebuild and run**. While the drawer runs (about a minute), talk through the diff.
-3. When it finishes, open **Before and after** and point at the chart: the **Chainguard Containers** bar takes 484 off. Then at fraud-scoring's card: base image 484 → 0.
+3. When it finishes, point at **What each product removes**: the **Chainguard Containers** bar takes 484 off.
 
 **Say:** "Same code, same scanner, a different base image. fraud-scoring goes from 487 critical and high to 3, and from 1.6 GB to 137 MB. It runs as a non-root user, with no shell. And the service still answers: here's the live call to /v1/score."
 
@@ -264,7 +259,7 @@ It shows `pip install -r requirements.txt` and two `mvn` lines, with no index or
 
 **After, live, part 1: where the packages come from.**
 
-1. Press **2** (Chainguard Libraries). Open **What changes**: `settings.xml` points Maven at Chainguard, the pip install uses the Chainguard index, and the build gets short-lived credentials as BuildKit secrets.
+1. Press **2** (Chainguard Libraries). Open **Show the evidence**, then **What changes**: `settings.xml` points Maven at Chainguard, the pip install uses the Chainguard index, and the build gets short-lived credentials as BuildKit secrets.
 2. Numbers don't move, and that's the point. **Say:** "Same versions, now built from source by Chainguard instead of downloaded from Maven Central and PyPI. That doesn't change CVE counts. It changes whether a poisoned upload can reach you."
 3. In Terminal A, from the Libraries validation scripts repo, then back:
 
@@ -281,7 +276,7 @@ Never install a malicious package, on any machine. The malware demo is an index 
 
 **After, live, part 2: the remediated moment.**
 
-1. Press **3** (Remediated libraries). Open **What changes**: only `pom.xml`. The Spring Boot parent moves from `3.2.12` to `3.2.12-0.cgr.1`, and a short block names Chainguard's remediated builds of the Tomcat, Jackson and Micrometer versions that parent uses.
+1. Press **3** (Remediated libraries). **What your team changes** adds `pom.xml`. The Spring Boot parent moves from `3.2.12` to `3.2.12-0.cgr.1`, and a short block names Chainguard's remediated builds of the Tomcat, Jackson and Micrometer versions that parent uses.
 2. Press **Rebuild and run**.
 
 **Say:** "payments-api's 94 critical and high findings are in Spring Boot 3.2.12 and the libraries it brings in, like Tomcat and Jackson: pins your change board hasn't moved. Chainguard backports the fixes onto the same version line. The parent line changes, a few lines name the patched Tomcat, Jackson and Micrometer, and payments-api goes from 94 to 43."
@@ -294,7 +289,7 @@ grype db providers | grep chainguard-libraries
 
 **Ask any vendor:** "Did you rebuild it from verified source, or only scan it? Can you fix a CVE without forcing an upgrade?" Firewalls and policy engines scan or block what's published; they don't rebuild it, and most fix CVEs by forcing an upgrade. If the bank runs JFrog Curation or Sonatype Firewall, position Chainguard behind it, not against it.
 
-**What it means, part 1: from score to risk.** Point at the "Both services" table at the top of the console, then payments-api's **Application dependencies** row and the spotlight under it.
+**What it means, part 1: from score to risk.** On **Before and after**, open **Show the evidence** and point at the "Both services" table, then payments-api's **Application dependencies** row and the spotlight under it.
 
 | Both services | Today | All Chainguard |
 |---|---|---|
@@ -371,8 +366,8 @@ The first prints `contents: read` and `packages: write`. The second lists the fo
 
 **After, live.**
 
-1. In the console, press **4** (Chainguard Actions). Open **What changes**: only the `uses:` lines in `ci.yml`.
-2. Press **Run CI** now. It takes about 8 minutes; you come back to it at the end of Station 4.
+1. In the console, press **4** (Chainguard Actions). **What your team changes** adds `ci.yml`: only the `uses:` lines.
+2. Press **More**, then **Run CI**, now. It takes about 8 minutes; you come back to it at the end of Station 4.
 3. In Terminal A:
 
 ```sh
@@ -463,7 +458,7 @@ chainctl skills install skills.cgr.dev/public/github.com/github/awesome-copilot/
 
 **Ask any vendor:** "Is the real token inside the sandbox? Where do the agent's network logs live: inside it, or outside?" Containers, dev containers and cloud dev environments isolate the agent, but the real token usually sits inside with it. There's no internal Workspaces battlecard yet; check with product marketing before going deeper on named competitors.
 
-**Do:** Back in the console, scroll to "CI on GitHub". The Run CI you started in Station 3 should be done. **Say:** "And that's every switch on, building green in your GitHub."
+**Do:** Back in the console, on **Before and after**, open **Show the evidence** and scroll to "CI on GitHub". The Run CI you started in Station 3 should be done. **Say:** "And that's every switch on, building green in your GitHub."
 
 **Fallback:** play the recording.
 
@@ -471,7 +466,7 @@ chainctl skills install skills.cgr.dev/public/github.com/github/awesome-copilot/
 
 **Say:** Read "The change" column top to bottom: two `FROM` lines, a settings file and a pom change, one `uses:` line per step, and where the agent runs. "Nothing here asked your engineers to work differently." Then read "What's left" honestly.
 
-**Then the cost (console, Cost impact tab):** On **All Chainguard**. "On these two services alone, with gauge's default assumptions, that's about a million dollars of remediation work in the first year." Then hand it to them: ask for their hours per CVE and loaded hourly rate, and type them into **Assumptions**; the figures update as you type. If someone pushes back, switch **Which CVEs count** to **Critical and high only**: about $257K. Fill in **Proposed annual price** only if pricing has been shared with them.
+**Then the cost (console, Cost impact tab):** On **All Chainguard**. It opens on critical and high CVEs only, the figure nobody disputes: "On these two services alone, about 2,500 engineering hours back in the first year, around $257K." Then hand it to them: ask for their hours per CVE and loaded hourly rate, and type them into **The customer's numbers**; the figures update as you type. **Which CVEs: All except Negligible** is gauge's own default, about $1.0M; use it only if they ask what else could be counted. Fill in **Annual price** only if pricing has been shared with them.
 
 Keep it apart from slide 6. Slide 6 is the org-wide model for a 600-engineer bank (28 engineer-years); this tab is just the two services on screen, on gauge's model: CVEs × hours per CVE × hourly rate, plus the new CVEs each month. Say which one you're quoting.
 
@@ -526,7 +521,7 @@ In every cut, keep each station's "Ask any vendor" line. It's 10 seconds, and it
 
 ## Part 5: After the demo
 
-1. In the console, press **Stop services**, then **Today**. Or from a terminal: `docker rm -f kit-payments-api kit-fraud-scoring`.
+1. In the console, press **More**, **Stop services**, then **Today**. Or from a terminal: `docker rm -f kit-payments-api kit-fraud-scoring`.
 2. Delete the CI secrets:
 
 ```sh
