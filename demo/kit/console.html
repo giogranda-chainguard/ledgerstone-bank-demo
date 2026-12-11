@@ -160,12 +160,38 @@ pre .p{color:var(--cob)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 .jump{display:inline-block;margin-top:14px;font-size:14px}
 .dh{margin-top:34px;border-top:3px solid var(--ink);padding-top:14px}
 .dh p{margin:4px 0 14px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin:4px 0 18px}
+.tabs button{font:600 16px Inter,sans-serif;color:var(--mute);background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;padding:10px 16px 9px;cursor:pointer;text-align:left;min-height:48px}
+.tabs button small{display:block;font-weight:400;font-size:12.5px;color:var(--mute)}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--cob)}
+.tabs button:hover{color:var(--ink)}
+.tabs button:focus-visible{outline:3px solid var(--cob);outline-offset:-3px}
+.pair.one{grid-template-columns:minmax(0,1fr);max-width:860px}
+.scroll{overflow-x:auto}
+.inv,.ct{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+.inv th,.inv td,.ct th,.ct td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.inv thead th,.ct thead th{font-size:12.5px;font-weight:400;color:var(--mute);vertical-align:bottom}
+.inv tbody th small,.ct tbody th small{display:block;font-weight:400;font-size:12.5px;color:var(--mute)}
+.inv .n,.ct .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ct td small{display:block;font-size:12.5px;color:var(--mute)}
+.ct td.ok{color:var(--ok);font-weight:600}
+.ct tr.tot th,.ct tr.tot td{font-weight:600;border-top:2px solid var(--ink);border-bottom:0}
+.kpis.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sh{font-size:17px;margin:22px 0 0}
+.asg{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:10px 24px;margin:12px 0}
+.as{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-weight:600;font-size:14px}
+.as small{display:block;font-weight:400;font-size:12.5px;color:var(--mute);margin-top:2px}
+.as .in{display:flex;align-items:center;gap:6px;flex:none}
+.as input,.as select{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:40px}
+.as input{width:7.5em;text-align:right}
+.as input:focus-visible,.as select:focus-visible{outline:3px solid var(--cob);outline-offset:1px}
+.as em{font-style:normal;font-size:13px;color:var(--mute);min-width:3.2em}
 .tip{position:fixed;z-index:9;pointer-events:none;max-width:320px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:6px 9px;border-radius:6px}
 .tip[hidden]{display:none}
 .cve em{font-style:normal;font-weight:500;color:var(--mute);text-align:right}
 .cve em.h{color:var(--s1);font-weight:600}.cve em.c{color:var(--s0);font-weight:600}
 .cve em small{display:block;font-size:11px;font-weight:400;color:var(--mute)}
-@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.hero{grid-column:1/-1}}
+@media(max-width:900px){.kpis,.kpis.three{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.hero{grid-column:1/-1}}
 @media(max-width:760px){.svcs{grid-template-columns:minmax(0,1fr)}.wr{grid-template-columns:minmax(0,1fr) 5.5em}.wr .tr{grid-column:1/-1;grid-row:2}.wr .note{grid-column:1/-1}}
 @media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.sw .knob,.sw .knob::after{transition:none}}
@@ -381,6 +407,15 @@ function kpi(label,b,a,fmt,word,hero,cls=''){
   const d=a==null||a===b?'':a===0?'<span class="kd">none left</span>':a<b?`<span class="kd">${fewer(a,b)}% ${word}</span>`:`<span class="kd up">up ${fmt(a-b)}</span>`;
   return `<div class="kpi${hero?' hero':''} ${cls}"><span class="kl">${label}</span><div class="kv"><b class="was">${fmt(b)}</b>${a!=null?`<span class="arr" aria-label="to">→</span><b class="now">${fmt(a)}</b>`:''}</div>${d}</div>`;
 }
+// The four headline figures, Today (→ this build). Or any tiles passed in.
+function kpiRow(B,A,tiles){
+  if(!tiles){const rk=B.risk&&(!A||A.risk);tiles=[kpi('Critical or high vulnerabilities',B.ch,A&&A.ch,n,'fewer',true),
+    rk?kpi('Known to be exploited in real attacks (on CISA’s list)',B.kev,A&&A.kev,n,'fewer'):'',
+    rk?kpi('Likely targets: CVEs with a 1% or higher chance of exploitation in 30 days',B.real,A&&A.real,n,'fewer'):'',
+    kpi('Image size, both services',B.mb,A&&A.mb,size,'smaller',false,'sm')]}
+  return `<div class="kpis">${tiles.join('')}</div>`;
+}
+const tile=(label,val,hero)=>`<div class="kpi${hero?' hero':''}"><span class="kl">${label}</span><div class="kv"><b>${val}</b></div></div>`;
 // Critical or high, from today to this build, one product at a time. Each step is a build the kit
 // has scanned; a step whose build isn't on this machine is merged into the next one.
 function stepsHtml(cur,B,A,name){
@@ -431,13 +466,9 @@ function summaryHtml(base,cur,same){
     else if(A.split&&A.ch)more=`Of the ${n(A.ch)} that remain, ${n(A.base)} are in the base images and ${n(A.deps)} in the application’s own libraries.`;
     else if(!A.ch)more='None remain.';
   }
-  const rk=B.risk&&(!A||A.risk);
   return `<section class="xs" aria-label="Summary"><p class="eye">Both services · ${A?`Today → ${esc(name)}${allOn(cur.toggles)?'':`: ${esc(STEPS.filter(([k])=>cur.toggles[k]).map(x=>x[1]).join(', '))}`}`:'Today'}</p>
   <p class="lede">${lede}</p>${more?`<p class="meta">${more}</p>`:''}
-  <div class="kpis">${kpi('Critical or high vulnerabilities',B.ch,A&&A.ch,n,'fewer',true)}
-  ${rk?kpi('Known to be exploited in real attacks (on CISA’s list)',B.kev,A&&A.kev,n,'fewer'):''}
-  ${rk?kpi('Likely targets: CVEs with a 1% or higher chance of exploitation in 30 days',B.real,A&&A.real,n,'fewer'):''}
-  ${kpi('Image size, both services',B.mb,A&&A.mb,size,'smaller',false,'sm')}</div>
+  ${kpiRow(B,A)}
   ${A?stepsHtml(cur,B,A,name):''}
   ${svcCards(base,A?cur:null)}
   <a class="jump" href="#detail">The detail behind these numbers ↓</a></section>`;
@@ -456,29 +487,154 @@ function render(){
   let h=flashMsg?`<div class="warn err">${esc(flashMsg)}</div>`:'';flashMsg='';
   if(S.toggles.actions&&!S.toggles.containers&&!S.toggles.libraries)h+=`<p class="status">${esc(lbl.join(', '))}: Actions changes CI only, so the images match today. Use Run CI to see it.</p>`;
   if(cur&&!same){const stale=Object.keys(S.diffs).length&&!cur;if(stale)h+=''}
-  h+=summaryHtml(base,cur,same);
-  h+=`<div class="dh" id="detail"><h2>The detail behind the numbers</h2><p class="meta">For engineers: each service’s base image and libraries kept apart, every CVE with its advisory, how the scans were made, and the exact files that change.</p></div>`;
-  h+=bothHtml(base,cur,same);
-  const parts=[base,cur].filter(Boolean).every(r=>svcs.every(svc=>r.services[svc].scan.parts))?['base','deps']:['all'];
-  for(const svc of svcs){
-    h+=`<section class="card"><h3><code>${svc}</code></h3><div class="pair">${headHtml('var(--risk)','Today',base,svc)}${same?'':headHtml('var(--cob)',curName(cur),cur,svc)}</div>`;
+  h+=`<div class="tabs" role="tablist" aria-label="Views">${TABS.map(([k,l,s])=>`<button role="tab" id="tab-${k}" aria-controls="panel" aria-selected="${k===TAB}" tabindex="${k===TAB?0:-1}" data-tab="${k}">${l}<small>${s}</small></button>`).join('')}</div>`;
+  h+=`<div id="panel" role="tabpanel" aria-labelledby="tab-${TAB}">`;
+  if(TAB==='current')h+=currentHtml(base);
+  else if(TAB==='cost')h+=costHtml(base,cur,same);
+  else{
+    h+=summaryHtml(base,cur,same);
+    h+=`<div class="dh" id="detail"><h2>The detail behind the numbers</h2><p class="meta">For engineers: each service’s base image and libraries kept apart, every CVE with its advisory, how the scans were made, and the exact files that change.</p></div>`;
+    h+=bothHtml(base,cur,same)+detailCards(base,cur,same)+LEGEND();
+    h+=breachHtml(base,cur,same);
+    const D=Object.entries(S.diffs);
+    h+=`<section class="card"><h2>What changes</h2>${D.length?D.map(([f,d],i)=>`<details class="df"${i?'':' open'}><summary>${esc(f)}</summary><pre>${diffHtml(d)}</pre></details>`).join(''):'<p class="empty">Nothing yet: turn on a switch to see the exact files a team would change.</p>'}</section>`;
+    const ci=S.results['ci-'+S.variant];
+    h+=`<section class="card"><h2>CI on GitHub</h2>${ci?`<p>Last run for this combination: <a href="${esc(ci.url)}">${esc(ci.conclusion)}</a> on <code>${esc(ci.branch)}</code>, ${new Date(ci.finished).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}.</p><div class="ci">${ci.jobs.map(j=>`<a class="pill ${esc(j.conclusion)}" href="${esc(j.url)}">${esc(j.name)}: ${esc(j.conclusion)}</a>`).join('')}</div>`:`<p class="empty">Run CI pushes this combination to <code>${esc(S.config.repo)}</code> on a <code>demo/…</code> branch and follows the workflow here.</p>`}</section>`;
+    h+=howHtml(base,cur,same);
+  }
+  h+='</div>';
+  view.innerHTML=h;
+  if(TAB==='cost')drawCost();
+  drawJob(S.job);
+}
+
+// --- Tabs -------------------------------------------------------------------------
+const TABS=[['current','Current state','What the bank runs today'],['compare','Before and after','What Chainguard changes'],['cost','Cost impact','Remediation work avoided']];
+let TAB=TABS.some(t=>t[0]===sessionStorage.kitTab)?sessionStorage.kitTab:'current';
+function setTab(k,focus){TAB=k;sessionStorage.kitTab=k;render();scrollTo({top:0});if(focus)document.getElementById('tab-'+k).focus()}
+view.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
+view.addEventListener('keydown',e=>{
+  if(!e.target.closest('[role=tab]')||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  const i=TABS.findIndex(t=>t[0]===TAB),j=e.key==='Home'?0:e.key==='End'?TABS.length-1:(i+(e.key==='ArrowRight'?1:-1)+TABS.length)%TABS.length;
+  e.preventDefault();setTab(TABS[j][0],true);
+});
+
+// Per-service cards with base image and dependencies apart; one column when only today is shown.
+function detailCards(base,cur,same){
+  let h='';const parts=[base,cur].filter(Boolean).every(r=>SVCS.every(svc=>r.services[svc].scan.parts))?['base','deps']:['all'];
+  for(const svc of SVCS){
+    h+=`<section class="card"><h3><code>${svc}</code></h3><div class="pair${same?' one':''}">${headHtml('var(--risk)','Today',base,svc)}${same?'':headHtml('var(--cob)',curName(cur),cur,svc)}</div>`;
     for(const p of parts){
       const max=Math.max(1,...[base,cur].filter(Boolean).map(r=>(partOf(r.services[svc].scan,p)||{}).total||0));
       h+=`<h4 class="ph">${p==='all'?'Whole image':PART[p]}<span>${p==='all'?'':p==='base'?PART_SUB.base:PART_SUB.deps[svc]}</span></h4>
-      <div class="pair">${partHtml('var(--risk)',base,svc,p,max)}${same?'':partHtml('var(--cob)',cur,svc,p,max)}</div>`;
+      <div class="pair${same?' one':''}">${partHtml('var(--risk)',base,svc,p,max)}${same?'':partHtml('var(--cob)',cur,svc,p,max)}</div>`;
     }
     h+=`${spotlight(base,cur,svc,same)}</section>`;
   }
-  h+=`<div class="legend">${SEV.slice(0,5).map((s,i)=>`<span><i style="background:${SC[i]}"></i>${s}</span>`).join('')}<span>Severity bars share one scale within each part. KEV: CISA’s list of CVEs exploited in real attacks. EPSS: FIRST’s estimate of the chance a CVE is exploited somewhere in the world in the next 30 days; summed, it estimates how many of these CVEs will be. It isn’t a forecast of attacks on this bank. Severity is grype’s rating; where Debian or Ubuntu rates a CVE for its own package, the rating says so. CVSS: the CVE’s base severity score, 0 to 10, from NVD or GitHub’s advisory. Each CVE opens its advisory; a KEV tag opens CISA’s entry.</span></div>`;
-  h+=howHtml(base,cur,same);
-  h+=breachHtml(base,cur,same);
-  const D=Object.entries(S.diffs);
-  h+=`<section class="card"><h2>What changes</h2>${D.length?D.map(([f,d],i)=>`<details class="df"${i?'':' open'}><summary>${esc(f)}</summary><pre>${diffHtml(d)}</pre></details>`).join(''):'<p class="empty">Nothing yet: turn on a switch to see the exact files a team would change.</p>'}</section>`;
-  const ci=S.results['ci-'+S.variant];
-  h+=`<section class="card"><h2>CI on GitHub</h2>${ci?`<p>Last run for this combination: <a href="${esc(ci.url)}">${esc(ci.conclusion)}</a> on <code>${esc(ci.branch)}</code>, ${new Date(ci.finished).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}.</p><div class="ci">${ci.jobs.map(j=>`<a class="pill ${esc(j.conclusion)}" href="${esc(j.url)}">${esc(j.name)}: ${esc(j.conclusion)}</a>`).join('')}</div>`:`<p class="empty">Run CI pushes this combination to <code>${esc(S.config.repo)}</code> on a <code>demo/…</code> branch and follows the workflow here.</p>`}</section>`;
-  view.innerHTML=h;
-  drawJob(S.job);
+  return h;
 }
+const LEGEND=()=>`<div class="legend">${SEV.slice(0,5).map((s,i)=>`<span><i style="background:${SC[i]}"></i>${s}</span>`).join('')}<span>Severity bars share one scale within each part. KEV: CISA’s list of CVEs exploited in real attacks. EPSS: FIRST’s estimate of the chance a CVE is exploited somewhere in the world in the next 30 days; summed, it estimates how many of these CVEs will be. It isn’t a forecast of attacks on this bank. Severity is grype’s rating; where Debian or Ubuntu rates a CVE for its own package, the rating says so. CVSS: the CVE’s base severity score, 0 to 10, from NVD or GitHub’s advisory. Each CVE opens its advisory; a KEV tag opens CISA’s entry.</span></div>`;
+
+// --- Tab 1: current state -------------------------------------------------------------
+function inventoryHtml(res){
+  const rows=SVCS.map(svc=>{
+    const x=res.services[svc],s=x.scan,q=(res.supply||{})[svc]||{},run=q.images?q.images[q.images.length-1]:null,L=q.libraries,br=x.breach;
+    return `<tr><th scope="row"><code>${svc}</code><small>${esc(SVC_DESC[svc]||'')}</small></th>
+    <td>${run?`<a href="${esc(run.url)}" ${EXT}><code>${esc(run.ref)}</code></a>${srcTag(run.source)}`:'–'}</td>
+    <td>${L?`<a href="${esc(L.url)}" ${EXT}>${esc(L.source)}</a>`:'–'}</td>
+    <td class="n">${n(Math.round(s.size_mb))} MB</td>
+    <td>${s.has_shell?'Yes':'No'}${br?(br.root?', runs as root':`, runs as ${esc(br.user)}`):''}</td>
+    <td class="n">${s.parts?n(s.parts.base.critical_high):'–'}</td><td class="n">${s.parts?n(s.parts.deps.critical_high):'–'}</td>
+    <td class="n"><b>${n(ch(s))}</b></td><td class="n">${n(s.total)}</td></tr>`});
+  return `<div class="scroll"><table class="inv"><thead><tr><th scope="col">Service</th><th scope="col">Base image</th><th scope="col">Libraries from</th><th scope="col" class="n">Size</th><th scope="col">Shell</th><th scope="col" class="n">Critical or high: base image</th><th scope="col" class="n">libraries</th><th scope="col" class="n">total</th><th scope="col" class="n">All findings</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+}
+function currentHtml(base){
+  if(!base)return '<p class="empty">Today’s build isn’t on this machine yet. Press Today, then Rebuild and run.</p>';
+  const B=totals(base);
+  return `<section class="xs" aria-label="Current state"><p class="eye">${esc(S.config.customer)} today · built from the bank’s own Dockerfiles and dependency files, scanned on this machine</p>
+  <p class="lede">Today the bank’s two services ship with ${n(B.ch)} critical or high vulnerabilities${B.risk&&B.kev?`, and ${n(B.kev)} known to be exploited in real attacks`:''}.</p>
+  ${B.split?`<p class="meta">${n(B.base)} are in the base images the services are built on, which the bank’s engineers don’t write. ${n(B.deps)} are in the libraries the services use.</p>`:''}
+  ${kpiRow(B,null)}
+  ${svcCards(base,null)}</section>
+  <section class="card"><h2>The images</h2><p class="meta">Each service’s image, what it’s built on, and where its libraries come from.</p>${inventoryHtml(base)}</section>
+  <div class="dh"><h2>Every finding, by service</h2><p class="meta">For engineers: the base image and the libraries kept apart, with the highest-risk CVEs first.</p></div>
+  ${detailCards(base,null,true)}${LEGEND()}${howHtml(base,null,true)}`;
+}
+
+// --- Tab 3: cost impact, on gauge's model (github.com/chainguard-dev/gauge) ----------------
+// Backlog: CVEs found × hours per CVE × hourly rate. New CVEs each month: gauge's static monthly
+// rate per severity × today's count (gauge prefers the matching Chainguard image's history when it
+// can reach Chainguard's API; the console stays offline). Year-on-year growth of new CVEs.
+const GAUGE_DEFAULTS={hours:3,rate:100,growth:20,scope:'all',price:''};
+const GAUGE_RATIO={Critical:0.06226879415733905,High:0.048255074492743404,Medium:0.09295663633080238,Low:0.039432287834430285};
+let COST={...GAUGE_DEFAULTS,...JSON.parse(localStorage.kitCost||'{}')};
+const usd=v=>'$'+Math.round(v).toLocaleString();
+const usdK=v=>Math.abs(v)>=1e6?'$'+(v/1e6).toFixed(1)+'M':Math.abs(v)>=1e3?'$'+Math.round(v/1e3).toLocaleString()+'K':usd(v);
+const hrs=v=>Math.round(v).toLocaleString()+' h';
+function costOf(r,a){
+  const keys=a.scope==='ch'?['Critical','High']:['Critical','High','Medium','Low'],t={};
+  for(const k of keys)t[k]=SVCS.reduce((x,svc)=>x+(r.services[svc].scan.by_severity[k]||0),0);
+  const cves=keys.reduce((x,k)=>x+t[k],0),monthly=keys.reduce((x,k)=>x+t[k]*GAUGE_RATIO[k],0);
+  const back=cves*a.hours,yr=[0,1,2].map(i=>monthly*12*Math.pow(1+a.growth/100,i)*a.hours);
+  return {cves,monthly,back,yr,three:back+yr[0]+yr[1]+yr[2]};
+}
+function costHtml(base,cur,same){
+  if(!base)return '<p class="empty">Today’s build isn’t on this machine yet. Press Today, then Rebuild and run.</p>';
+  const a=COST,num=(k,label,sub,unit,step,min,max)=>`<label class="as"><span>${label}<small>${sub}</small></span><span class="in"><input type="number" data-a="${k}" value="${esc(a[k])}" step="${step}" min="${min}" max="${max}" inputmode="decimal">${unit?`<em>${unit}</em>`:''}</span></label>`;
+  return `<section class="xs" aria-label="Cost impact"><p class="eye">Both services · ${!same&&cur?`Today → ${esc(curName(cur))}`:'Today'} · on gauge’s cost model</p>
+  <div id="costout"></div></section>
+  <section class="card"><h2>Assumptions</h2><p class="meta">Gauge’s defaults to start. Replace them with the customer’s own numbers; everything above updates as you type, and stays on this machine.</p>
+  <div class="asg">
+  ${num('hours','Hours to fix one CVE','Triage, patch, test and release. Gauge’s default is 3.','hours',0.5,0.1,100)}
+  ${num('rate','Engineering cost per hour','Loaded cost of the team doing the work. Gauge’s default is $100.','USD',5,1,10000)}
+  <label class="as"><span>Which CVEs count<small>Gauge counts every severity except Negligible. Critical and high only is the conservative view.</small></span><span class="in"><select data-a="scope"><option value="all"${a.scope==='all'?' selected':''}>All except Negligible</option><option value="ch"${a.scope==='ch'?' selected':''}>Critical and high only</option></select></span></label>
+  ${num('growth','New CVEs grow each year by','Gauge’s default is 20%, from recent upstream trends.','%',5,0,500)}
+  ${num('price','Proposed annual price','Optional. Fill it in to see return on investment and payback.','USD',1000,0,1e9)}
+  </div><p><button class="b ghost" data-act="cost-reset">Back to gauge’s defaults</button></p>
+  <dl class="how">
+  <div><dt>Backlog</dt><dd>The CVEs found in today’s images, each fixed once: CVEs × hours per CVE × cost per hour.</dd></div>
+  <div><dt>New CVEs</dt><dd>New CVEs keep arriving in the same packages. Gauge’s monthly rates, applied to each severity’s count: critical 6.2%, high 4.8%, medium 9.3%, low 3.9% a month. Gauge prefers a live rate from the matching Chainguard image’s history when it can reach Chainguard’s API; this console works offline, so it uses gauge’s fallback rates.</dd></div>
+  <div><dt>With Chainguard</dt><dd>What the Chainguard build still has is costed the same way, so the saving counts only what the build actually removed: base images and libraries both. Gauge itself compares images only.</dd></div>
+  <div><dt>Not counted</dt><dd>Audit and compliance work, image hardening, scanner noise triage, and the cost of an incident. The figures here are engineering time only.</dd></div>
+  </dl></section>`;
+}
+function drawCost(){
+  const el=document.getElementById('costout');if(!el)return;
+  const base=S.results[S.baseline],cur=S.results[S.image_variant],same=S.baseline===S.image_variant;
+  const a={...COST,hours:+COST.hours||0,rate:+COST.rate||0,growth:+COST.growth||0,price:+COST.price||0};
+  const B=costOf(base,a),A=!same&&cur?costOf(cur,a):null,r=a.rate,name=A?curName(cur):'';
+  const scope=a.scope==='ch'?'critical and high':'critical, high, medium and low';
+  if(!A){
+    el.innerHTML=`<p class="lede">Clearing today’s ${n(B.cves)} ${scope} CVEs would take about ${hrs(B.back)} of engineering time, ${usdK(B.back*r)}. New ones would add about ${hrs(B.yr[0])}, ${usdK(B.yr[0]*r)}, in the first year.</p>
+    <p class="meta">Turn on the Chainguard switches above and press Rebuild and run to see how much of it Chainguard removes.</p>`;
+    return;
+  }
+  const y1=(B.back-A.back)+(B.yr[0]-A.yr[0]),three=B.three-A.three,fte=y1/2080;
+  const row=(l,sub,b,c)=>`<tr><th scope="row">${l}${sub?`<small>${sub}</small>`:''}</th><td class="n">${hrs(b)}<small>${usd(b*r)}</small></td><td class="n">${hrs(c)}<small>${usd(c*r)}</small></td><td class="n ok">${hrs(b-c)}<small>${usd((b-c)*r)}</small></td></tr>`;
+  const max=Math.max(1,B.three*r),bar=(cls,v)=>`<i class="${cls}" style="left:0;width:${(v/max*100).toFixed(2)}%"></i>`;
+  let roi='';
+  if(a.price>0){
+    const net1=y1*r-a.price,net3=three*r-3*a.price,pay=y1*r>0?a.price/(y1*r/12):Infinity;
+    roi=`<h3 class="sh">Return on the subscription</h3><div class="kpis three">${tile('Net saving, first year',usdK(net1))}${tile('Work avoided for each dollar spent, first year',(y1*r/a.price).toFixed(1)+'×')}${tile('Pays for itself in',pay<=12?Math.max(1,Math.ceil(pay))+(Math.ceil(pay)===1?' month':' months'):'more than a year')}</div>
+    <p class="meta">At ${usd(a.price)} a year. Over three years, ${usdK(three*r)} of work avoided against ${usdK(3*a.price)} of subscription: ${usdK(net3)} net.</p>`;
+  }
+  el.innerHTML=`<p class="lede">About ${usdK(y1*r)} of remediation work avoided in the first year: ${hrs(y1)} of engineering time, the same as ${fte>=1?fte.toFixed(1)+' engineers':Math.round(y1/40)+' engineer-weeks'} working on nothing else.</p>
+  <p class="meta">${n(B.cves)} ${scope} CVEs to fix today against ${n(A.cves)} with Chainguard, and about ${n(Math.round(B.monthly))} new ones a month against ${n(Math.round(A.monthly))}. At ${a.hours} hours per CVE and ${usd(r)} an hour; change them below.</p>
+  ${kpiRow(null,null,[tile('Work avoided, first year',usdK(y1*r),true),tile('Engineering hours avoided, first year',Math.round(y1).toLocaleString()),tile('Work avoided over three years',usdK(three*r)),kpi(`Engineering cost over three years`,B.three*r,A.three*r,usdK,'less',false,'sm')])}
+  ${roi}
+  <div class="wf"><h3>Remediation cost over three years</h3><p>Clearing today’s backlog, then keeping up with new CVEs</p>
+  <div class="wr" data-tip="${esc(`Today: ${usd(B.three*r)} over three years`)}"><div class="nm">Today</div><div class="tr">${bar('w0',B.three*r)}</div><div class="vl">${usdK(B.three*r)}</div></div>
+  <div class="wr" data-tip="${esc(`${name}: ${usd(A.three*r)} over three years`)}"><div class="nm">${esc(name)}</div><div class="tr">${bar('w1',A.three*r)}</div><div class="vl">${usdK(A.three*r)}</div></div></div>
+  <div class="scroll"><table class="ct"><thead><tr><th scope="col">Engineering time and cost</th><th scope="col" class="n">Today</th><th scope="col" class="n">${esc(name)}</th><th scope="col" class="n">Avoided</th></tr></thead><tbody>
+  ${row('Clear today’s backlog',`${n(B.cves)} → ${n(A.cves)} CVEs, once`,B.back,A.back)}
+  ${row('New CVEs, year 1',`about ${n(Math.round(B.monthly))} → ${n(Math.round(A.monthly))} a month`,B.yr[0],A.yr[0])}
+  ${row('New CVEs, year 2',`${a.growth}% more`,B.yr[1],A.yr[1])}
+  ${row('New CVEs, year 3',`${a.growth}% more`,B.yr[2],A.yr[2])}
+  <tr class="tot"><th scope="row">Three years</th><td class="n">${hrs(B.three)}<small>${usd(B.three*r)}</small></td><td class="n">${hrs(A.three)}<small>${usd(A.three*r)}</small></td><td class="n ok">${hrs(three)}<small>${usd(three*r)}</small></td></tr>
+  </tbody></table></div>`;
+}
+view.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.a;if(!k)return;COST[k]=e.target.value;localStorage.kitCost=JSON.stringify(COST);drawCost()});
+view.addEventListener('click',e=>{if(e.target.closest('[data-act=cost-reset]')){COST={...GAUGE_DEFAULTS};localStorage.removeItem('kitCost');render()}});
 
 const drawer=document.getElementById('drawer'),jlog=document.getElementById('jlog'),jt=document.getElementById('jtoggle');
 let jobId=null;

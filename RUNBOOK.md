@@ -141,7 +141,11 @@ When Run CI pushes a `demo/…` branch, GitHub offers a "Compare & pull request"
 - **Four switches**, keys 1 to 4: Chainguard Containers, Chainguard Libraries, Remediated libraries (needs Libraries on), Chainguard Actions. **Today** and **All Chainguard** set them all at once.
 - **Every combination is already built.** Flipping a switch shows that combination's saved results at once: the left column is always Today, the right column is "This build", or "With Chainguard" when the three image switches are on. **Rebuild and run** rebuilds, rescans and restarts the services for real; from the cache it takes about a minute, and the drawer shows each step and the log.
 - **What changes** shows the exact file diff for the switches that are on. This is the change a team would make.
-- **The summary, at the top**, is written for people who don't read CVE tables. It has four parts:
+- **Three tabs**, under the switches. The switches and buttons work the same on every tab.
+  - **Current state**: Ledgerstone today on its own. The headline, four figures, one card per service, a table of the images (base image, where the libraries come from, size, shell, critical or high in each part), then every finding.
+  - **Before and after**: the comparison below, then the detail, the breach check, What changes and CI.
+  - **Cost impact**: the remediation work Chainguard avoids, on [gauge](https://github.com/chainguard-dev/gauge)'s cost model (see the Recap).
+- **The summary, at the top of Before and after**, is written for people who don't read CVE tables. It has four parts:
   - a one-sentence headline ("92% fewer critical and high vulnerabilities, and none known to be exploited in real attacks");
   - four figures, Today → this build: critical or high, known exploited, CVEs with a 1%+ chance, image size;
   - **Where the reduction comes from**: one bar per product, in the order they add up. All Chainguard: 581, Containers −484, Libraries no change (same versions; the note says what it does remove), Remediated −52, 45;
@@ -198,7 +202,7 @@ The original before and after pipeline diagrams are in the appendix, if the room
 
 **Before, live.**
 
-1. Switch to the console, on **Today**.
+1. Switch to the console, on **Today**, on the **Current state** tab.
 2. **Say:** "This is Ledgerstone today: two services, built and scanned on this laptop a few minutes ago. fraud-scoring has 487 critical and high findings, and the image is 1.6 GB."
 3. In Terminal A, ask today's base image, from Docker Hub, what an attacker would find:
 
@@ -212,7 +216,7 @@ It prints `hi`, then `uid=0(root)`, then the path to each tool: bash, curl, wget
 
 1. Press **1** (Chainguard Containers). Open **What changes**: only the two `FROM` lines changed.
 2. Press **Rebuild and run**. While the drawer runs (about a minute), talk through the diff.
-3. When it finishes, point at the summary chart: the **Chainguard Containers** bar takes 484 off. Then at fraud-scoring's card: base image 484 → 0.
+3. When it finishes, open **Before and after** and point at the chart: the **Chainguard Containers** bar takes 484 off. Then at fraud-scoring's card: base image 484 → 0.
 
 **Say:** "Same code, same scanner, a different base image. fraud-scoring goes from 487 critical and high to 3, and from 1.6 GB to 137 MB. It runs as a non-root user, with no shell. And the service still answers: here's the live call to /v1/score."
 
@@ -466,6 +470,10 @@ chainctl skills install skills.cgr.dev/public/github.com/github/awesome-copilot/
 ### 1:10 to 1:13: Recap (slide 16)
 
 **Say:** Read "The change" column top to bottom: two `FROM` lines, a settings file and a pom change, one `uses:` line per step, and where the agent runs. "Nothing here asked your engineers to work differently." Then read "What's left" honestly.
+
+**Then the cost (console, Cost impact tab):** On **All Chainguard**. "On these two services alone, with gauge's default assumptions, that's about a million dollars of remediation work in the first year." Then hand it to them: ask for their hours per CVE and loaded hourly rate, and type them into **Assumptions**; the figures update as you type. If someone pushes back, switch **Which CVEs count** to **Critical and high only**: about $257K. Fill in **Proposed annual price** only if pricing has been shared with them.
+
+Keep it apart from slide 6. Slide 6 is the org-wide model for a 600-engineer bank (28 engineer-years); this tab is just the two services on screen, on gauge's model: CVEs × hours per CVE × hourly rate, plus the new CVEs each month. Say which one you're quoting.
 
 **Then the chip:** "Count how many vendors it takes to cover this table." A hardened-image vendor covers the first row, a firewall part of the second, SHA pinning part of the third. One trusted source covers all four. Let the room do the counting.
 
