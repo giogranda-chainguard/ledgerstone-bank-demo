@@ -59,7 +59,7 @@ main{padding-block:20px 140px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:14px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .cves{margin-top:8px}
-.cve{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.5fr) 3.3em 4.3em 4.6em;gap:8px;align-items:baseline;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}
+.cve{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.5fr) 3.3em 4.3em 5.6em;gap:8px;align-items:baseline;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}
 .cve.hd{font-size:12px;color:var(--mute);padding-top:0}
 .cve .num{text-align:right;font-variant-numeric:tabular-nums}
 .cve .v{white-space:nowrap}.cve a{text-underline-offset:2px}.cve a code{color:var(--cob)}
@@ -69,7 +69,6 @@ details.more summary{cursor:pointer;font-size:13px;color:var(--cob);padding:6px 
 .src dt{color:var(--mute)}.src dd{margin:0;overflow-wrap:anywhere}
 .from{display:inline-block;font:600 11px Inter,sans-serif;padding:1px 7px;border-radius:9px;background:color-mix(in srgb,var(--risk) 16%,transparent);margin-left:4px;vertical-align:1px}
 .from.cg{background:color-mix(in srgb,var(--cob) 18%,transparent)}
-.cve em{font-style:normal;font-weight:600;color:var(--s1);text-align:right}.cve em.c{color:var(--s0)}
 .run{margin-top:10px;font-size:14px;background:var(--code);border-radius:6px;padding:8px 10px}
 .run b.ok{color:var(--ok)}.run b.bad{color:var(--risk)}
 .run pre{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -122,6 +121,52 @@ pre .p{color:var(--cob)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 .brt th,.brt td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .brt th{font-weight:600}.brt thead th{font-size:13px;color:var(--mute)}
 .brt td.bad{color:var(--risk);font-weight:600}.brt td.good{color:var(--ok)}
+/* Summary: the story in one screen, for people who don't read CVE tables. Chart colors pass the
+   dataviz validator in both modes (today = --wr, Chainguard = --wc). */
+.xs{--wr:light-dark(#c8371e,#f26a4b);--wc:light-dark(#1240e0,#7088ff);margin:6px 0 10px}
+.xs .eye{font-size:13px;color:var(--mute);margin:0 0 6px}
+.lede{font:500 clamp(19px,1.7vw,23px)/1.4 Inter,sans-serif;max-width:62ch;margin:0 0 6px;text-wrap:pretty}
+.lede+.meta{max-width:80ch}
+.kpis{display:grid;grid-template-columns:1.4fr repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 6px}
+.kpi{background:var(--zone);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.kl{font-size:13px;color:var(--mute);line-height:1.3}
+.kv{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px}
+.kv b{font:600 clamp(26px,2.8vw,36px)/1.05 "Space Grotesk",sans-serif}
+.kpi.hero .kv b{font-size:clamp(44px,5vw,64px)}
+.kpi.sm .kv b{font-size:clamp(22px,2.2vw,28px)}
+.kv .was{color:var(--wr,var(--risk))}.kv .now{color:var(--wc,var(--cob))}
+.kv .arr{color:var(--mute);font-size:20px}
+.kd{font-size:14px;font-weight:600;color:var(--ok)}.kd.up{color:var(--risk)}
+.wf{margin:22px 0 4px}
+.wf h3{font-size:17px}.wf h3+p{margin:2px 0 10px;font-size:13px;color:var(--mute)}
+.wr{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr) 6.5em;gap:6px 16px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.wr:last-child{border-bottom:0}
+.wr .nm{font-weight:600;font-size:15px;line-height:1.25}.wr .nm small{display:block;font-weight:400;font-size:12.5px;color:var(--mute);margin-top:2px}
+.wr .tr{position:relative;height:24px}
+.wr .tr i{position:absolute;top:0;bottom:0;border-radius:4px;min-width:2px}
+.wr .tr i.w0{background:var(--wr)}.wr .tr i.w1{background:var(--wc)}
+.wr .tr i.cut{background:color-mix(in srgb,var(--wc) 28%,transparent);outline:1.5px dashed var(--wc);outline-offset:-1.5px}
+.wr .tr i.same{width:2px;min-width:2px;background:var(--mute);border-radius:1px}
+.wr .vl{text-align:right;font:600 18px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.wr .vl.cut{color:var(--ok)}.wr .vl.same{color:var(--mute);font:500 13px Inter,sans-serif}
+.wr .note{grid-column:2/4;font-size:13px;color:var(--mute);margin-top:-2px}
+.svcs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.svc{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.svc h3{font-size:16px}.svc>.meta{margin:0 0 6px;font-size:13px}
+.svc .kv b{font-size:clamp(24px,2.4vw,30px)}
+.pp{margin:10px 0 0;font-size:14px}
+.pp div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px solid var(--line)}
+.pp dt{color:var(--mute)}.pp dd{margin:0;font-variant-numeric:tabular-nums}
+.jump{display:inline-block;margin-top:14px;font-size:14px}
+.dh{margin-top:34px;border-top:3px solid var(--ink);padding-top:14px}
+.dh p{margin:4px 0 14px}
+.tip{position:fixed;z-index:9;pointer-events:none;max-width:320px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:6px 9px;border-radius:6px}
+.tip[hidden]{display:none}
+.cve em{font-style:normal;font-weight:500;color:var(--mute);text-align:right}
+.cve em.h{color:var(--s1);font-weight:600}.cve em.c{color:var(--s0);font-weight:600}
+.cve em small{display:block;font-size:11px;font-weight:400;color:var(--mute)}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.hero{grid-column:1/-1}}
+@media(max-width:760px){.svcs{grid-template-columns:minmax(0,1fr)}.wr{grid-template-columns:minmax(0,1fr) 5.5em}.wr .tr{grid-column:1/-1;grid-row:2}.wr .note{grid-column:1/-1}}
 @media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.sw .knob,.sw .knob::after{transition:none}}
 </style>
@@ -139,7 +184,16 @@ pre .p{color:var(--cob)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=v=>Number(v||0).toLocaleString();
 const SEV=['Critical','High','Medium','Low','Negligible','Unknown'],SC=['var(--s0)','var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s4)'];
-const SW=[['containers','Chainguard Containers','base images'],['libraries','Chainguard Libraries','Maven and pip source'],['remediated','Remediated libraries','CVE fixes on pinned versions'],['actions','Chainguard Actions','CI uses: lines']];
+const SW=[['containers','Chainguard Containers','base images'],['libraries','Chainguard Libraries','libraries built from source'],['remediated','Remediated libraries','CVE fixes, same versions'],['actions','Chainguard Actions','GitHub Actions in CI']];
+const SVCS=['payments-api','fraud-scoring'];
+const SVC_DESC={'payments-api':'Payments API · Java, Spring Boot','fraud-scoring':'Fraud scoring · Python, Flask'};
+// Order the products add up in, for the "where the reduction comes from" chart. Actions changes CI only.
+const STEPS=[['containers','Chainguard Containers','New base images: the operating system packages and language runtime'],
+  ['libraries','Chainguard Libraries','The same library versions, built from source by Chainguard'],
+  ['remediated','Remediated libraries','CVE fixes added to the versions the team already pins']];
+const vkey=t=>['containers','libraries','remediated'].map(k=>k[0]+(t[k]?1:0)).join('-');
+const allOn=t=>!!(t&&t.containers&&t.libraries&&t.remediated);
+const curName=r=>allOn(r&&r.toggles)?'With Chainguard':'This build';
 // Session key: taken from the URL once, then kept out of the address bar.
 const m=location.hash.match(/k=([\w-]+)/);if(m){sessionStorage.kitKey=m[1];history.replaceState(null,'',location.pathname)}
 const KEY=sessionStorage.kitKey||'';
@@ -149,10 +203,9 @@ const view=document.getElementById('view'),controls=document.getElementById('con
 
 function renderControls(){
   const t=S.toggles,job=S.job&&S.job.status==='running';busy=!!job;
-  controls.innerHTML=SW.map(([k,l,s],i)=>`<button class="sw" role="switch" aria-checked="${!!t[k]}" data-k="${k}" ${k==='remediated'&&!t.libraries?'disabled title="Turn on Chainguard Libraries first"':''} ${busy?'disabled':''}><span class="knob" aria-hidden="true"></span><span>${l}<small>${s} · key ${i+1}</small></span></button>`).join('')+
+  controls.innerHTML=SW.map(([k,l,s],i)=>`<button class="sw" role="switch" aria-checked="${!!t[k]}" data-k="${k}" ${k==='remediated'&&!t.libraries?'disabled title="Turn on Chainguard Libraries first"':`title="Keyboard: ${i+1}"`} ${busy?'disabled':''}><span class="knob" aria-hidden="true"></span><span>${l}<small>${s}</small></span></button>`).join('')+
   `<button class="b ghost" data-preset="today" ${busy?'disabled':''}>Today</button><button class="b ghost" data-preset="all" ${busy?'disabled':''}>All Chainguard</button><span class="sp"></span>
-  <span class="vchip">${esc(S.variant)}</span>
-  <button class="b primary" id="rebuild" ${busy?'disabled':''}>Rebuild and run</button>
+  <button class="b primary" id="rebuild" ${busy?'disabled':''} title="Builds and scans ${esc(S.variant)}">Rebuild and run</button>
   <button class="b" id="ci" ${busy?'disabled':''} title="Push this combination to ${esc(S.config.repo)} and follow the workflow">Run CI</button>
   <button class="b ghost" id="stop" ${busy?'disabled':''}>Stop services</button>`;
 }
@@ -185,7 +238,7 @@ function headHtml(k,title,res,svc){
   const x=res.services[svc],s=x.scan,e=s.exploit;
   return `<div class="side" style="--k:${k}"><h3>${title}</h3>
   <div class="meta">Image <code>${esc(s.image)}</code> · ${n(Math.round(s.size_mb))} MB · ${s.has_shell?'has a shell':'no shell'} · built ${new Date(res.built_at).toLocaleTimeString([],{timeStyle:'short'})}${s.build_s!=null?` in ${n(s.build_s)}s`:''}</div>
-  <div class="meta">Whole image: ${n(ch(s))} critical or high, ${n(s.total)} findings${e&&e.expected!=null?`, ${xp(e.expected)} expected exploits`:''}</div>
+  <div class="meta">Whole image: ${n(ch(s))} critical or high, ${n(s.total)} findings${e&&e.expected!=null?`, ${xp(e.expected)} expected to be exploited worldwide in 30 days`:''}</div>
   ${runBox(x.run)}</div>`;
 }
 const srcTag=src=>`<span class="from ${src.startsWith('Chainguard')?'cg':''}">${esc(src)}</span>`;
@@ -203,7 +256,7 @@ function srcHtml(res,svc,p){
 function tiles(e){
   if(!e)return '<p class="meta">Rebuild to add exploit data (KEV and EPSS).</p>';
   if(e.expected==null)return '<p class="meta">Run ./kit rescan to add expected exploits and fix age.</p>';
-  return `<div class="rk"><div><b class="${e.expected>=1?'hot':''}">${xp(e.expected)}</b><span>expected exploits<br>in 30 days (EPSS)</span></div><div><b class="${e.real?'hot':''}">${n(e.real)}</b><span>CVEs with a ${Math.round(e.real_threshold*100)}%+<br>chance of exploit</span></div><div><b class="${e.kev?'hot':''}">${n(e.kev)}</b><span>known exploited<br>(CISA KEV)</span></div><div><b class="${e.stale_fixes?'hot':''}">${n(e.stale_fixes)}</b><span>critical or high, fix<br>out over a year${e.oldest_fix_days?` (oldest ${n(e.oldest_fix_days)} days)`:''}</span></div></div>`;
+  return `<div class="rk"><div><b class="${e.expected>=1?'hot':''}">${xp(e.expected)}</b><span>CVEs expected to be exploited<br>worldwide in 30 days (EPSS)</span></div><div><b class="${e.real?'hot':''}">${n(e.real)}</b><span>CVEs with a ${Math.round(e.real_threshold*100)}%+<br>chance of exploit</span></div><div><b class="${e.kev?'hot':''}">${n(e.kev)}</b><span>known exploited<br>(CISA KEV)</span></div><div><b class="${e.stale_fixes?'hot':''}">${n(e.stale_fixes)}</b><span>critical or high, fix<br>out over a year${e.oldest_fix_days?` (oldest ${n(e.oldest_fix_days)} days)`:''}</span></div></div>`;
 }
 function partHtml(k,res,svc,p,max){
   if(!res)return `<div class="side part" style="--k:${k}"></div>`;
@@ -224,7 +277,14 @@ const kevUrl=id=>`https://www.cisa.gov/known-exploited-vulnerabilities-catalog?s
 const cvssTxt=v=>v==null?'–':Number(v).toFixed(1);
 function cveRow(c){
   const u=cveUrl(c),id=`<code>${esc(c.id)}</code>`;
-  return `<div class="cve"><span>${u?`<a href="${esc(u)}" ${EXT} title="${esc(c.summary||'Open the advisory')}">${id}</a>`:id}${c.kev?`<a class="tag" href="${esc(kevUrl(c.id))}" ${EXT} title="Open CISA's KEV entry">KEV</a>`:''}</span><span><code>${esc(c.pkg)}</code> <code class="v">${esc(c.ver)}</code></span><span class="num">${cvssTxt(c.cvss)}</span><span class="num">${c.epss!=null?pct(c.epss):'–'}</span><em class="${c.sev==='Critical'?'c':''}">${esc(c.sev)}</em></div>`;
+  return `<div class="cve"><span>${u?`<a href="${esc(u)}" ${EXT} title="${esc(c.summary||'Open the advisory')}">${id}</a>`:id}${c.kev?`<a class="tag" href="${esc(kevUrl(c.id))}" ${EXT} title="Open CISA's KEV entry">KEV</a>`:''}</span><span><code>${esc(c.pkg)}</code> <code class="v">${esc(c.ver)}</code></span><span class="num">${cvssTxt(c.cvss)}</span><span class="num">${c.epss!=null?pct(c.epss):'–'}</span>${sevCell(c)}</div>`;
+}
+// grype's severity, colored only when it counts (critical, high). Debian and Ubuntu rate CVEs for their own
+// packages, sometimes far below NVD (an exploited CVE rated Negligible), so the rating names who gave it.
+const RATER={'security-tracker.debian.org':'Debian','ubuntu.com':'Ubuntu'};
+function sevCell(c){
+  const who=RATER[(c.advisory||'').split('/')[2]||'']||'',cls={Critical:'c',High:'h'}[c.sev]||'';
+  return `<em class="${cls}"${who?` title="${who}'s own rating for its package${c.cvss!=null?`; CVSS base score ${cvssTxt(c.cvss)}`:''}"`:''}>${esc(c.sev)}${who?`<small>${who}</small>`:''}</em>`;
 }
 // Highest risk first (KEV, then grype's risk score): five shown, the rest one click away.
 function cveList(top){
@@ -244,7 +304,7 @@ function bothHtml(base,cur,same){
   const row=(p,label,cls='')=>`<tr class="${cls}"><th scope="row">${label}</th>${cell(p,'expected',xp)}${cell(p,'real',n)}${cell(p,'kev',n)}${cell(p,'critical_high',n)}</tr>`;
   if(!rs.every(r=>ok(r,'all')))return '';
   const split=rs.every(r=>ok(r,'base'));
-  return `<table class="bt"><thead><tr><th scope="col">Both services, ${same?'Today':'Today → this build'}</th><th scope="col">expected exploits in 30 days</th><th scope="col">CVEs with a 1%+ chance</th><th scope="col">known exploited (KEV)</th><th scope="col">critical or high</th></tr></thead><tbody>
+  return `<table class="bt"><thead><tr><th scope="col">Both services, ${same?'Today':'Today → this build'}</th><th scope="col">CVEs expected to be exploited worldwide in 30 days</th><th scope="col">CVEs with a 1%+ chance</th><th scope="col">known exploited (KEV)</th><th scope="col">critical or high</th></tr></thead><tbody>
   ${split?row('base','Base images')+row('deps','Application dependencies')+row('all','Whole images, as on the slides','whole'):row('all','Whole images (run ./kit rescan to split)')}</tbody></table>`;
 }
 // Never round up to 100%: EPSS is a probability, and 99.94% is not certainty.
@@ -271,17 +331,17 @@ function spotlight(base,cur,svc,same){
 }
 // How the numbers were made: the scanner, its database and sources, and the counting rules.
 function howHtml(base,cur,same){
-  const sc=[['Today',base]].concat(same?[]:[['This build',cur]]).map(([t,r])=>[t,r&&r.services['payments-api'].scan.scanner,r]).filter(([,x])=>x);
+  const sc=[['Today',base]].concat(same?[]:[[curName(cur),cur]]).map(([t,r])=>[t,r&&r.services['payments-api'].scan.scanner,r]).filter(([,x])=>x);
   if(!sc.length)return `<section class="card"><h2>How this was scanned</h2><p class="meta">Run <code>./kit rescan</code> to record the scanner and database used.</p></section>`;
   const ts=d=>d?new Date(d).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):'unknown';
   const one=sc[0][1],sameDb=sc.every(([,x])=>x.version===one.version&&x.db_built===one.db_built);
   const dbLine=x=>`grype ${esc(x.version)}, vulnerability database built ${ts(x.db_built)} (schema ${esc(x.db_schema)}, ${n(x.source_count)} sources)`;
   return `<section class="card"><h2>How this was scanned</h2><dl class="how">
-  <div><dt>Scanner</dt><dd><a href="https://github.com/anchore/grype" ${EXT}>grype</a>, open source, from Anchore. Each image is scanned on this machine with <code>grype docker:&lt;image&gt; -o json</code> and grype's default settings: no config file, no ignore rules or VEX documents of our own. ${sameDb?dbLine(one)+'.':sc.map(([t,x])=>`${t}: ${dbLine(x)}.`).join(' ')} Scanned ${sc.map(([t,x])=>`${t.toLowerCase()} ${ts(x.scanned)}`).join(', ')}.</dd></div>
+  <div><dt>Scanner</dt><dd><a href="https://github.com/anchore/grype" ${EXT}>grype</a>, open source, from Anchore. Each image is scanned on this machine with <code>grype docker:&lt;image&gt; -o json</code> and grype's default settings: no config file, no ignore rules or VEX documents of our own. ${sameDb?dbLine(one)+'.':sc.map(([t,x])=>`${t}: ${dbLine(x)}.`).join(' ')} Scanned ${sc.map(([t,x])=>`${t==="Today"?"today":t==="With Chainguard"?"the Chainguard build":"this build"} ${ts(x.scanned)}`).join(', ')}.</dd></div>
   <div><dt>Data sources</dt><dd>The database names where every finding comes from. The ones these numbers lean on, with when grype captured each:<ul>${one.sources.map(x=>`<li>${esc(x.name)}: ${ts(x.captured)}</li>`).join('')}</ul>The Chainguard Libraries VEX feed tells grype which CVEs are fixed in, or don't affect, Chainguard's library builds, so those aren't reported.</dd></div>
   <div><dt>Base image vs dependencies</dt><dd>Each package is assigned by the image layer it sits in. Layers from the <code>FROM</code> image are the base image. Layers the Dockerfile adds (from <code>WORKDIR /app</code> on: the installed packages, the app jar or venv) are application dependencies. The build stage image isn't scanned: it compiles the app and doesn't ship.</dd></div>
   <div><dt>Counting</dt><dd>A finding is one vulnerability in one package version. Critical, High and the rest are grype's severity for that finding. Risk measures count each CVE once per image part, so a GitHub advisory and its CVE aren't counted twice.</dd></div>
-  <div><dt>Risk measures</dt><dd>Expected exploits: the sum of each CVE's <a href="https://www.first.org/epss/" ${EXT}>EPSS</a> score, its chance of exploitation somewhere in the next 30 days. Known exploited: on <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" ${EXT}>CISA's KEV catalog</a>. Fix age: days since grype first recorded a fix. CVSS: NVD's base score where NVD has one, else the advisory's.</dd></div>
+  <div><dt>Risk measures</dt><dd>CVEs expected to be exploited: the sum of each CVE's <a href="https://www.first.org/epss/" ${EXT}>EPSS</a> score, its chance of exploitation somewhere in the world in the next 30 days. It measures how attractive the CVEs are to attackers in general, not attacks on this bank. Known exploited: on <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" ${EXT}>CISA's KEV catalog</a>. Fix age: days since grype first recorded a fix. CVSS: NVD's base score where NVD has one, else the advisory's.</dd></div>
   <div><dt>Image and library sources</dt><dd>From the Dockerfile and the Maven or pip settings the switches generate. "What changes" below shows the exact files.</dd></div>
   <div><dt>Breach check</dt><dd>Starts each image with <code>docker run --rm --network none</code> and the tool as its entrypoint, so it works without a shell. Nothing is downloaded or changed.</dd></div>
   </dl></section>`;
@@ -289,7 +349,7 @@ function howHtml(base,cur,same){
 // Assume breach: what an attacker who gets code running would find in each image.
 function breachHtml(base,cur,same){
   const svcs=['payments-api','fraud-scoring'];
-  const cols=[['Today',base]].concat(same?[]:[['This build',cur]]);
+  const cols=[['Today',base]].concat(same?[]:[[curName(cur),cur]]);
   const any=cols.some(([,r])=>r&&svcs.some(s=>r.services[s].breach));
   let h=`<section class="card"><h2>Assume breach</h2><p>Say an attacker exploits one of these CVEs and gets code running in the service. What can they use next? Each check starts a throwaway container from the image with networking off and tries each tool by name. Nothing is downloaded or changed.</p>
   <p><button class="b" data-act="breach" ${busy?'disabled':''}>${any?'Run the breach check again':'Run the breach check'}</button></p>`;
@@ -304,6 +364,84 @@ function breachHtml(base,cur,same){
   }
   return h+'</section>';
 }
+// --- Summary: the story without an expert --------------------------------------
+// Both services added up. Risk and split figures only where the scan has them.
+function totals(r){
+  const T={ch:0,kev:0,real:0,mb:0,base:0,deps:0,risk:true,split:true};
+  for(const svc of SVCS){
+    const s=r.services[svc].scan,e=s.exploit;T.ch+=ch(s);T.mb+=s.size_mb||0;
+    if(e&&e.real!=null){T.kev+=e.kev||0;T.real+=e.real}else T.risk=false;
+    if(s.parts){T.base+=s.parts.base.critical_high;T.deps+=s.parts.deps.critical_high}else T.split=false;
+  }
+  return T;
+}
+const size=mb=>mb>=1000?(mb/1000).toFixed(1)+' GB':Math.round(mb)+' MB';
+const fewer=(a,b)=>b?Math.round((1-a/b)*100):0;
+function kpi(label,b,a,fmt,word,hero,cls=''){
+  const d=a==null||a===b?'':a===0?'<span class="kd">none left</span>':a<b?`<span class="kd">${fewer(a,b)}% ${word}</span>`:`<span class="kd up">up ${fmt(a-b)}</span>`;
+  return `<div class="kpi${hero?' hero':''} ${cls}"><span class="kl">${label}</span><div class="kv"><b class="was">${fmt(b)}</b>${a!=null?`<span class="arr" aria-label="to">→</span><b class="now">${fmt(a)}</b>`:''}</div>${d}</div>`;
+}
+// Critical or high, from today to this build, one product at a time. Each step is a build the kit
+// has scanned; a step whose build isn't on this machine is merged into the next one.
+function stepsHtml(cur,B,A,name){
+  const t=cur.toggles||{},on=STEPS.filter(([k])=>t[k]),st={};
+  let prev=B.ch,pend=[];const rows=[];
+  on.forEach(([k,l,d],i)=>{
+    st[k]=true;pend.push([k,l,d]);
+    const last=i===on.length-1,r=last?cur:S.results[vkey(st)];
+    if(r&&r.services){const to=last?A.ch:totals(r).ch;rows.push({items:pend,from:prev,to});prev=to;pend=[]}
+  });
+  const max=Math.max(1,B.ch,...rows.map(r=>r.from));
+  const pc=v=>(v/max*100).toFixed(2)+'%';
+  const row=(nm,sub,bar,val,vcls,tip,note)=>`<div class="wr" data-tip="${esc(tip)}"><div class="nm">${nm}${sub?`<small>${sub}</small>`:''}</div><div class="tr">${bar}</div><div class="vl ${vcls}">${val}</div>${note?`<p class="note">${note}</p>`:''}</div>`;
+  let h=row('Today','Docker Hub base images; libraries from Maven Central and PyPI',`<i class="w0" style="left:0;width:${pc(B.ch)}"></i>`,n(B.ch),'',`Today: ${n(B.ch)} critical or high vulnerabilities across both services`);
+  for(const r of rows){
+    const nm=r.items.map(x=>esc(x[1])).join(' + '),sub=r.items.map(x=>esc(x[2])).join('. '),d=r.to-r.from;
+    const libsOnly=d===0&&r.items.length===1&&r.items[0][0]==='libraries';
+    const note=libsOnly?'Same versions, so the same CVEs. What it removes is the risk of malicious or tampered packages from the public registries, which a CVE scan doesn’t measure.':'';
+    h+=d<0?row(nm,sub,`<i class="cut" style="left:${pc(r.to)};width:${pc(-d)}"></i>`,'−'+n(-d),'cut',`${r.items.map(x=>x[1]).join(' + ')}: ${n(r.from)} → ${n(r.to)} critical or high (${n(-d)} fewer)`,note)
+      :d>0?row(nm,sub,`<i class="w0" style="left:${pc(r.from)};width:${pc(d)}"></i>`,'+'+n(d),'',`${r.items.map(x=>x[1]).join(' + ')}: ${n(r.from)} → ${n(r.to)} critical or high`,note)
+      :row(nm,sub,`<i class="same" style="left:${pc(r.from)}"></i>`,'no change','same',`${r.items.map(x=>x[1]).join(' + ')}: still ${n(r.to)} critical or high`,note);
+  }
+  h+=row(esc(name),'',`<i class="w1" style="left:0;width:${pc(A.ch)}"></i>`,n(A.ch),'',`${name}: ${n(A.ch)} critical or high vulnerabilities across both services`);
+  return `<div class="wf"><h3>Where the reduction comes from</h3><p>Critical or high vulnerabilities in both services, as each product is added</p>${h}</div>`;
+}
+function svcCards(base,cur){
+  return `<div class="svcs">${SVCS.map(svc=>{
+    const b=base.services[svc].scan,a=cur?cur.services[svc].scan:null,split=b.parts&&(!a||a.parts);
+    const pr=(lab,p)=>`<div><dt>${lab}</dt><dd>${n(b.parts[p].critical_high)}${a?` → <b>${n(a.parts[p].critical_high)}</b>`:''}</dd></div>`;
+    return `<div class="svc"><h3><code>${svc}</code></h3><p class="meta">${esc(SVC_DESC[svc]||'')}</p>
+    <div class="kv"><b class="was">${n(ch(b))}</b>${a?`<span class="arr" aria-label="to">→</span><b class="now">${n(ch(a))}</b>`:''}</div><span class="kl">critical or high</span>
+    ${split?`<dl class="pp">${pr('Base image (operating system and runtime)','base')}${pr('Application dependencies (the libraries it uses)','deps')}</dl>`:''}</div>`}).join('')}</div>`;
+}
+function summaryHtml(base,cur,same){
+  if(!base)return '';
+  const B=totals(base),A=!same&&cur?totals(cur):null,name=curName(cur);
+  const C=A&&allOn(cur.toggles)?'with Chainguard':'with '+(A?STEPS.filter(([k])=>cur.toggles[k]).map(x=>x[1]).join(', '):'');
+  let lede,more='';
+  if(!A){
+    lede=`Today the bank’s two services ship with ${n(B.ch)} critical or high vulnerabilities${B.risk&&B.kev?`, and ${n(B.kev)} known to be exploited in real attacks`:''}.`;
+    more=same?'Turn on the Chainguard switches above and press Rebuild and run to compare.':'Press Rebuild and run to build this combination and compare.';
+  }else{
+    const p=fewer(A.ch,B.ch);
+    lede=A.ch<B.ch?`Same application code. Built ${C}, the bank’s two services ship with ${p}% fewer critical and high vulnerabilities${A.risk&&B.kev&&!A.kev?', and none known to be exploited in real attacks':''}.`
+      :`Same application code, built ${C}: ${n(A.ch)} critical or high vulnerabilities, against ${n(B.ch)} today.`;
+    if(A.split&&A.ch&&!A.base)more=cur.toggles.remediated?`All ${n(A.ch)} that remain are in the application’s own libraries, at the versions the team pinned. Removing them means upgrading those versions.`
+      :`All ${n(A.ch)} that remain are in the application’s own libraries. Turn on Remediated libraries to see how many have fixes on the versions the team pinned.`;
+    else if(A.split&&A.ch)more=`Of the ${n(A.ch)} that remain, ${n(A.base)} are in the base images and ${n(A.deps)} in the application’s own libraries.`;
+    else if(!A.ch)more='None remain.';
+  }
+  const rk=B.risk&&(!A||A.risk);
+  return `<section class="xs" aria-label="Summary"><p class="eye">Both services · ${A?`Today → ${esc(name)}${allOn(cur.toggles)?'':`: ${esc(STEPS.filter(([k])=>cur.toggles[k]).map(x=>x[1]).join(', '))}`}`:'Today'}</p>
+  <p class="lede">${lede}</p>${more?`<p class="meta">${more}</p>`:''}
+  <div class="kpis">${kpi('Critical or high vulnerabilities',B.ch,A&&A.ch,n,'fewer',true)}
+  ${rk?kpi('Known to be exploited in real attacks (on CISA’s list)',B.kev,A&&A.kev,n,'fewer'):''}
+  ${rk?kpi('Likely targets: CVEs with a 1% or higher chance of exploitation in 30 days',B.real,A&&A.real,n,'fewer'):''}
+  ${kpi('Image size, both services',B.mb,A&&A.mb,size,'smaller',false,'sm')}</div>
+  ${A?stepsHtml(cur,B,A,name):''}
+  ${svcCards(base,A?cur:null)}
+  <a class="jump" href="#detail">The detail behind these numbers ↓</a></section>`;
+}
 const diffHtml=t=>esc(t).split('\n').map(l=>{const c=l.startsWith('+++')||l.startsWith('---')||l.startsWith('@@')?'x':l.startsWith('+')?'p':l.startsWith('-')?'m':'';return c?`<span class="${c}">${l}</span>`:l}).join('\n');
 
 function render(){
@@ -313,15 +451,17 @@ function render(){
   document.getElementById('sub').textContent=`Chainguard org ${S.config.org} · ${S.config.customer} is fictional; every number comes from a build and scan on this machine.`;
   renderControls();
   const base=S.results[S.baseline],cur=S.results[S.image_variant],same=S.baseline===S.image_variant;
-  const svcs=['payments-api','fraud-scoring'];
+  const svcs=SVCS;
   const lbl=Object.entries(S.toggles).filter(([,v])=>v).map(([k])=>SW.find(s=>s[0]===k)[1]);
   let h=flashMsg?`<div class="warn err">${esc(flashMsg)}</div>`:'';flashMsg='';
-  h+=`<p class="status">${same?'All switches off: this is how the bank builds today.':`This build: ${esc(lbl.join(', '))}.`} ${S.toggles.actions&&!S.toggles.containers&&!S.toggles.libraries?'Actions changes CI only, so the images match today; use Run CI to see it.':''}</p>`;
+  if(S.toggles.actions&&!S.toggles.containers&&!S.toggles.libraries)h+=`<p class="status">${esc(lbl.join(', '))}: Actions changes CI only, so the images match today. Use Run CI to see it.</p>`;
   if(cur&&!same){const stale=Object.keys(S.diffs).length&&!cur;if(stale)h+=''}
+  h+=summaryHtml(base,cur,same);
+  h+=`<div class="dh" id="detail"><h2>The detail behind the numbers</h2><p class="meta">For engineers: each service’s base image and libraries kept apart, every CVE with its advisory, how the scans were made, and the exact files that change.</p></div>`;
   h+=bothHtml(base,cur,same);
   const parts=[base,cur].filter(Boolean).every(r=>svcs.every(svc=>r.services[svc].scan.parts))?['base','deps']:['all'];
   for(const svc of svcs){
-    h+=`<section class="card"><h3><code>${svc}</code></h3><div class="pair">${headHtml('var(--risk)','Today',base,svc)}${same?'':headHtml('var(--cob)','This build',cur,svc)}</div>`;
+    h+=`<section class="card"><h3><code>${svc}</code></h3><div class="pair">${headHtml('var(--risk)','Today',base,svc)}${same?'':headHtml('var(--cob)',curName(cur),cur,svc)}</div>`;
     for(const p of parts){
       const max=Math.max(1,...[base,cur].filter(Boolean).map(r=>(partOf(r.services[svc].scan,p)||{}).total||0));
       h+=`<h4 class="ph">${p==='all'?'Whole image':PART[p]}<span>${p==='all'?'':p==='base'?PART_SUB.base:PART_SUB.deps[svc]}</span></h4>
@@ -329,7 +469,7 @@ function render(){
     }
     h+=`${spotlight(base,cur,svc,same)}</section>`;
   }
-  h+=`<div class="legend">${SEV.slice(0,5).map((s,i)=>`<span><i style="background:${SC[i]}"></i>${s}</span>`).join('')}<span>Severity bars share one scale within each part. KEV: CISA’s list of CVEs exploited in real attacks. EPSS: FIRST’s estimate of the chance a CVE is exploited somewhere in the next 30 days; summed, it estimates how many will be. CVSS: the CVE’s base severity score, 0 to 10, from NVD or GitHub’s advisory. Each CVE opens its advisory; a KEV tag opens CISA’s entry.</span></div>`;
+  h+=`<div class="legend">${SEV.slice(0,5).map((s,i)=>`<span><i style="background:${SC[i]}"></i>${s}</span>`).join('')}<span>Severity bars share one scale within each part. KEV: CISA’s list of CVEs exploited in real attacks. EPSS: FIRST’s estimate of the chance a CVE is exploited somewhere in the world in the next 30 days; summed, it estimates how many of these CVEs will be. It isn’t a forecast of attacks on this bank. Severity is grype’s rating; where Debian or Ubuntu rates a CVE for its own package, the rating says so. CVSS: the CVE’s base severity score, 0 to 10, from NVD or GitHub’s advisory. Each CVE opens its advisory; a KEV tag opens CISA’s entry.</span></div>`;
   h+=howHtml(base,cur,same);
   h+=breachHtml(base,cur,same);
   const D=Object.entries(S.diffs);
@@ -360,6 +500,10 @@ function listen(){
 }
 async function refresh(){try{S=await api('/api/state');render()}catch(e){view.innerHTML=`<div class="warn err">${esc(e.message)}. Open the exact URL that <code>./kit up</code> printed.</div>`}}
 refresh().then(listen);
+// Hover detail for the summary chart: the whole row is the target, the text is also on screen.
+const tip=document.createElement('div');tip.className='tip';tip.hidden=true;tip.setAttribute('role','tooltip');document.body.append(tip);
+document.addEventListener('pointerover',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.hidden=true;return}tip.textContent=t.dataset.tip;tip.hidden=false});
+document.addEventListener('pointermove',e=>{if(tip.hidden)return;tip.style.left=Math.max(8,Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8))+'px';tip.style.top=Math.min(e.clientY+16,innerHeight-tip.offsetHeight-8)+'px'});
 }
 </script>
 </body>

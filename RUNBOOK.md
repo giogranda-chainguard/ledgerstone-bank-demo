@@ -139,11 +139,17 @@ When Run CI pushes a `demo/…` branch, GitHub offers a "Compare & pull request"
 ### How the console works (read once)
 
 - **Four switches**, keys 1 to 4: Chainguard Containers, Chainguard Libraries, Remediated libraries (needs Libraries on), Chainguard Actions. **Today** and **All Chainguard** set them all at once.
-- **Every combination is already built.** Flipping a switch shows that combination's saved results at once: the left column is always Today, the right column is "This build". **Rebuild and run** rebuilds, rescans and restarts the services for real; from the cache it takes about a minute, and the drawer shows each step and the log.
+- **Every combination is already built.** Flipping a switch shows that combination's saved results at once: the left column is always Today, the right column is "This build", or "With Chainguard" when the three image switches are on. **Rebuild and run** rebuilds, rescans and restarts the services for real; from the cache it takes about a minute, and the drawer shows each step and the log.
 - **What changes** shows the exact file diff for the switches that are on. This is the change a team would make.
-- **Above the cards**, a "Both services" table, Today → this build, with one row for the base images, one for the application dependencies, and a small row for the whole images (the numbers on the slides). Columns: CVEs expected to be exploited in the next 30 days, CVEs with a 1% or higher chance of exploit, known exploited, critical or high.
+- **The summary, at the top**, is written for people who don't read CVE tables. It has four parts:
+  - a one-sentence headline ("92% fewer critical and high vulnerabilities, and none known to be exploited in real attacks");
+  - four figures, Today → this build: critical or high, known exploited, CVEs with a 1%+ chance, image size;
+  - **Where the reduction comes from**: one bar per product, in the order they add up. All Chainguard: 581, Containers −484, Libraries no change (same versions; the note says what it does remove), Remediated −52, 45;
+  - one card per service with its base image and dependencies.
+  Lead with it; everything below **The detail behind the numbers** is for engineers.
+- **First in the detail**, a "Both services" table, Today → this build, with one row for the base images, one for the application dependencies, and a small row for the whole images (the numbers on the slides). Columns: CVEs expected to be exploited worldwide in the next 30 days (the EPSS sum; a measure of how attractive the CVEs are, not a forecast of attacks on the bank), CVEs with a 1% or higher chance of exploit, known exploited, critical or high.
 - **Each service card** keeps the two parts of the image apart. **Base image** is everything from the `FROM` image: OS packages, the runtime and its tools; Chainguard Containers changes it. **Application dependencies** is what the Dockerfile adds: the Maven jars or pip packages; Chainguard Libraries and Remediated change it. A package belongs to the part whose image layers it sits in. Each part has its own critical and high, total findings, risk row (expected exploits, CVEs with a 1%+ chance, known exploited, critical or high with a fix out over a year), severity bar and CVE list. The base image row names the base and build-stage images, each linked to its Docker Hub or Chainguard Directory page. The dependencies row names where the libraries came from (Maven Central, PyPI or Chainguard Libraries) and any remediated builds.
-- **The CVE lists** show the 25 highest-risk CVEs per part, five at a time: CVSS score, EPSS and severity for each. Each CVE ID opens its NVD or GitHub advisory, and a **KEV** tag opens CISA's catalog entry. Links open in a new tab. Below the cards, a spotlight shows today's worst finding, which part it's in, and whether this build still has it.
+- **The CVE lists** show the 25 highest-risk CVEs per part, five at a time: CVSS score, EPSS and severity for each. Only critical and high are colored. Where Debian or Ubuntu rated a CVE for its own package, the severity says so: that's why an exploited OpenSSH CVE shows "Negligible · Debian". Each CVE ID opens its NVD or GitHub advisory, and a **KEV** tag opens CISA's catalog entry. Links open in a new tab. Below the cards, a spotlight shows today's worst finding, which part it's in, and whether this build still has it.
 - **How this was scanned**, below the cards: the grype version and command, the vulnerability database's build date, when each data source was captured (NVD, GitHub, Debian, Chainguard, the Chainguard Libraries VEX feed, EPSS, KEV), how packages are split between the parts, and the counting rules. Point at it when someone asks "what scanner is that?"
 - **Assume breach** shows what an attacker with code running in each image would find.
 - **Run CI** pushes the current combination to a `demo/…` branch and follows the GitHub Actions run. Only one job runs at a time, so Run CI blocks Rebuild until it finishes.
@@ -206,7 +212,7 @@ It prints `hi`, then `uid=0(root)`, then the path to each tool: bash, curl, wget
 
 1. Press **1** (Chainguard Containers). Open **What changes**: only the two `FROM` lines changed.
 2. Press **Rebuild and run**. While the drawer runs (about a minute), talk through the diff.
-3. When it finishes, point at fraud-scoring's **Base image** row: 484 critical and high → 0.
+3. When it finishes, point at the summary chart: the **Chainguard Containers** bar takes 484 off. Then at fraud-scoring's card: base image 484 → 0.
 
 **Say:** "Same code, same scanner, a different base image. fraud-scoring goes from 487 critical and high to 3, and from 1.6 GB to 137 MB. It runs as a non-root user, with no shell. And the service still answers: here's the live call to /v1/score."
 
