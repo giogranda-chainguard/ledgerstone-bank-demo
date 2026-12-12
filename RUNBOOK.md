@@ -117,7 +117,7 @@ Open the link `./kit up` printed, then in the console:
 2. Press **All Chainguard**, then **Rebuild and run**.
 3. Scroll to "Assume breach" and press **Run the breach check**.
 4. Press **More**, then **Run CI**, and let it finish (about 8 minutes). The "CI on GitHub" section then links a passing run for the All Chainguard combination.
-5. Check that pull request #4 still shows four passing checks. If `main` has changed since, run `gh pr update-branch 4 --rebase --repo brumef2g2/ledgerstone-bank-demo` and let the checks rerun.
+5. Check that `main` is still the "before": `grep -c chainguard-actions/ .github/workflows/ci.yml` prints 0. If it doesn't, someone merged a Chainguard App pull request; revert it before the demo.
 6. Wake the Workspaces session and update it. In a second terminal, `chainctl develop --parent fakecorp.meme`, then `git pull` inside it, then detach (Ctrl+], `d`, Enter). A paused session is deleted after 5 days without an attach; if it's gone, this opens a new one, so answer the first-time questions as in the one-time steps.
 
 When Run CI pushes a `demo/…` branch, GitHub offers a "Compare & pull request" banner. Ignore it. Never open or merge a pull request from a `demo/…` branch: it would replace `main`'s Today files.
@@ -380,7 +380,7 @@ chainctl actions discover .
 
 **Say:** "Same version, but pinned to one exact commit that Chainguard built and checked. Nobody can move that. When upstream changes, Chainguard checks the new code first, and the App opens a pull request like this one for your team to review. Nobody at Ledgerstone wrote this one: the Chainguard App opened it, both services built and passed, and merging it is the whole migration."
 
-Don't merge #4. It's the demo's "before" state on `main`.
+#4 shows as merged: it was merged by mistake on Dec 10 and then reverted, so `main` is still the demo's "before". If someone asks, say exactly that. If the Chainguard App has opened a new migration pull request since, show that one instead, and don't merge it.
 
 5. Open the HARDENING.md for `chainguard-actions/aquasecurity-trivy-action@v0.36.0`: 7 findings, including script injection and environment-file injection. Walk two of them. **Say:** "These are in the upstream code. Pinning that code to a SHA would keep every one of them."
 
@@ -534,7 +534,7 @@ gh secret delete CHAINGUARD_PYTHON_TOKEN     --repo brumef2g2/ledgerstone-bank-d
 3. Detach the Workspaces session if it's still attached (Ctrl+], `d`, Enter). It pauses by itself and is deleted after 5 days idle. To delete it now: `chainctl develop list --parent fakecorp.meme` for its name, then `chainctl develop delete NAME --parent fakecorp.meme`.
 4. Ctrl-C `./kit up`.
 
-Leave pull request #4 open for the next demo, and don't merge anything from the `demo/…` branches that Run CI pushed; each Run CI overwrites its own branch.
+Don't merge any pull request the Chainguard App opens on this repo (`main` is the demo's "before"), and don't merge anything from the `demo/…` branches that Run CI pushed; each Run CI overwrites its own branch.
 
 ---
 
