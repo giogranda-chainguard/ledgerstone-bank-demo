@@ -38,6 +38,14 @@ def load_config(path=None):
         "remediated_pins": pairs(g("libraries", "remediated_pins", "")),
         "port": int(g("server", "port", "8787")),
         "token_ttl": g("server", "pull_token_ttl", "8h"),
+        "pipeline": {
+            "ci": g("pipeline", "ci", "GitHub Actions").strip(),
+            "artifact_manager": g("pipeline", "artifact_manager", "").strip(),
+            "scanner": g("pipeline", "scanner", "").strip(),
+            "scanner_blocks": cp.getboolean("pipeline", "scanner_blocks", fallback=False),
+            "registry": g("pipeline", "registry", "").strip(),
+            "deploy": g("pipeline", "deploy", "").strip(),
+        },
     }
 
 

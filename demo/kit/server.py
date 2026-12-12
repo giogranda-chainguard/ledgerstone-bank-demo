@@ -466,7 +466,7 @@ def results():
 def state_view():
     t = load_state()
     job = JOB["cur"]
-    return {"config": {k: CFG[k] for k in ("customer", "short", "industry", "org", "repo", "registry")},
+    return {"config": {k: CFG[k] for k in ("customer", "short", "industry", "org", "repo", "registry", "pipeline")},
             "toggles": t, "variant": C.variant(t), "image_variant": C.image_variant(t),
             "baseline": C.image_variant(C.BASELINE), "diffs": C.diffs(CFG, t), "results": results(),
             "job": job.view(len(job.lines)) if job else None}

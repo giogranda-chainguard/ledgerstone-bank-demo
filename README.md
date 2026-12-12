@@ -85,7 +85,7 @@ The console has three tabs: **Current state** (Ledgerstone today: its images, wh
 
 ### Set up for your own account
 
-1. Fork or copy this repo, then edit `kit.ini`: customer name, your Chainguard org, and your GitHub repo.
+1. Fork or copy this repo, then edit `kit.ini`: customer name, your Chainguard org, your GitHub repo, and under `[pipeline]` the customer's own tools (artifact manager, scanner, registry, deploy). The console's map draws their pipeline from these; a blank stage shows as missing.
 2. `./kit doctor` checks docker, grype, chainctl, git, gh, your sign-ins, the Libraries, Actions and Skills entitlements, and the CI secrets. It doesn't check Workspaces: run `chainctl plans describe --parent YOUR_ORG` for that.
 3. `./kit warm` builds and scans every combination once, about 10 to 15 minutes. Do this before the demo: the first fetch of an artifact through Libraries can be slow or fail once, and later rebuilds come from the cache.
 4. Optional, for **Run CI** with Libraries on: `./kit ci-secrets` stores short-lived pull tokens as repo secrets. It asks first. Delete the secrets after the demo.

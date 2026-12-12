@@ -6,37 +6,55 @@
 <title>Demo console</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Same datasheet look as the published console: white / night, cobalt for Chainguard, brick for today.
-   Layout: cobalt strip, sticky switch bar, one card per service (today | this build), diffs, CI, job log. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf6);--mute:light-dark(#4a5063,#a5acc2);--zone:light-dark(#eef2ff,#111933);--line:light-dark(#d5dbef,#26314f);--cob:light-dark(#1240e0,#7d96ff);--risk:light-dark(#c8371e,#ff7d5e);--ok:light-dark(#127a3d,#5fd08b);--code:light-dark(#f6f7fb,#0f1424);--s0:light-dark(#7a1507,#ff5a3c);--s1:light-dark(#c8371e,#ff8a6b);--s2:light-dark(#e08a2c,#f0a75a);--s3:light-dark(#d6c25a,#d9c86e);--s4:light-dark(#b9bfd0,#4a5470)}
+/* Chainguard brand (go/brand): Ink and White surfaces, Blurple for Chainguard, Poppins standing in for
+   Gellix in headings and figures. Risk is Solar, secured is Lime, partial is Amber, each at a shade that
+   passes WCAG AA as text on its surface (amber only ever as a fill under Ink text).
+   Layout: Ink header with the logo, sticky switch bar, tabs, one card per service, diffs, CI, job log. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0D161C);--ink:light-dark(#0D161C,#F3F3F4);--mute:light-dark(#565C60,#9EA2A4);--zone:light-dark(#F8F6FE,#1B242A);--line:light-dark(#E7E8E8,#2E373D);--bp:light-dark(#6226FB,#9D7BFF);--risk:light-dark(#D40555,#FD3964);--ok:light-dark(#108000,#5FE04A);--code:light-dark(#F3F3F4,#151E24);--off:light-dark(#9EA2A4,#565C60);--s0:light-dark(#D40555,#FD3964);--s1:light-dark(#F85722,#F85722);--s2:light-dark(#F8C222,#F8C222);--s3:light-dark(#9EA2A4,#9EA2A4);--s4:light-dark(#E7E8E8,#565C60)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:balance}
-h1{font-size:clamp(24px,2.8vw,34px)}h2{font-size:clamp(21px,2.2vw,27px)}h3{font-size:18px}
-a{color:var(--cob)}
+h1,h2,h3{font-family:Poppins,Inter,sans-serif;font-weight:600;letter-spacing:-.03em;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(20px,2vw,26px)}h2{font-size:clamp(21px,2.2vw,27px)}h3{font-size:18px}
+a{color:var(--bp)}
 code,pre{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
 .wrap{max-width:1320px;margin:0 auto;padding:0 max(3vw,16px)}
-.strip{background:#1240e0;color:#fff;padding:16px 0}
-.strip .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
-.strip p{margin:0;color:#dfe6ff;font-size:14px}
+.strip{background:#0D161C;color:#fff;padding:14px 0;border-bottom:3px solid #6226FB}
+.strip .wrap{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.strip .logo{display:block;height:28px;width:auto;flex:none}
+.strip .rule{width:1px;align-self:stretch;background:#565C60}
+.strip p{margin:2px 0 0;color:#C9CBCC;font-size:13.5px}
+.strip h1{color:#fff}
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-.bar .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:10px}
-.sw{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px 8px 8px;border-radius:8px;cursor:pointer;min-height:48px;font:500 14px Inter,sans-serif;text-align:left}
-.sw .knob{width:38px;height:22px;border-radius:11px;background:var(--s4);position:relative;flex:none;transition:background .2s}
-.sw .knob::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
-.sw[aria-checked=true]{border-color:var(--cob)}
-.sw[aria-checked=true] .knob{background:var(--cob)}
-.sw[aria-checked=true] .knob::after{transform:translateX(16px)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:10px}
+.sw{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px 8px 8px;border-radius:8px;cursor:pointer;min-height:48px;font:500 14px Inter,sans-serif;text-align:left}
+.sw .ic{width:20px;height:20px;flex:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sw .knob{width:34px;height:20px;border-radius:11px;background:var(--off);position:relative;flex:none;transition:background .2s}
+.sw .knob::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw[aria-checked=true]{border-color:var(--bp)}
+.sw[aria-checked=true] .knob{background:var(--bp)}
+.sw[aria-checked=true] .knob::after{transform:translateX(14px)}
 .sw small{display:block;color:var(--mute);font-size:12px;line-height:1.2}
 .sw:disabled{opacity:.45;cursor:not-allowed}
-.sw:focus-visible,.b:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
-.b{font:600 14px Inter,sans-serif;border:1px solid var(--cob);color:var(--cob);background:var(--bg);padding:10px 14px;border-radius:8px;cursor:pointer;min-height:48px}
-.b.primary{background:var(--cob);color:#fff}
+.sw:focus-visible,.b:focus-visible{outline:3px solid var(--bp);outline-offset:2px}
+.b{font:600 14px Inter,sans-serif;border:1px solid var(--bp);color:var(--bp);background:var(--bg);padding:10px 12px;border-radius:8px;cursor:pointer;min-height:48px}
+.b.primary{background:#6226FB;border-color:#6226FB;color:#fff}
 .b:disabled{opacity:.45;cursor:not-allowed}
 .b.ghost{border-color:var(--line);color:var(--ink)}
 .sp{flex:1}
+.acts{display:flex;gap:8px;margin-left:auto}
+/* Cost by period: grouped bars, Today (--wr) beside Chainguard (--wc), the pair validated in both modes. */
+.cg{margin:24px 0 4px}.cg h3{font-size:17px}.cg .meta{margin:2px 0 8px;font-size:13px}.cg .legend{margin:0 0 4px}
+.cg svg{display:block;width:100%;height:auto;min-width:640px;font-family:Inter,system-ui,sans-serif}
+.cgl{stroke:var(--line);stroke-width:1}.cgax{stroke:var(--mute);stroke-width:1}
+.cgt{font-size:12px;fill:var(--mute);font-variant-numeric:tabular-nums}
+.cgb0{fill:var(--wr)}.cgb1{fill:var(--wc)}
+.cgv{font:600 13px Inter,sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums}
+.cgx{font:600 14px Inter,sans-serif;fill:var(--ink)}
+.cgs{font-size:12.5px;fill:var(--mute)}.cgs.ok{fill:var(--ok);font-weight:600}
+.cghit{fill:transparent}.cghit:hover{fill:color-mix(in srgb,var(--ink) 5%,transparent)}
 .vchip{font:12px ui-monospace,Menlo,monospace;color:var(--mute)}
 main{padding-block:20px 140px}
 .status{font-size:14px;color:var(--mute);margin:0 0 6px}
@@ -48,7 +66,7 @@ main{padding-block:20px 140px}
 .side{border-top:6px solid var(--k);padding-top:10px}
 .side>h3{color:var(--k);font-size:16px}
 .big{display:flex;flex-wrap:wrap;gap:4px 26px;margin:10px 0 4px}
-.big b{display:block;font:600 clamp(36px,5vw,64px)/1 "Space Grotesk",sans-serif;color:var(--k);font-variant-numeric:tabular-nums}
+.big b{display:block;font:600 clamp(36px,5vw,64px)/1 Poppins,Inter,sans-serif;color:var(--k);font-variant-numeric:tabular-nums}
 .big span{font-size:13px;color:var(--mute)}
 .meta{font-size:14px;color:var(--mute)}
 .sev{display:flex;height:14px;margin-top:8px;background:var(--zone);border-radius:2px;overflow:hidden}
@@ -62,13 +80,13 @@ main{padding-block:20px 140px}
 .cve{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.5fr) 3.3em 4.3em 5.6em;gap:8px;align-items:baseline;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}
 .cve.hd{font-size:12px;color:var(--mute);padding-top:0}
 .cve .num{text-align:right;font-variant-numeric:tabular-nums}
-.cve .v{white-space:nowrap}.cve a{text-underline-offset:2px}.cve a code{color:var(--cob)}
-details.more summary{cursor:pointer;font-size:13px;color:var(--cob);padding:6px 0;min-height:32px}
+.cve .v{white-space:nowrap}.cve a{text-underline-offset:2px}.cve a code{color:var(--bp)}
+details.more summary{cursor:pointer;font-size:13px;color:var(--bp);padding:6px 0;min-height:32px}
 .src{margin:8px 0 4px;font-size:13px}
 .src div{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:8px;padding:3px 0}
 .src dt{color:var(--mute)}.src dd{margin:0;overflow-wrap:anywhere}
 .from{display:inline-block;font:600 11px Inter,sans-serif;padding:1px 7px;border-radius:9px;background:color-mix(in srgb,var(--risk) 16%,transparent);margin-left:4px;vertical-align:1px}
-.from.cg{background:color-mix(in srgb,var(--cob) 18%,transparent)}
+.from.cg{background:color-mix(in srgb,var(--bp) 18%,transparent)}
 .run{margin-top:10px;font-size:14px;background:var(--code);border-radius:6px;padding:8px 10px}
 .run b.ok{color:var(--ok)}.run b.bad{color:var(--risk)}
 .run pre{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -76,13 +94,13 @@ details.more summary{cursor:pointer;font-size:13px;color:var(--cob);padding:6px 
 details.df{border:1px solid var(--line);border-radius:6px;margin-top:10px;background:var(--code)}
 details.df summary{cursor:pointer;padding:10px 12px;font:600 14px Inter,sans-serif;min-height:44px;display:flex;align-items:center}
 details.df pre{margin:0;padding:0 12px 12px;overflow-x:auto}
-pre .p{color:var(--cob)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
+pre .p{color:var(--bp)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 .ci{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .pill{font-size:13px;padding:4px 10px;border-radius:12px;background:var(--zone)}
 .pill.done,.pill.success{background:color-mix(in srgb,var(--ok) 20%,transparent)}
 .pill.failed,.pill.failure{background:color-mix(in srgb,var(--risk) 22%,transparent)}
-.pill.running{background:color-mix(in srgb,var(--cob) 22%,transparent)}
-.drawer{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:2px solid var(--cob);max-height:46vh;display:flex;flex-direction:column}
+.pill.running{background:color-mix(in srgb,var(--bp) 22%,transparent)}
+.drawer{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:2px solid var(--bp);max-height:46vh;display:flex;flex-direction:column}
 .drawer[hidden]{display:none}
 .drawer header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px max(3vw,16px)}
 .drawer header h3{font-size:15px;margin-right:6px}
@@ -90,28 +108,28 @@ pre .p{color:var(--cob)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 .drawer.min pre{display:none}
 .rk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 4px}
 .both{display:flex;flex-wrap:wrap;gap:8px 28px;background:var(--zone);border-radius:8px;padding:12px 16px;margin:0 0 16px}
-.both b{font:600 clamp(20px,2.4vw,28px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.both b{font:600 clamp(20px,2.4vw,28px)/1.1 Poppins,Inter,sans-serif;font-variant-numeric:tabular-nums}
 .both span{display:block;font-size:12px;color:var(--mute)}
 .rk div{background:var(--zone);border-radius:6px;padding:8px 10px}
-.rk b{display:block;font:600 clamp(22px,2.6vw,32px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.rk b{display:block;font:600 clamp(22px,2.6vw,32px)/1.1 Poppins,Inter,sans-serif;font-variant-numeric:tabular-nums}
 .rk b.hot{color:var(--s0)}
 .rk span{font-size:12px;color:var(--mute);line-height:1.25;display:block}
-.cve .tag{text-decoration:none;display:inline-block;font:600 11px Inter,sans-serif;padding:1px 6px;border-radius:9px;background:var(--s0);color:#fff;margin-left:6px;vertical-align:1px}
+.cve .tag{text-decoration:none;display:inline-block;font:600 11px Inter,sans-serif;padding:1px 6px;border-radius:9px;background:var(--s0);color:light-dark(#fff,#0D161C);margin-left:6px;vertical-align:1px}
 .cve .ep{color:var(--mute);font-variant-numeric:tabular-nums}
 .spot{margin-top:16px;border-left:6px solid var(--s0);background:var(--zone);padding:12px 14px;border-radius:0 6px 6px 0}
-.spot h4{margin:0 0 4px;font:600 16px "Space Grotesk",sans-serif}
+.spot h4{margin:0 0 4px;font:600 16px Poppins,Inter,sans-serif}
 .spot p{margin:4px 0;font-size:14px}
 .spot dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 16px;margin:8px 0 4px;font-size:13px}
 .spot dt{color:var(--mute)}.spot dd{margin:0;font-weight:600}
 .spot .now{font-weight:600}.spot .now.gone{color:var(--ok)}.spot .now.here{color:var(--risk)}
-.ph{margin:20px 0 0;font:600 16px "Space Grotesk",sans-serif}
+.ph{margin:20px 0 0;font:600 16px Poppins,Inter,sans-serif}
 .ph span{display:block;font:400 13px/1.4 Inter,sans-serif;color:var(--mute);margin-top:2px}
 .side.part{border-top-width:2px;padding-top:6px}
 .side .big{margin-top:6px}
 .bt{width:100%;border-collapse:collapse;background:var(--zone);border-radius:8px;margin:0 0 16px;font-size:14px}
 .bt th,.bt td{text-align:left;padding:8px 14px;border-bottom:1px solid var(--line)}
 .bt thead th{font-size:12px;font-weight:400;color:var(--mute)}
-.bt td{font:600 clamp(17px,1.9vw,22px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.bt td{font:600 clamp(17px,1.9vw,22px)/1.1 Poppins,Inter,sans-serif;font-variant-numeric:tabular-nums}
 .bt tr.whole th,.bt tr.whole td{font-size:13px;font-weight:400;color:var(--mute);border-bottom:0}
 .how{display:grid;gap:8px;font-size:14px;margin:10px 0 0}
 .how div{display:grid;grid-template-columns:13em minmax(0,1fr);gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
@@ -123,7 +141,7 @@ pre .p{color:var(--cob)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 .brt td.bad{color:var(--risk);font-weight:600}.brt td.good{color:var(--ok)}
 /* Summary: the story in one screen, for people who don't read CVE tables. Chart colors pass the
    dataviz validator in both modes (today = --wr, Chainguard = --wc). */
-.xs{--wr:light-dark(#c8371e,#f26a4b);--wc:light-dark(#1240e0,#7088ff);margin:6px 0 10px}
+.xs{--wr:light-dark(#D40555,#FD3964);--wc:light-dark(#6226FB,#9D7BFF);margin:6px 0 10px}
 .xs .eye{font-size:13px;color:var(--mute);margin:0 0 6px}
 
 .lede+.meta{max-width:80ch}
@@ -131,10 +149,10 @@ pre .p{color:var(--cob)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 .kpi{background:var(--zone);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
 .kl{font-size:13px;color:var(--mute);line-height:1.3}
 .kv{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px}
-.kv b{font:600 clamp(26px,2.8vw,36px)/1.05 "Space Grotesk",sans-serif}
+.kv b{font:600 clamp(26px,2.8vw,36px)/1.05 Poppins,Inter,sans-serif}
 .kpi.hero .kv b{font-size:clamp(44px,5vw,64px)}
 .kpi.sm .kv b{font-size:clamp(22px,2.2vw,28px)}
-.kv .was{color:var(--wr,var(--risk))}.kv .now{color:var(--wc,var(--cob))}
+.kv .was{color:var(--wr,var(--risk))}.kv .now{color:var(--wc,var(--bp))}
 .kv .arr{color:var(--mute);font-size:20px}
 .kd{font-size:14px;font-weight:600;color:var(--ok)}.kd.up{color:var(--risk)}
 .wf{margin:22px 0 4px}
@@ -147,7 +165,7 @@ pre .p{color:var(--cob)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 .wr .tr i.w0{background:var(--wr)}.wr .tr i.w1{background:var(--wc)}
 .wr .tr i.cut{background:color-mix(in srgb,var(--wc) 28%,transparent);outline:1.5px dashed var(--wc);outline-offset:-1.5px}
 .wr .tr i.same{width:2px;min-width:2px;background:var(--mute);border-radius:1px}
-.wr .vl{text-align:right;font:600 18px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.wr .vl{text-align:right;font:600 18px Poppins,Inter,sans-serif;font-variant-numeric:tabular-nums}
 .wr .vl.cut{color:var(--ok)}.wr .vl.same{color:var(--mute);font:500 13px Inter,sans-serif}
 .wr .note{grid-column:2/4;font-size:13px;color:var(--mute);margin-top:-2px}
 .svcs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
@@ -163,9 +181,9 @@ pre .p{color:var(--cob)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 .tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin:4px 0 18px}
 .tabs button{font:600 16px Inter,sans-serif;color:var(--mute);background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;padding:10px 16px 9px;cursor:pointer;text-align:left;min-height:48px}
 .tabs button small{display:block;font-weight:400;font-size:12.5px;color:var(--mute)}
-.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--cob)}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--bp)}
 .tabs button:hover{color:var(--ink)}
-.tabs button:focus-visible{outline:3px solid var(--cob);outline-offset:-3px}
+.tabs button:focus-visible{outline:3px solid var(--bp);outline-offset:-3px}
 .pair.one{grid-template-columns:minmax(0,1fr);max-width:860px}
 .scroll{overflow-x:auto}
 .inv,.ct{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
@@ -184,7 +202,7 @@ pre .p{color:var(--cob)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 .as .in{display:flex;align-items:center;gap:6px;flex:none}
 .as input,.as select{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:40px}
 .as input{width:7.5em;text-align:right}
-.as input:focus-visible,.as select:focus-visible{outline:3px solid var(--cob);outline-offset:1px}
+.as input:focus-visible,.as select:focus-visible{outline:3px solid var(--bp);outline-offset:1px}
 .as em{font-style:normal;font-size:13px;color:var(--mute);min-width:3.2em}
 .lede{font:600 clamp(24px,2.5vw,32px)/1.25 Inter,sans-serif;letter-spacing:-.01em;max-width:46ch;margin:0 0 6px;text-wrap:balance}
 .chg{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(16px,3vw,40px);margin-top:22px;align-items:start}
@@ -202,26 +220,26 @@ pre .p{color:var(--cob)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 .tip{position:fixed;z-index:9;pointer-events:none;max-width:320px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:6px 9px;border-radius:6px}
 .tip[hidden]{display:none}
 .cve em{font-style:normal;font-weight:500;color:var(--mute);text-align:right}
-.cve em.h{color:var(--s1);font-weight:600}.cve em.c{color:var(--s0);font-weight:600}
+.cve em.h{color:light-dark(#65220B,#F85722);font-weight:600}.cve em.c{color:var(--s0);font-weight:600}
 .cve em small{display:block;font-size:11px;font-weight:400;color:var(--mute)}
 /* Supply chain map: red where risk enters, green once the lane comes from Chainguard. Every color
    also has a word on its chip, so the map reads without color too. */
 .smf{margin:12px 0 0}
-.smf svg{display:block;width:100%;height:auto;min-width:760px;font-family:Inter,system-ui,sans-serif}
+.smf svg{display:block;width:100%;height:auto;min-width:940px;font-family:Inter,system-ui,sans-serif}
 .smf figcaption{font-size:13px;color:var(--mute);margin-top:6px}
-.sm-risk{--st:var(--risk);--sti:light-dark(#fff,#1a0a06)}
-.sm-part{--st:var(--s2);--sti:#1a1205}
-.sm-ok{--st:var(--ok);--sti:light-dark(#fff,#04140a)}
+.sm-risk{--st:var(--risk);--sti:light-dark(#fff,#0D161C)}
+.sm-part{--st:var(--s2);--sti:#0D161C}
+.sm-ok{--st:var(--ok);--sti:light-dark(#fff,#0D161C)}
 .smbg{fill:color-mix(in srgb,var(--st) 8%,var(--bg));stroke:color-mix(in srgb,var(--st) 45%,var(--bg));stroke-width:1.5}
 .smi{fill:var(--st)}
 .smg *{fill:none;stroke:var(--sti);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .sml1{font-size:11.5px;font-weight:600;letter-spacing:.08em;fill:var(--mute)}
-.sml2{font:600 19px "Space Grotesk",Inter,sans-serif;fill:var(--ink)}
+.sml2{font:600 15px Poppins,Inter,sans-serif;letter-spacing:-.01em;fill:var(--ink)}
 .sml3{font-size:13px;fill:var(--mute)}
 .sml4{font-size:13.5px;font-weight:600;fill:var(--st)}
 .sml5{font-size:12px;fill:var(--mute)}
 .sml6{font-size:12px;font-weight:600;fill:var(--st)}.sm-part .sml6{fill:var(--ink)}
-.smn{font:600 32px "Space Grotesk",Inter,sans-serif;fill:var(--st);font-variant-numeric:tabular-nums}
+.smn{font:600 32px Poppins,Inter,sans-serif;fill:var(--st);font-variant-numeric:tabular-nums}
 .smn.big{font-size:46px}
 .smn .smw{fill:var(--mute);font-size:.56em}.smn .sma{fill:var(--mute);font-size:.5em}
 .sm-part .sml4,.sm-part .smn{fill:var(--ink)}
@@ -234,8 +252,12 @@ pre .p{color:var(--cob)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 @keyframes smflow{to{stroke-dashoffset:-20}}
 @media(prefers-reduced-motion:reduce){.sme1{animation:none}}
 .smb rect{fill:var(--zone);stroke:var(--line);stroke-width:1.5}
-.smb circle{fill:var(--ink)}.smb polygon{fill:var(--bg)}
-.smb .t1{font:600 17px "Space Grotesk",Inter,sans-serif;fill:var(--ink)}.smb .t2{font-size:13px;fill:var(--mute)}
+.smb .t1{font:600 17px Poppins,Inter,sans-serif;letter-spacing:-.02em;fill:var(--ink)}.smb .t2{font-size:13px;fill:var(--mute)}.smb .t3{font:600 14px Poppins,Inter,sans-serif;fill:var(--ink)}
+.smh{font-size:11px;font-weight:600;letter-spacing:.1em;fill:var(--mute)}
+.smt1{font:600 15px Poppins,Inter,sans-serif;letter-spacing:-.01em;fill:var(--ink)}.smt2{font-size:12px;fill:var(--mute)}.smt3{font-size:12px;font-weight:600;fill:var(--ink)}
+.smam rect{fill:var(--zone);stroke:var(--line);stroke-width:1.5}.smam.none rect{fill:none;stroke:var(--off);stroke-dasharray:6 5}
+.smsn circle{fill:var(--ink)}.smsn text{font-size:11px;font-weight:700;fill:var(--bg)}.smst{font-size:13px;font-weight:600;fill:var(--ink)}
+.smsc rect{fill:var(--bg);stroke:color-mix(in srgb,var(--st) 45%,var(--bg));stroke-width:1.5}.smsc.none rect{stroke:var(--off);stroke-dasharray:6 5}
 .smsv{font:600 14px ui-monospace,Menlo,monospace;fill:var(--ink)}
 .smdv{stroke:var(--line);stroke-width:1}
 @media(max-width:900px){.kpis,.kpis.three{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.hero{grid-column:1/-1}}
@@ -245,7 +267,98 @@ pre .p{color:var(--cob)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 </style>
 </head>
 <body>
-<header class="strip"><div class="wrap"><h1 id="title">Same code, two supply chains</h1><p id="sub">Connecting to the local kit</p></div></header>
+<!-- Official Chainguard product icons (Containers, Libraries, Actions), from the brand files: unmodified. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="ic-containers" viewBox="0 0 390 390" fill="none">
+<g clip-path="url(#clip0_1_85)">
+<path d="M78 0H0V78H78V0Z" fill="#6226FB"/>
+<path d="M156 0H78V78H156V0Z" fill="#6226FB"/>
+<path d="M234 0H156V78H234V0Z" fill="#6226FB"/>
+<path d="M312 0H234V78H312V0Z" fill="#6226FB"/>
+<path d="M390 0H312V78H390V0Z" fill="#6226FB"/>
+<path d="M78 78H0V156H78V78Z" fill="#6226FB"/>
+<path d="M156 78H78V156H156V78Z" fill="#6226FB"/>
+<path d="M234 78H156V156H234V78Z" fill="#6226FB"/>
+<path d="M312 78H234V156H312V78Z" fill="#6226FB"/>
+<path d="M390 78H312V156H390V78Z" fill="#6226FB"/>
+<path d="M78 156H0V234H78V156Z" fill="#6226FB"/>
+<path d="M156 156H78V234H156V156Z" fill="#6226FB"/>
+<path d="M312 156H234V234H312V156Z" fill="#6226FB"/>
+<path d="M390 156H312V234H390V156Z" fill="#6226FB"/>
+<path d="M78 234H0V312H78V234Z" fill="#6226FB"/>
+<path d="M156 234H78V312H156V234Z" fill="#6226FB"/>
+<path d="M234 234H156V312H234V234Z" fill="#6226FB"/>
+<path d="M312 234H234V312H312V234Z" fill="#6226FB"/>
+<path d="M390 234H312V312H390V234Z" fill="#6226FB"/>
+<path d="M78 312H0V390H78V312Z" fill="#6226FB"/>
+<path d="M156 312H78V390H156V312Z" fill="#6226FB"/>
+<path d="M234 312H156V390H234V312Z" fill="#6226FB"/>
+<path d="M312 312H234V390H312V312Z" fill="#6226FB"/>
+<path d="M390 312H312V390H390V312Z" fill="#6226FB"/>
+</g>
+<defs>
+<clipPath id="clip0_1_85">
+<rect width="390" height="390" fill="white"/>
+</clipPath>
+</defs>
+</symbol><symbol id="ic-libraries" viewBox="0 0 390 390" fill="none">
+<g clip-path="url(#clip0_1_31)">
+<path d="M78 0H0V78H78V0Z" fill="#6226FB"/>
+<path d="M156 0H78V78H156V0Z" fill="#6226FB"/>
+<path d="M312 0H234V78H312V0Z" fill="#6226FB"/>
+<path d="M390 0H312V78H390V0Z" fill="#6226FB"/>
+<path d="M78 78H0V156H78V78Z" fill="#6226FB"/>
+<path d="M234 78H156V156H234V78Z" fill="#6226FB"/>
+<path d="M390 78H312V156H390V78Z" fill="#6226FB"/>
+<path d="M156 156H78V234H156V156Z" fill="#6226FB"/>
+<path d="M234 156H156V234H234V156Z" fill="#6226FB"/>
+<path d="M312 156H234V234H312V156Z" fill="#6226FB"/>
+<path d="M78 234H0V312H78V234Z" fill="#6226FB"/>
+<path d="M234 234H156V312H234V234Z" fill="#6226FB"/>
+<path d="M390 234H312V312H390V234Z" fill="#6226FB"/>
+<path d="M78 312H0V390H78V312Z" fill="#6226FB"/>
+<path d="M156 312H78V390H156V312Z" fill="#6226FB"/>
+<path d="M312 312H234V390H312V312Z" fill="#6226FB"/>
+<path d="M390 312H312V390H390V312Z" fill="#6226FB"/>
+</g>
+<defs>
+<clipPath id="clip0_1_31">
+<rect width="390" height="390" fill="white"/>
+</clipPath>
+</defs>
+</symbol><symbol id="ic-actions" viewBox="0 0 390 390" fill="none">
+<g clip-path="url(#clip0_19_2)">
+<path d="M390 156L390 78L312 78L312 156L390 156Z" fill="#6226FB"/>
+<path d="M390 234L390 156L312 156L312 234L390 234Z" fill="#6226FB"/>
+<path d="M390 312L390 234L312 234L312 312L390 312Z" fill="#6226FB"/>
+<path d="M390 390L390 312L312 312L312 390L390 390Z" fill="#6226FB"/>
+<path d="M312 78L312 3.05176e-05L234 2.71081e-05L234 78L312 78Z" fill="#6226FB"/>
+<path d="M312 234L312 156L234 156L234 234L312 234Z" fill="#6226FB"/>
+<path d="M312 312L312 234L234 234L234 312L312 312Z" fill="#6226FB"/>
+<path d="M312 390L312 312L234 312L234 390L312 390Z" fill="#6226FB"/>
+<path d="M234 156L234 78L156 78L156 156L234 156Z" fill="#6226FB"/>
+<path d="M234 312L234 234L156 234L156 312L234 312Z" fill="#6226FB"/>
+<path d="M234 390L234 312L156 312L156 390L234 390Z" fill="#6226FB"/>
+<path d="M156 78L156 3.05176e-05L78 2.71081e-05L78 78L156 78Z" fill="#6226FB"/>
+<path d="M156 234L156 156L78 156L78 234L156 234Z" fill="#6226FB"/>
+<path d="M156 312L156 234L78 234L78 312L156 312Z" fill="#6226FB"/>
+<path d="M156 390L156 312L78 312L78 390L156 390Z" fill="#6226FB"/>
+<path d="M78 156L78 78L1.70474e-05 78L1.3638e-05 156L78 156Z" fill="#6226FB"/>
+<path d="M78 234L78 156L1.70474e-05 156L1.3638e-05 234L78 234Z" fill="#6226FB"/>
+<path d="M78 312L78 234L1.70474e-05 234L1.3638e-05 312L78 312Z" fill="#6226FB"/>
+<path d="M78 390L78 312L1.70474e-05 312L1.3638e-05 390L78 390Z" fill="#6226FB"/>
+</g>
+<defs>
+<clipPath id="clip0_19_2">
+<rect width="390" height="390" fill="white" transform="translate(390 3.05176e-05) rotate(90)"/>
+</clipPath>
+</defs>
+</symbol></svg>
+<header class="strip"><div class="wrap"><!-- Official Chainguard white combination mark, from the brand Logos folder: unmodified. -->
+<svg class="logo" role="img" aria-label="Chainguard" viewBox="0 0 325 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M44.3536 28.1295C44.7787 26.6593 45.0097 25.0483 45.0097 23.296C45.0097 12.3361 35.9696 0 26.9406 0C17.9116 0 8.87132 12.3361 8.87132 23.296C8.87132 25.6856 9.30108 27.8126 10.0668 29.6777L4.63944 29.3718C2.4289 29.2472 0.392341 30.8273 0.737115 33.0198C0.870839 33.8702 1.12568 34.7407 1.58082 35.4924C0.0443608 36.576 -0.583269 38.568 0.661683 40.1291C1.91145 41.6961 3.74644 43.14 6.26526 43.14C8.99725 43.14 10.6414 42.4322 11.64 41.5432C11.7129 41.9315 11.8632 42.3137 12.1005 42.675C13.3267 44.5414 15.3575 46.5929 18.3598 46.5929C23.4671 46.5929 24.0367 43.3769 24.3226 41.7632C24.3449 41.6369 24.3655 41.5203 24.3864 41.416L27.7995 39.7048L31.2125 41.416C31.2335 41.5203 31.2541 41.6366 31.2763 41.7629C31.5623 43.3766 32.1318 46.5929 37.2392 46.5929C40.2413 46.5929 42.2723 44.5414 43.4985 42.675C43.5466 42.6017 43.5913 42.5274 43.6322 42.4522C44.5946 42.8693 45.8683 43.14 47.5579 43.14C50.0768 43.14 51.9118 41.6961 53.1617 40.1291C54.6923 38.2095 53.3921 35.6391 51.0523 34.9061L50.2794 34.6639C52.5494 33.4842 52.8836 31.2597 52.6404 29.3102C52.3657 27.1076 49.9721 26.1554 47.8827 26.8895L44.3536 28.1295ZM27.8027 39.6731H27.7966L27.7995 39.6747L27.8027 39.6731Z" fill="white"/>
+<path d="M85.3181 41.7438C74.9494 41.7438 68.3194 34.997 68.3194 23.1027C68.3194 11.8581 75.7967 4.96146 85.6669 4.96146C94.1912 4.96146 100.323 9.85909 101.22 18.1551H94.4403C93.7924 13.6073 90.8015 10.5088 85.6669 10.5088C79.4858 10.5088 75.0491 15.2565 75.0491 23.1027C75.0491 31.2487 79.4358 36.1965 85.5175 36.1965C90.7018 36.1965 94.1412 32.8481 94.8391 28.2003H101.369C100.522 36.2965 94.6897 41.7438 85.3181 41.7438ZM106.123 40.8441V5.86102H112.204V17.5554C112.204 18.255 112.154 19.0047 112.005 19.9542C113.351 17.5054 115.644 15.6563 119.482 15.6563C124.866 15.6563 128.056 19.4545 128.056 25.4516V40.8441H121.975V26.3511C121.975 22.7529 120.23 20.504 117.388 20.504C114.398 20.504 112.204 23.1527 112.204 26.551V40.8441H106.123ZM141.144 41.7438C136.907 41.7438 132.769 38.9449 132.769 34.1475C132.769 28.65 137.006 26.7509 142.241 26.0513L145.73 25.6015C147.724 25.3516 148.422 24.602 148.422 23.4026C148.422 21.7034 147.026 20.2041 144.434 20.2041C141.592 20.2041 139.798 21.8033 139.549 24.3521H133.268C133.667 19.2546 137.804 15.6563 144.085 15.6563C151.512 15.6563 154.503 19.6544 154.503 26.5011V40.8441H148.871V39.8445C148.871 39.0449 148.97 38.2953 149.12 37.4957C147.824 39.8947 145.331 41.7438 141.144 41.7438ZM142.789 37.2459C146.029 37.2459 148.621 34.8469 148.621 31.3988V28.75C148.073 29.2497 147.225 29.4996 145.73 29.7995L143.736 30.1993C140.895 30.7489 138.95 31.6987 138.95 33.8975C138.95 36.0464 140.645 37.2459 142.789 37.2459ZM160.45 40.8441V16.4559H166.532V40.8441H160.45ZM160.301 12.7577V6.36079H166.632V12.7577H160.301ZM172.815 40.8441V16.4559H178.897V17.5554C178.897 18.255 178.847 19.0047 178.697 19.9542C180.043 17.5054 182.336 15.6563 186.175 15.6563C191.559 15.6563 194.749 19.4545 194.749 25.4516V40.8441H188.667V26.3511C188.667 22.7529 186.922 20.504 184.081 20.504C181.09 20.504 178.897 23.1527 178.897 26.551V40.8441H172.815ZM211.625 51.9386C204.447 51.9386 200.359 48.0907 200.359 42.5434H206.541C206.64 45.4419 208.485 47.1412 211.775 47.1412C214.965 47.1412 217.657 45.242 217.657 41.5937V38.9449C217.657 37.8457 217.707 36.8461 217.856 35.8966C216.41 38.0954 214.067 39.9445 210.279 39.9445C203.948 39.9445 199.362 35.4968 199.362 27.8004C199.362 20.2041 204.646 15.6563 209.98 15.6563C214.267 15.6563 216.41 17.4055 217.856 19.9542C217.707 19.1046 217.657 18.455 217.657 17.5554V16.4559H223.738V40.0946C223.738 48.0907 218.803 51.9386 211.625 51.9386ZM211.824 35.097C215.413 35.097 218.006 32.0484 218.006 27.8004C218.006 23.5525 215.413 20.504 211.824 20.504C208.135 20.504 205.543 23.5525 205.543 27.8004C205.543 32.0484 208.135 35.097 211.824 35.097ZM238.441 41.7438C233.555 41.7438 229.717 38.3953 229.717 31.9484V16.4559H235.849V30.999C235.849 34.3973 237.344 36.8461 240.285 36.8461C243.376 36.8461 245.569 34.547 245.569 30.9488V16.4559H251.651V40.8441H245.619V39.8445C245.619 39.095 245.719 38.2455 245.868 37.4957C244.622 39.8445 242.478 41.7438 238.441 41.7438ZM264.987 41.7438C260.75 41.7438 256.613 38.9449 256.613 34.1475C256.613 28.65 260.85 26.7509 266.084 26.0513L269.574 25.6015C271.568 25.3516 272.266 24.602 272.266 23.4026C272.266 21.7034 270.87 20.2041 268.278 20.2041C265.436 20.2041 263.642 21.8033 263.392 24.3521H257.111C257.51 19.2546 261.648 15.6563 267.929 15.6563C275.356 15.6563 278.347 19.6544 278.347 26.5011V40.8441H272.714V39.8445C272.714 39.0449 272.814 38.2953 272.964 37.4957C271.667 39.8947 269.175 41.7438 264.987 41.7438ZM266.633 37.2459C269.873 37.2459 272.465 34.8469 272.465 31.3988V28.75C271.917 29.2497 271.069 29.4996 269.574 29.7995L267.58 30.1993C264.738 30.7489 262.794 31.6987 262.794 33.8975C262.794 36.0464 264.489 37.2459 266.633 37.2459ZM284.294 40.8441V16.4559H290.376V18.305C290.376 19.2046 290.326 19.9542 290.176 20.8538C291.472 18.1051 293.666 15.6563 297.304 15.6563C297.803 15.6563 298.202 15.7063 298.601 15.8062V21.7034C298.202 21.6034 297.654 21.5035 296.856 21.5035C293.117 21.5035 290.376 23.4026 290.376 28.75V40.8441H284.294ZM311.491 41.7438C305.061 41.7438 300.375 37.3459 300.375 28.75C300.375 20.0042 305.908 15.6563 311.591 15.6563C315.38 15.6563 317.721 17.6054 319.118 19.9542C318.918 19.0546 318.918 18.305 318.918 17.5554V5.86102H325V40.8441H318.918V39.8445C318.918 38.995 318.918 38.3455 319.118 37.4957C318.171 39.2949 315.977 41.7438 311.491 41.7438ZM312.935 36.9461C316.577 36.9461 319.268 33.5976 319.268 28.7C319.268 23.7024 316.577 20.504 312.935 20.504C309.298 20.504 306.556 23.8524 306.556 28.7C306.556 33.7477 309.298 36.9461 312.935 36.9461Z" fill="white"/>
+</svg>
+<span class="rule" aria-hidden="true"></span><div><h1 id="title">Same code, two supply chains</h1><p id="sub">Connecting to the local kit</p></div></div></header>
 <nav class="bar" aria-label="Chainguard products"><div class="wrap" id="controls"></div></nav>
 <main class="wrap" id="view"><p class="empty">Loading.</p></main>
 <section class="drawer min" id="drawer" hidden aria-label="Job progress">
@@ -258,6 +371,11 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const n=v=>Number(v||0).toLocaleString();
 const SEV=['Critical','High','Medium','Low','Negligible','Unknown'],SC=['var(--s0)','var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s4)'];
 const SW=[['containers','Chainguard Containers','base images'],['libraries','Chainguard Libraries','libraries built from source'],['remediated','Remediated libraries','CVE fixes, same versions'],['actions','Chainguard Actions','GitHub Actions in CI']];
+// The product each switch belongs to, for its icon. Remediated is part of Libraries.
+const SW_ICON={containers:'containers',libraries:'libraries',remediated:'libraries',actions:'actions'};
+// What each switch shows: the product icon says Chainguard, so the words don't have to.
+const SW_SHORT={containers:['Containers','base images'],libraries:['Libraries','built from source'],remediated:['Remediated','fixed, same versions'],actions:['Actions','GitHub Actions in CI']};
+const icon=(k,cls='ic')=>`<svg class="${cls}" aria-hidden="true" focusable="false"><use href="#ic-${k}"/></svg>`;
 const SVCS=['payments-api','fraud-scoring'];
 const SVC_DESC={'payments-api':'Payments API · Java, Spring Boot','fraud-scoring':'Fraud scoring · Python, Flask'};
 // Order the products add up in, for the "where the reduction comes from" chart. Actions changes CI only.
@@ -276,12 +394,12 @@ const view=document.getElementById('view'),controls=document.getElementById('con
 
 function renderControls(){
   const t=S.toggles,job=S.job&&S.job.status==='running';busy=!!job;
-  controls.innerHTML=SW.map(([k,l,s],i)=>`<button class="sw" role="switch" aria-checked="${!!t[k]}" data-k="${k}" ${k==='remediated'&&!t.libraries?'disabled title="Turn on Chainguard Libraries first"':`title="Keyboard: ${i+1}"`} ${busy?'disabled':''}><span class="knob" aria-hidden="true"></span><span>${l}<small>${s}</small></span></button>`).join('')+
+  controls.innerHTML=SW.map(([k,l,s],i)=>`<button class="sw" role="switch" aria-checked="${!!t[k]}" data-k="${k}" ${k==='remediated'&&!t.libraries?'disabled title="Turn on Chainguard Libraries first"':`title="Keyboard: ${i+1}"`} ${busy?'disabled':''}><span class="knob" aria-hidden="true"></span>${icon(SW_ICON[k])}<span aria-hidden="true">${SW_SHORT[k][0]}<small>${SW_SHORT[k][1]}</small></span><span class="vh">${l}, ${s}</span></button>`).join('')+
   `<button class="b ghost" data-preset="today" ${busy?'disabled':''}>Today</button><button class="b ghost" data-preset="all" ${busy?'disabled':''}>All Chainguard</button><span class="sp"></span>
-  <button class="b primary" id="rebuild" ${busy?'disabled':''} title="Builds and scans ${esc(S.variant)}">Rebuild and run</button>
+  <span class="acts"><button class="b primary" id="rebuild" ${busy?'disabled':''} title="Builds and scans ${esc(S.variant)}">Rebuild and run</button>
   <details class="pm"><summary class="b ghost">More</summary><div>
   <button class="b" id="ci" ${busy?'disabled':''} title="Push this combination to ${esc(S.config.repo)} and follow the workflow">Run CI</button>
-  <button class="b ghost" id="stop" ${busy?'disabled':''}>Stop services</button></div></details>`;
+  <button class="b ghost" id="stop" ${busy?'disabled':''}>Stop services</button></div></details></span>`;
 }
 controls.addEventListener('click',async e=>{
   const sw=e.target.closest('.sw'),pre=e.target.closest('[data-preset]');
@@ -519,10 +637,12 @@ function summaryHtml(base,cur,same){
   ${A?`<div class="chg">${changeHtml()}${stepsHtml(cur,B,A,name)}</div>`:''}</section>`;
 }
 
-// --- Supply chain map: where each part of the software comes from, red where risk enters ------
-// Three lanes (base images, libraries, CI actions) flow into the build, then production. Numbers
-// are critical or high CVEs from the scans, split by the part of the image they're in. On Before
-// and after each lane follows its switch; Actions changes CI only, so its lane has no CVE count.
+// --- Supply chain map: where the software comes from, and how it reaches production ----------
+// Three source lanes (base images, libraries, CI actions) flow through the customer's own pipeline:
+// artifact manager, CI with its scan step, registry, production. kit.ini [pipeline] names those
+// stages; a blank one is drawn as missing. Numbers are critical or high CVEs from the scans, split
+// by the part of the image they're in. On Before and after each lane follows its switch; Actions
+// changes CI only, so its lane has no CVE count. Red where risk enters, green from Chainguard.
 const SM_CHIP={risk:'✕  AT RISK',part:'◐  PARTLY SECURED',ok:'✓  SECURED'};
 const SM_ICON={
   img:'<rect x="-11" y="-9" width="22" height="18" rx="2"/><path d="M-5 -9v18M0 -9v18M5 -9v18"/>',
@@ -534,64 +654,95 @@ function partSums(r){
     o.base+=p.base.critical_high;o.deps+=p.deps.critical_high;o.bkev+=(p.base.exploit||{}).kev||0;o.dkev+=(p.deps.exploit||{}).kev||0}
   return o;
 }
-// The image each service runs on, short: python:3.12, or python for cgr.dev/chainguard/python:latest.
-const runRefs=r=>[...new Set(SVCS.map(svc=>{const q=((r.supply||{})[svc]||{}).images||[],x=q[q.length-1];
-  return x?x.ref.replace('cgr.dev/chainguard/','').replace(/:latest$/,''):''}).filter(Boolean))].join(' · ');
 const smChip=(right,y,st)=>{const t=SM_CHIP[st],w=Math.round(t.length*7.6+22);
   return `<g class="smc" transform="translate(${right-w},${y})"><rect width="${w}" height="26" rx="13"/><text x="${w/2}" y="17.5" text-anchor="middle">${t}</text></g>`};
 const smNum=(was,now,x,y,anchor='end',big)=>`<text class="smn${big?' big':''}" x="${x}" y="${y}" text-anchor="${anchor}">${was!=null&&was!==now?`<tspan class="smw">${n(was)}</tspan><tspan class="sma" dx="7">→</tspan><tspan dx="7">${n(now)}</tspan>`:n(now)}</text>`;
 const kevSub=(b,a,cmp)=>a?`${n(a)} exploited`:cmp&&b?'none exploited':'';
 function smLane(y,L){
-  const w=560;
+  const w=360;
   return `<g class="sm-${L.state}" transform="translate(0,${y})"><rect class="smbg" width="${w}" height="124" rx="14"/>
-  <circle class="smi" cx="46" cy="48" r="24"/><g class="smg" transform="translate(46,48)">${SM_ICON[L.icon]}</g>
-  <text class="sml1" x="86" y="32">${esc(L.label)}</text><text class="sml2" x="86" y="57">${esc(L.source)}</text>
-  <text class="sml3" x="86" y="79">${esc(L.detail)}</text><text class="sml4" x="86" y="105">${esc(L.line)}</text>
-  ${smChip(w-16,16,L.state)}
-  ${L.now!=null?`${smNum(L.was,L.now,w-18,82)}<text class="sml5" x="${w-18}" y="99" text-anchor="end">critical or high</text>${L.sub?`<text class="sml6" x="${w-18}" y="115" text-anchor="end">${esc(L.sub)}</text>`:''}`:''}</g>`;
+  <circle class="smi" cx="36" cy="40" r="20"/><g class="smg" transform="translate(36,40) scale(.8)">${SM_ICON[L.icon]}</g>
+  <text class="sml1" x="68" y="30">${esc(L.label)}</text><text class="sml2" x="68" y="54">${esc(L.source)}</text>
+  <text class="sml3" x="68" y="74">${esc(L.detail)}</text>
+  ${smChip(w-14,12,L.state)}
+  ${L.now!=null?`${smNum(L.was,L.now,w-16,74)}<text class="sml5" x="${w-16}" y="93" text-anchor="end">critical or high${L.sub?`<tspan class="sml6"> · ${esc(L.sub)}</tspan>`:''}</text>`:''}
+  <text class="sml4" x="20" y="111">${esc(L.line)}</text></g>`;
 }
-function smEdge(cy,ty,st,label){
-  const d=`M560 ${cy} C612 ${cy} 606 ${ty} 650 ${ty}`;
-  // The label goes on the side of the line the curve leaves from, so it never sits on the curve.
-  return `<g class="sme sm-${st}"><path class="sme0" d="${d}"/><path class="sme1" d="${d}"/><polygon points="650,${ty-6} 660,${ty} 650,${ty+6}"/><text x="572" y="${ty<cy?cy+20:cy-9}">${esc(label)}</text></g>`;
+// A straight, animated flow line ending in an arrow at x2. lx moves the label off the midpoint.
+function smLine(x1,x2,y,st,label,lx){
+  const d=`M${x1} ${y}H${x2-10}`;
+  return `<g class="sme sm-${st}"><path class="sme0" d="${d}"/><path class="sme1" d="${d}"/><polygon points="${x2-10},${y-6} ${x2},${y} ${x2-10},${y+6}"/>${label?`<text x="${lx||(x1+x2)/2}" y="${y-9}" text-anchor="middle">${esc(label)}</text>`:''}</g>`;
 }
+// Word-wrap for SVG text: lines of at most max characters, one tspan each.
+const wrapT=(s,max)=>{const o=[];let c='';for(const w of String(s).split(/\s+/).filter(Boolean)){if(c&&(c+' '+w).length>max){o.push(c);c=w}else c=c?c+' '+w:w}if(c)o.push(c);return o};
+const tLines=(cls,x,y,lines,lh)=>`<text class="${cls}" x="${x}" y="${y}" text-anchor="middle">${lines.map((l,i)=>`<tspan x="${x}" dy="${i?lh:0}">${esc(l)}</tspan>`).join('')}</text>`;
+// The customer's own pipeline, from kit.ini [pipeline]. A blank stage is drawn as missing, not invented.
+const PL=()=>({artifact_manager:'',scanner:'',scanner_blocks:false,registry:'',deploy:'',ci:'GitHub Actions',...((S.config||{}).pipeline||{})});
 function supplyMap(base,cur,cmp,who){
   if(!base)return '';
   // Image lanes follow the build being shown (a switch whose build isn't here yet stays red); Actions follows its switch.
   const t={...(cmp&&cur?cur.toggles:{}),actions:!!(cmp&&S.toggles&&S.toggles.actions)},now=cmp&&cur?cur:base,B=partSums(base),A=partSums(now),TB=totals(base),TA=totals(now);
   if(!B.split||!A.split)return '';
+  const P=PL(),am=String(P.artifact_manager||'').trim(),scan=String(P.scanner||'').trim(),blocks=!!P.scanner_blocks,reg=String(P.registry||'').trim()||'Container registry',dep=String(P.deploy||'').trim();
   const was=v=>cmp&&cur?v:null,lib=!t.libraries?'risk':t.remediated&&!A.dkev?'ok':'part';
   const lanes=[
     {icon:'img',label:'BASE IMAGES',state:t.containers?'ok':'risk',edge:'FROM',
-     source:t.containers?'Chainguard Containers':'Docker Hub',detail:(t.containers?'cgr.dev/chainguard: ':'')+runRefs(now),
+     source:t.containers?'Chainguard Containers':'Docker Hub',detail:t.containers?'cgr.dev/chainguard':'Public image tags',
      line:t.containers?'Minimal, non-root, no shell':'Full operating system, with a shell',
      was:was(B.base),now:A.base,sub:kevSub(B.bkev,A.bkev,cmp&&cur)},
-    {icon:'lib',label:'OPEN SOURCE LIBRARIES',state:lib,edge:'pip · mvn',
-     source:t.libraries?'Chainguard Libraries':'PyPI and Maven Central',
-     detail:t.libraries?'libraries.cgr.dev, built from source':'pypi.org · repo.maven.apache.org',
-     line:!t.libraries?'Anyone can publish, including malware':t.remediated?'Malware blocked; fixes on your versions':'Malware blocked; same versions, same CVEs',
+    {icon:'lib',label:'LIBRARIES',state:lib,edge:'pip/mvn',
+     source:t.libraries?'Chainguard Libraries':'PyPI, Maven Central',
+     detail:t.libraries?'libraries.cgr.dev':'Prebuilt by anyone',
+     line:!t.libraries?'Anyone can publish, including malware':t.remediated?'Built from source, CVEs fixed':'Built from source; same CVEs',
      was:was(B.deps),now:A.deps,sub:kevSub(B.dkev,A.dkev,cmp&&cur)},
-    {icon:'ci',label:'CI PIPELINE ACTIONS',state:t.actions?'ok':'risk',edge:'uses:',
+    {icon:'ci',label:'CI ACTIONS',state:t.actions?'ok':'risk',edge:'uses:',
      source:t.actions?'Chainguard Actions':'GitHub Marketplace',
-     detail:t.actions?'chainguard-actions/*, pinned to commits':'Community actions, named by version tag',
-     line:t.actions?'Hardened; upstream changes checked first':'A moved tag runs new code with your secrets'}];
+     detail:t.actions?'Pinned to commits':'Named by version tag',
+     line:t.actions?'Pinned, hardened, re-verified':'Tags can move to new, unreviewed code'}];
   const st=lanes.map(l=>l.state),all=st.every(s=>s==='ok')?'ok':st.every(s=>s==='risk')?'risk':'part';
-  const ys=[0,158,316],ty=[180,220,260];
-  let g=lanes.map((L,i)=>smEdge(ys[i]+62,ty[i],L.state,L.edge)).join('')+lanes.map((L,i)=>smLane(ys[i],L)).join('');
-  g+=`<g class="smb" transform="translate(660,130)"><rect width="200" height="180" rx="16"/><circle cx="100" cy="52" r="24"/><polygon points="93,40 113,52 93,64"/>
-  <text class="t1" x="100" y="106" text-anchor="middle">Build and CI</text><text class="t2" x="100" y="128" text-anchor="middle">GitHub Actions</text><text class="t2" x="100" y="148" text-anchor="middle">${SVCS.length} container images</text></g>`;
-  g+=`<g class="sme sm-${all}"><path class="sme0" d="M860 220H930"/><path class="sme1" d="M860 220H930"/><polygon points="930,214 940,220 930,226"/><text x="899" y="210" text-anchor="middle">ships</text></g>`;
-  const ky=64+SVCS.length*24;
-  g+=`<g class="sm-${all}" transform="translate(940,70)"><rect class="smbg" width="260" height="300" rx="16"/><text class="sml1" x="22" y="34">IN PRODUCTION</text>
-  ${SVCS.map((s,i)=>`<text class="smsv" x="22" y="${64+i*24}">${esc(s)}</text>`).join('')}<line class="smdv" x1="22" x2="238" y1="${ky-6}" y2="${ky-6}"/>
-  ${smNum(was(TB.ch),TA.ch,22,ky+54,'start',true)}<text class="sml5" x="22" y="${ky+76}">critical or high CVEs</text>
-  ${TB.risk&&TA.risk?`${smNum(was(TB.kev),TA.kev,22,ky+118,'start')}<text class="sml5" x="22" y="${ky+138}">exploited in real attacks</text>`:''}
-  ${smChip(238,262,all)}</g>`;
-  const label=`Where the software comes from. ${lanes.map(l=>`${l.label.toLowerCase()}: ${l.source}, ${SM_CHIP[l.state].replace(/^\S+\s+/,'').toLowerCase()}`).join('; ')}. In production: ${n(TA.ch)} critical or high CVEs.`;
-  const cap=!cmp?`Today all three come straight from the public internet. Red marks where risk enters.`
+  const ys=[30,166,302],cy=ys.map(y=>y+62),mid=cy[1];
+  const stage=(x,s)=>`<text class="smh" x="${x}" y="14">${s}</text>`;
+  let g=stage(0,'SOURCES')+stage(420,'ARTIFACT MANAGER')+stage(610,'BUILD AND CI')+stage(840,'REGISTRY')+stage(1000,'PRODUCTION');
+  // Flow lines first, so the boxes sit on top. Images and libraries go through the artifact manager
+  // when there is one; actions never do (GitHub fetches them itself).
+  lanes.forEach((L,i)=>{g+=i<2&&am?smLine(360,420,cy[i],L.state,L.edge)+smLine(560,610,cy[i],L.state,''):smLine(360,610,cy[i],L.state,L.edge,390)});
+  g+=smLine(800,840,mid,all,'push')+smLine(960,1000,mid,all,'');
+  g+=lanes.map((L,i)=>smLane(ys[i],L)).join('');
+  // Artifact manager: caches whatever its remotes serve, so it changes where risk is stored, not how much.
+  const thru=lanes.slice(0,2),cg=thru.filter(l=>l.state!=='risk').length;
+  const amHead=wrapT(am||'No artifact manager',14),amBody=am?(cg===0?['Caches what','upstream serves']:cg===2?['Proxies Chainguard']:['Proxies Chainguard','for the green lanes'])
+    :cg===2?['Builds pull from','Chainguard directly']:['Builds pull straight','from the internet'];
+  const amEm=am?(cg===0?'Same risk, stored':cg===2?'One remote to change':''):'';
+  const amH=amHead.length*19+10+amBody.length*16+(amEm?20:0),amY=(cy[0]+cy[1])/2-amH/2+14;
+  g+=`<g class="smam${am?'':' none'}"><rect x="420" y="30" width="140" height="260" rx="14"/>
+  ${tLines('smt1',490,amY,amHead,19)}${tLines('smt2',490,amY+amHead.length*19+10,amBody,16)}${amEm?tLines('smt3',490,amY+amHead.length*19+10+amBody.length*16+4,[amEm],16):''}</g>`;
+  // Build and CI, with the scan step. The count is grype's on this machine; the customer's scanner reports its own.
+  const step=(i,y,s)=>`<g class="smsn"><circle cx="634" cy="${y-4}" r="9"/><text x="634" y="${y}" text-anchor="middle">${i}</text></g><text class="smst" x="650" y="${y}">${esc(s)}</text>`;
+  g+=`<g class="smb"><rect x="610" y="30" width="190" height="396" rx="16"/>
+  <text class="t1" x="705" y="72" text-anchor="middle">${esc(P.ci||'CI')}</text></g>
+  ${step(1,120,`Build ${SVCS.length} images`)}
+  <g class="smsc sm-${all}${scan?'':' none'}"><rect x="624" y="146" width="162" height="176" rx="10"/>
+  ${step(2,172,scan?`Scan: ${scan}`:'No image scan')}
+  ${tLines('smt2',705,194,scan?[blocks?'Blocks critical and high':'Reports only; never blocks']:['Nothing checks images'],16)}
+  ${smNum(was(TB.ch),TA.ch,705,256,'middle')}${tLines('smt2',705,278,scan?(blocks?['critical or high','to fix or waive']:['critical or high','to triage']):['critical or high','ship unseen'],15)}</g>
+  ${step(3,392,'Push images')}`;
+  g+=`<g class="smb"><rect x="840" y="${mid-60}" width="120" height="120" rx="14"/>${(()=>{const L=wrapT(reg,12),y0=mid-(L.length*18+16)/2+14;
+    return tLines('t3',900,y0,L,18)+`<text class="t2" x="900" y="${y0+L.length*18+6}" text-anchor="middle">${SVCS.length} images</text>`})()}</g>`;
+  g+=`<g class="sm-${all}"><rect class="smbg" x="1000" y="30" width="240" height="396" rx="16"/>
+  ${SVCS.map((s,i)=>`<text class="smsv" x="1020" y="${64+i*24}">${esc(s)}</text>`).join('')}
+  ${dep?`<text class="sml5" x="1020" y="${64+SVCS.length*24+2}">Deployed by ${esc(dep)}</text>`:''}
+  <line class="smdv" x1="1020" x2="1220" y1="136" y2="136"/>
+  ${smNum(was(TB.ch),TA.ch,1020,200,'start',true)}<text class="sml5" x="1020" y="222">critical or high CVEs</text>
+  ${TB.risk&&TA.risk?`${smNum(was(TB.kev),TA.kev,1020,282,'start')}<text class="sml5" x="1020" y="302">exploited in real attacks</text>`:''}
+  ${smChip(1224,382,all)}</g>`;
+  const stagesTxt=`${am?`artifact manager ${am}`:'no artifact manager'}, ${scan?`${scan} scan in CI${blocks?' that blocks':' that reports only'}`:'no image scan in CI'}, then ${reg}${dep?` and ${dep}`:''}`;
+  const label=`Where the software comes from and how it reaches production. ${lanes.map(l=>`${l.label.toLowerCase()}: ${l.source}, ${SM_CHIP[l.state].replace(/^\S+\s+/,'').toLowerCase()}`).join('; ')}. Pipeline: ${stagesTxt}. In production: ${n(TA.ch)} critical or high CVEs.`;
+  const amTxt=am?`${esc(am)} caches whatever upstream serves, so the risk passes through it.`:'There is no artifact manager: builds pull straight from the internet.';
+  const scTxt=scan?(blocks?`${esc(scan)} blocks critical and high CVEs, so each one is fixed or waived by hand.`:`${esc(scan)} reports CVEs in CI but doesn’t block a release.`):'Nothing scans the images before they ship.';
+  const cap=!cmp?`Red marks where risk enters. ${amTxt} ${scTxt}`
     :all==='risk'?'Turn on a switch to move a lane to Chainguard.'
-    :`Green lanes now come from Chainguard.${cur?` Numbers are critical or high CVEs: today → ${esc(who)}.`:''}`;
-  return `<h3 class="sh">Where the software comes from</h3><figure class="smf scroll"><svg viewBox="0 0 1200 440" role="img" aria-label="${esc(label)}">${g}</svg><figcaption>${cap}</figcaption></figure>`;
+    :`Every lane that isn’t red now comes from Chainguard${am?`, through ${esc(am)}`:''}. The pipeline stays the same; only its sources change.${cur?` Numbers are critical or high CVEs: today → ${esc(who)}.`:''}`;
+  return `<h3 class="sh">Where the software comes from</h3><figure class="smf scroll"><svg viewBox="0 0 1240 432" role="img" aria-label="${esc(label)}">${g}</svg><figcaption>${cap} CVE counts are grype’s, from scans on this machine.</figcaption></figure>`;
 }
 const diffHtml=t=>esc(t).split('\n').map(l=>{const c=l.startsWith('+++')||l.startsWith('---')||l.startsWith('@@')?'x':l.startsWith('+')?'p':l.startsWith('-')?'m':'';return c?`<span class="${c}">${l}</span>`:l}).join('\n');
 
@@ -652,11 +803,11 @@ view.addEventListener('keydown',e=>{
 function detailCards(base,cur,same){
   let h='';const parts=[base,cur].filter(Boolean).every(r=>SVCS.every(svc=>r.services[svc].scan.parts))?['base','deps']:['all'];
   for(const svc of SVCS){
-    h+=`<section class="card"><h3><code>${svc}</code></h3><div class="pair${same?' one':''}">${headHtml('var(--risk)','Today',base,svc)}${same?'':headHtml('var(--cob)',curName(cur),cur,svc)}</div>`;
+    h+=`<section class="card"><h3><code>${svc}</code></h3><div class="pair${same?' one':''}">${headHtml('var(--risk)','Today',base,svc)}${same?'':headHtml('var(--bp)',curName(cur),cur,svc)}</div>`;
     for(const p of parts){
       const max=Math.max(1,...[base,cur].filter(Boolean).map(r=>(partOf(r.services[svc].scan,p)||{}).total||0));
       h+=`<h4 class="ph">${p==='all'?'Whole image':PART[p]}<span>${p==='all'?'':p==='base'?PART_SUB.base:PART_SUB.deps[svc]}</span></h4>
-      <div class="pair${same?' one':''}">${partHtml('var(--risk)',base,svc,p,max)}${same?'':partHtml('var(--cob)',cur,svc,p,max)}</div>`;
+      <div class="pair${same?' one':''}">${partHtml('var(--risk)',base,svc,p,max)}${same?'':partHtml('var(--bp)',cur,svc,p,max)}</div>`;
     }
     h+=`${spotlight(base,cur,svc,same)}</section>`;
   }
@@ -725,6 +876,33 @@ function costHtml(base,cur,same){
   <div><dt>Not counted</dt><dd>Audit and compliance work, image hardening, scanner noise triage, and the cost of an incident. The figures are engineering time only.</dd></div>
   </dl><div id="costtable"></div></section>`:''}`;
 }
+// Remediation cost, period by period: today's backlog (cleared once), then the new CVEs of each year.
+// Grouped bars, Today beside Chainguard, on one dollar axis from zero. Same rows as the table in the evidence.
+const barPath=(x,base,w,h)=>{const q=Math.min(4,h);return `M${x} ${base}V${base-h+q}Q${x} ${base-h} ${x+q} ${base-h}H${x+w-q}Q${x+w} ${base-h} ${x+w} ${base-h+q}V${base}Z`};
+function costChart(B,A,r,name){
+  const two=!!A,G=[['Existing backlog','fixed once',B.back,two?A.back:null],['Year 1','new CVEs',B.yr[0],two?A.yr[0]:null],['Year 2','new CVEs',B.yr[1],two?A.yr[1]:null],['Year 3','new CVEs',B.yr[2],two?A.yr[2]:null]];
+  const max=Math.max(1,...G.map(g=>g[2]*r)),raw=max/4,p=Math.pow(10,Math.floor(Math.log10(raw)));
+  const step=[1,2,2.5,5,10].map(m=>m*p).find(s=>s>=raw),top=Math.ceil(max/step)*step;
+  const W=1000,L=70,R=10,T=26,Y0=250,gw=(W-L-R)/G.length,bw=Math.min(72,gw*.3),gap=2;
+  const yv=v=>Y0-v/top*(Y0-T);
+  let s='';
+  for(let v=0;v<=top+step/2;v+=step)s+=`<line class="cgl" x1="${L}" x2="${W-R}" y1="${yv(v)}" y2="${yv(v)}"/><text class="cgt" x="${L-10}" y="${yv(v)+4}" text-anchor="end">${usdK(v)}</text>`;
+  const bar=(x,v,cls)=>{const h=Math.max(v*r/top*(Y0-T),v>0?2:0);return `<path class="${cls}" d="${barPath(x,Y0,bw,h)}"/><text class="cgv" x="${x+bw/2}" y="${Y0-h-7}" text-anchor="middle">${usdK(v*r)}</text>`};
+  G.forEach(([lab,sub,b,a],i)=>{
+    const cx=L+gw*(i+.5);
+    s+=two?bar(cx-bw-gap/2,b,'cgb0')+bar(cx+gap/2,a,'cgb1'):bar(cx-bw/2,b,'cgb0');
+    s+=`<text class="cgx" x="${cx}" y="${Y0+22}" text-anchor="middle">${lab}</text>${two?`<text class="cgs ok" x="${cx}" y="${Y0+40}" text-anchor="middle">saves ${usdK((b-a)*r)}</text>`:`<text class="cgs" x="${cx}" y="${Y0+40}" text-anchor="middle">${sub}</text>`}`;
+  });
+  s+=`<line class="cgax" x1="${L}" x2="${W-R}" y1="${Y0}" y2="${Y0}"/>`;
+  // Hover targets: the whole column of each period, on top of the bars.
+  G.forEach(([lab,sub,b,a],i)=>{const tip=`${lab} (${sub}). Today: ${usd(b*r)}, ${hrs(b)}.${two?` ${name}: ${usd(a*r)}, ${hrs(a)}. Saves ${usd((b-a)*r)}.`:''}`;
+    s+=`<rect class="cghit" x="${L+gw*i}" y="${T-16}" width="${gw}" height="${Y0-T+62}" data-tip="${esc(tip)}"/>`});
+  const label=`Remediation cost by period. ${G.map(([lab,,b,a])=>`${lab}: today ${usdK(b*r)}${two?`, ${name} ${usdK(a*r)}`:''}`).join('; ')}.`;
+  return `<figure class="cg"><h3>Remediation cost, year by year</h3>
+  <p class="meta">Engineering time to fix ${COST.scope==='ch'?'critical and high':'all but negligible'} CVEs, at ${usd(r)} an hour. The existing backlog is fixed once; new CVEs keep arriving every year${two?'. The first-year figures above are the backlog plus year 1':''}.</p>
+  ${two?`<div class="legend"><span><i style="background:var(--wr)"></i>Today</span><span><i style="background:var(--wc)"></i>${esc(name)}</span></div>`:''}
+  <div class="scroll"><svg viewBox="0 0 ${W} ${Y0+50}" role="img" aria-label="${esc(label)}">${s}</svg></div></figure>`;
+}
 function drawCost(){
   const el=document.getElementById('costout');if(!el)return;
   const base=S.results[S.baseline],cur=S.results[S.image_variant],same=S.baseline===S.image_variant;
@@ -734,11 +912,10 @@ function drawCost(){
   const tbl=document.getElementById('costtable');if(tbl)tbl.innerHTML='';
   if(!A){
     el.innerHTML=`<p class="lede">Today: ${n(Math.round(B.back+B.yr[0]))} engineering hours of CVE work in the first year.</p>
-    <p class="meta">About ${usdK((B.back+B.yr[0])*r)}. Turn on a Chainguard switch to compare.</p>`;
+    <p class="meta">About ${usdK((B.back+B.yr[0])*r)}. Turn on a Chainguard switch to compare.</p>${costChart(B,null,r,'')}`;
     return;
   }
   const y1=(B.back-A.back)+(B.yr[0]-A.yr[0]),three=B.three-A.three,fte=y1/2080;
-  const max=Math.max(1,B.three*r),bar=(cls,v)=>`<i class="${cls}" style="left:0;width:${(v/max*100).toFixed(2)}%"></i>`;
   let roi='';
   if(a.price>0){
     const net1=y1*r-a.price,net3=three*r-3*a.price,pay=y1*r>0?a.price/(y1*r/12):Infinity;
@@ -749,9 +926,7 @@ function drawCost(){
   <p class="meta">About ${usdK(y1*r)}, or ${fte>=1?fte.toFixed(1)+' engineers full time':Math.round(y1/40)+' engineer-weeks'}. ${a.hours} hours per CVE, ${usd(r)} an hour, ${scope} CVEs.</p>
   ${kpiRow(null,null,[tile('Hours back, first year',Math.round(y1).toLocaleString(),true),tile('Work avoided, first year',usdK(y1*r)),tile('Over three years',usdK(three*r)),kpi('Remediation cost, three years',B.three*r,A.three*r,usdK,'less',false,'sm')])}
   ${roi}
-  <div class="wf"><h3>Remediation cost over three years</h3>
-  <div class="wr" data-tip="${esc(`Today: ${usd(B.three*r)} over three years`)}"><div class="nm">Today</div><div class="tr">${bar('w0',B.three*r)}</div><div class="vl">${usdK(B.three*r)}</div></div>
-  <div class="wr" data-tip="${esc(`${name}: ${usd(A.three*r)} over three years`)}"><div class="nm">${esc(name)}</div><div class="tr">${bar('w1',A.three*r)}</div><div class="vl">${usdK(A.three*r)}</div></div></div>`;
+  ${costChart(B,A,r,name)}`;
   if(!tbl)return;
   const row=(l,sub,b,c)=>`<tr><th scope="row">${l}${sub?`<small>${sub}</small>`:''}</th><td class="n">${hrs(b)}<small>${usd(b*r)}</small></td><td class="n">${hrs(c)}<small>${usd(c*r)}</small></td><td class="n ok">${hrs(b-c)}<small>${usd((b-c)*r)}</small></td></tr>`;
   tbl.innerHTML=`<div class="scroll"><table class="ct"><thead><tr><th scope="col">Engineering time and cost</th><th scope="col" class="n">Today</th><th scope="col" class="n">${esc(name)}</th><th scope="col" class="n">Avoided</th></tr></thead><tbody>
