@@ -464,9 +464,11 @@ chainctl skills install skills.cgr.dev/public/github.com/github/awesome-copilot/
 
 **Fallback:** play the recording.
 
-### 1:10 to 1:13: Recap (slide 16)
+### 1:10 to 1:13: Recap (slides 16 and 17)
 
 **Say:** Read "The change" column top to bottom: two `FROM` lines, a settings file and a pom change, one `uses:` line per step, and where the agent runs. "Nothing here asked your engineers to work differently." Then read "What's left" honestly.
+
+**Then the result (slide 17, or the console):** Slide 17 is a screenshot of the console's **Before and after** tab on **All Chainguard**: the headline, the four figures and the map through JFrog Artifactory. If the console is up, show it live instead and skip the slide; keep the slide for when the console misbehaves, time is short, or as the leave-behind. If you rescan and the numbers move, re-capture it: **Before and after**, **All Chainguard**, light mode.
 
 **Then the cost (console, Cost impact tab):** On **All Chainguard**. It opens on critical and high CVEs only, the figure nobody disputes: "On these two services alone, about 2,600 engineering hours back in the first year, around $261K." Then hand it to them: ask for their hours per CVE and loaded hourly rate, and type them into **The customer's numbers**; the figures update as you type. **Which CVEs: All except Negligible** is gauge's own default, about $1.1M; use it only if they ask what else could be counted. Fill in **Annual price** only if pricing has been shared with them.
 
@@ -474,7 +476,7 @@ Keep it apart from slide 6. Slide 6 is the org-wide model for a 600-engineer ban
 
 **Then the chip:** "Count how many vendors it takes to cover this table." A hardened-image vendor covers the first row, a firewall part of the second, SHA pinning part of the third. One trusted source covers all four. Let the room do the counting.
 
-### 1:13 to 1:30: The next step, then Q&A (slides 17 and 18)
+### 1:13 to 1:30: The next step, then Q&A (slides 18 and 19)
 
 Propose the POV now, with the practitioners who just saw the proof in the room and the sponsor named at 0:14.
 
