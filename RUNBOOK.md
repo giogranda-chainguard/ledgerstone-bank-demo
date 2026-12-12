@@ -141,8 +141,8 @@ When Run CI pushes a `demo/…` branch, GitHub offers a "Compare & pull request"
 - **Four switches**, keys 1 to 4: Chainguard Containers, Chainguard Libraries, Remediated libraries (needs Libraries on), Chainguard Actions. **Today** and **All Chainguard** set them all at once.
 - **Every combination is already built.** Flipping a switch shows that combination's saved results at once: the left column is always Today, the right column is "This build", or "With Chainguard" when the three image switches are on. **Rebuild and run** rebuilds, rescans and restarts the services for real; from the cache it takes about a minute, and the drawer shows each step and the log.
 - **Three tabs**, under the switches. Each one says one thing, in one sentence, with four figures under it. The switches work the same on every tab.
-  - **Current state**: "581 critical and high CVEs. 2 being exploited in real attacks." Figures: critical or high, exploited, services with a shell, image size. Then **The images**: each service's base image and where it's from, where its libraries come from, size, shell, and critical or high in the base image and in the libraries.
-  - **Before and after**: "Same code. 92% fewer critical and high CVEs. None being exploited." The same four figures, Today → this build. Then side by side: **What your team changes** (the key lines of each changed file: the `FROM` lines for a Dockerfile) and **What each product removes** (one bar per product: 581, Containers −484, Libraries no change, Remediated −52, 45).
+  - **Current state**: "581 critical and high CVEs. 2 being exploited in real attacks." Figures: critical or high, exploited, services with a shell, image size. Then **Where the software comes from**: a map with three lanes (base images, open source libraries, CI actions) flowing into the build and production, each red with the risk it brings in and its critical or high count. Then **The images**: each service's base image and where it's from, where its libraries come from, size, shell, and critical or high in the base image and in the libraries.
+  - **Before and after**: "Same code. 92% fewer critical and high CVEs. None being exploited." The same four figures, Today → this build. Then the same map, following the switches: a lane turns green (✓ Secured) when its switch is on, amber (◐ Partly secured) for Libraries without Remediated, since the same versions keep their CVEs, and the production panel shows the totals. Then side by side: **What your team changes** (the key lines of each changed file: the `FROM` lines for a Dockerfile) and **What each product removes** (one bar per product: 581, Containers −484, Libraries no change, Remediated −52, 45).
   - **Cost impact**: "2,568 engineering hours back in the first year", on [gauge](https://github.com/chainguard-dev/gauge)'s cost model, critical and high only to start (see the Recap).
 - **Show the evidence**, at the bottom of each tab, opens everything an engineer might ask for: the per-service cards, every CVE, How this was scanned, and on Before and after also the breach check, the full **What changes** diff and CI. It stays open across tabs until you press **Hide the evidence**. Keep it closed for the story; open it when someone asks "which CVE?" or "what scanner?"
 - **Rebuild and run** is next to the switches. **Run CI** and **Stop services** are under **More**.
@@ -197,7 +197,7 @@ The original before and after pipeline diagrams are in the appendix, if the room
 
 **Before, live.**
 
-1. Switch to the console, on **Today**, on the **Current state** tab.
+1. Switch to the console, on **Today**, on the **Current state** tab. Point at **Where the software comes from**: every lane is red. **Say:** "Three ways open source gets into this bank, and all three come straight from the public internet."
 2. **Say:** "This is Ledgerstone today: two services, built and scanned on this laptop a few minutes ago. fraud-scoring has 487 critical and high findings, and the image is 1.6 GB."
 3. In Terminal A, ask today's base image, from Docker Hub, what an attacker would find:
 
@@ -209,7 +209,7 @@ It prints `hi`, then `uid=0(root)`, then the path to each tool: bash, curl, wget
 
 **After, live.**
 
-1. Press **1** (Chainguard Containers) and open **Before and after**. **What your team changes** shows only the `FROM` lines.
+1. Press **1** (Chainguard Containers) and open **Before and after**. The base images lane turns green; the other two stay red until their stations. **What your team changes** shows only the `FROM` lines.
 2. Press **Rebuild and run**. While the drawer runs (about a minute), talk through the diff.
 3. When it finishes, point at **What each product removes**: the **Chainguard Containers** bar takes 484 off.
 

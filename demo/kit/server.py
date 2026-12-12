@@ -333,6 +333,25 @@ def gh_json(cmd):
     return json.loads(r.stdout or "null")
 
 
+CI_SECRETS = [f"CHAINGUARD_{e}_{k}" for e in ("JAVA", "PYTHON") for k in ("IDENTITY_ID", "TOKEN")]
+CI_TOKEN_TTL_H = 72  # ./kit ci-secrets mints tokens for this long
+
+
+def ci_secret_problem(repo):
+    """Why Run CI with Libraries on would fail on auth, or None. GitHub never shows a
+    secret's value, but it does show when it was set, and the tokens expire after
+    CI_TOKEN_TTL_H, so an old secret is an expired one."""
+    got = {s["name"]: s.get("updatedAt") for s in gh_json(["secret", "list", "--repo", repo, "--json", "name,updatedAt"])}
+    missing = [n for n in CI_SECRETS if n not in got]
+    if missing:
+        return f"{repo} is missing {', '.join(missing)}"
+    oldest = min(dt.datetime.fromisoformat(got[n].replace("Z", "+00:00")) for n in CI_SECRETS)
+    age_h = (dt.datetime.now(dt.timezone.utc) - oldest).total_seconds() / 3600
+    if age_h >= CI_TOKEN_TTL_H - 1:
+        return f"the Libraries pull tokens on {repo} were set {age_h / 24:.1f} days ago and have expired"
+    return None
+
+
 def run_ci(job, toggles):
     t = C.normalize(toggles)
     v = C.variant(t)
@@ -342,11 +361,9 @@ def run_ci(job, toggles):
     branch = f"{CFG['ci_branch_prefix']}{v}"
     if t["libraries"]:
         job.step("Check repo secrets")
-        have = {s["name"] for s in gh_json(["secret", "list", "--repo", repo, "--json", "name"])}
-        need = [f"CHAINGUARD_{e}_{k}" for e in ("JAVA", "PYTHON") for k in ("IDENTITY_ID", "TOKEN")]
-        missing = [n for n in need if n not in have]
-        if missing:
-            raise RuntimeError(f"{repo} is missing {', '.join(missing)}. Run ./kit ci-secrets, then try again.")
+        problem = ci_secret_problem(repo)
+        if problem:
+            raise RuntimeError(f"{problem[0].upper()}{problem[1:]}. Run ./kit ci-secrets, then try again.")
         job.step("Check repo secrets", "done")
     job.step("Commit the combination")
     wt = tempfile.mkdtemp(prefix="kit-ci-")
@@ -607,14 +624,17 @@ def doctor():
         check(f"GitHub repo {CFG['repo']} reachable", r.returncode == 0, "create it, or fix [github] repo in kit.ini")
         origin = subprocess.run(["git", "-C", ROOT, "remote", "get-url", "origin"], capture_output=True, text=True).stdout
         check("git origin points at that repo", CFG["repo"] in origin, f"git remote add origin https://github.com/{CFG['repo']}.git")
-        s = subprocess.run(["gh", "secret", "list", "--repo", CFG["repo"]], capture_output=True, text=True).stdout
-        check("repo secrets for Libraries in CI", "CHAINGUARD_JAVA_TOKEN" in s and "CHAINGUARD_PYTHON_TOKEN" in s,
-              "optional: ./kit ci-secrets, needed only for Run CI with Libraries on", required=False)
+        try:
+            problem = ci_secret_problem(CFG["repo"])
+        except RuntimeError as e:
+            problem = str(e)
+        check(f"Libraries pull tokens for CI set, under {CI_TOKEN_TTL_H} hours old", not problem,
+              f"optional, for Run CI with Libraries on: {problem}. Run ./kit ci-secrets", required=False)
     print("\nReady." if ok else "\nFix the items marked !! first.")
     return 0 if ok else 1
 
 
-def ci_secrets(ttl="72h"):
+def ci_secrets(ttl=f"{CI_TOKEN_TTL_H}h"):
     repo = CFG["repo"]
     print(f"This stores Chainguard Libraries pull tokens for {CFG['org']} as GitHub Actions secrets on {repo}:")
     print("  CHAINGUARD_JAVA_IDENTITY_ID, CHAINGUARD_JAVA_TOKEN, CHAINGUARD_PYTHON_IDENTITY_ID, CHAINGUARD_PYTHON_TOKEN")

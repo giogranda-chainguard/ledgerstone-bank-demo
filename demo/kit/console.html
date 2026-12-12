@@ -204,6 +204,40 @@ pre .p{color:var(--cob)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 .cve em{font-style:normal;font-weight:500;color:var(--mute);text-align:right}
 .cve em.h{color:var(--s1);font-weight:600}.cve em.c{color:var(--s0);font-weight:600}
 .cve em small{display:block;font-size:11px;font-weight:400;color:var(--mute)}
+/* Supply chain map: red where risk enters, green once the lane comes from Chainguard. Every color
+   also has a word on its chip, so the map reads without color too. */
+.smf{margin:12px 0 0}
+.smf svg{display:block;width:100%;height:auto;min-width:760px;font-family:Inter,system-ui,sans-serif}
+.smf figcaption{font-size:13px;color:var(--mute);margin-top:6px}
+.sm-risk{--st:var(--risk);--sti:light-dark(#fff,#1a0a06)}
+.sm-part{--st:var(--s2);--sti:#1a1205}
+.sm-ok{--st:var(--ok);--sti:light-dark(#fff,#04140a)}
+.smbg{fill:color-mix(in srgb,var(--st) 8%,var(--bg));stroke:color-mix(in srgb,var(--st) 45%,var(--bg));stroke-width:1.5}
+.smi{fill:var(--st)}
+.smg *{fill:none;stroke:var(--sti);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.sml1{font-size:11.5px;font-weight:600;letter-spacing:.08em;fill:var(--mute)}
+.sml2{font:600 19px "Space Grotesk",Inter,sans-serif;fill:var(--ink)}
+.sml3{font-size:13px;fill:var(--mute)}
+.sml4{font-size:13.5px;font-weight:600;fill:var(--st)}
+.sml5{font-size:12px;fill:var(--mute)}
+.sml6{font-size:12px;font-weight:600;fill:var(--st)}.sm-part .sml6{fill:var(--ink)}
+.smn{font:600 32px "Space Grotesk",Inter,sans-serif;fill:var(--st);font-variant-numeric:tabular-nums}
+.smn.big{font-size:46px}
+.smn .smw{fill:var(--mute);font-size:.56em}.smn .sma{fill:var(--mute);font-size:.5em}
+.sm-part .sml4,.sm-part .smn{fill:var(--ink)}
+.smc rect{fill:var(--st)}
+.smc text{font-size:11.5px;font-weight:700;letter-spacing:.06em;fill:var(--sti)}
+.sme0{fill:none;stroke:var(--st);stroke-width:3;opacity:.28}
+.sme1{fill:none;stroke:var(--st);stroke-width:3;stroke-dasharray:8 12;animation:smflow 1.1s linear infinite}
+.sme polygon{fill:var(--st)}
+.sme text{font:11.5px ui-monospace,Menlo,monospace;fill:var(--mute)}
+@keyframes smflow{to{stroke-dashoffset:-20}}
+@media(prefers-reduced-motion:reduce){.sme1{animation:none}}
+.smb rect{fill:var(--zone);stroke:var(--line);stroke-width:1.5}
+.smb circle{fill:var(--ink)}.smb polygon{fill:var(--bg)}
+.smb .t1{font:600 17px "Space Grotesk",Inter,sans-serif;fill:var(--ink)}.smb .t2{font-size:13px;fill:var(--mute)}
+.smsv{font:600 14px ui-monospace,Menlo,monospace;fill:var(--ink)}
+.smdv{stroke:var(--line);stroke-width:1}
 @media(max-width:900px){.kpis,.kpis.three{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.hero{grid-column:1/-1}}
 @media(max-width:760px){.svcs{grid-template-columns:minmax(0,1fr)}.wr{grid-template-columns:minmax(0,1fr) 5.5em}.wr .tr{grid-column:1/-1;grid-row:2}.wr .note{grid-column:1/-1}}
 @media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr)}}
@@ -481,8 +515,83 @@ function summaryHtml(base,cur,same){
     :`Same code: ${n(A.ch)} critical and high CVEs, against ${n(B.ch)} today.`;
   const who=A?(allOn(cur.toggles)?name:STEPS.filter(([k])=>cur.toggles[k]).map(x=>x[1]).join(' + ')):'';
   return `<section class="xs" aria-label="Before and after"><p class="eye">${A?`Today → ${esc(who)}`:'Today'}</p>
-  <p class="lede">${lede}</p>${kpiRow(B,A)}
+  <p class="lede">${lede}</p>${kpiRow(B,A)}${supplyMap(base,same?null:cur,true,who)}
   ${A?`<div class="chg">${changeHtml()}${stepsHtml(cur,B,A,name)}</div>`:''}</section>`;
+}
+
+// --- Supply chain map: where each part of the software comes from, red where risk enters ------
+// Three lanes (base images, libraries, CI actions) flow into the build, then production. Numbers
+// are critical or high CVEs from the scans, split by the part of the image they're in. On Before
+// and after each lane follows its switch; Actions changes CI only, so its lane has no CVE count.
+const SM_CHIP={risk:'✕  AT RISK',part:'◐  PARTLY SECURED',ok:'✓  SECURED'};
+const SM_ICON={
+  img:'<rect x="-11" y="-9" width="22" height="18" rx="2"/><path d="M-5 -9v18M0 -9v18M5 -9v18"/>',
+  lib:'<path d="M0 -11L10 -6V6L0 11L-10 6V-6Z M-10 -6L0 -1L10 -6 M0 -1V11"/>',
+  ci:'<circle cx="-6" cy="-7" r="3.5"/><circle cx="7" cy="7" r="3.5"/><path d="M-6 -3.5V2Q-6 7 -1 7H3.5"/>'};
+function partSums(r){
+  const o={base:0,deps:0,bkev:0,dkev:0,split:true};
+  for(const svc of SVCS){const p=r.services[svc].scan.parts;if(!p){o.split=false;continue}
+    o.base+=p.base.critical_high;o.deps+=p.deps.critical_high;o.bkev+=(p.base.exploit||{}).kev||0;o.dkev+=(p.deps.exploit||{}).kev||0}
+  return o;
+}
+// The image each service runs on, short: python:3.12, or python for cgr.dev/chainguard/python:latest.
+const runRefs=r=>[...new Set(SVCS.map(svc=>{const q=((r.supply||{})[svc]||{}).images||[],x=q[q.length-1];
+  return x?x.ref.replace('cgr.dev/chainguard/','').replace(/:latest$/,''):''}).filter(Boolean))].join(' · ');
+const smChip=(right,y,st)=>{const t=SM_CHIP[st],w=Math.round(t.length*7.6+22);
+  return `<g class="smc" transform="translate(${right-w},${y})"><rect width="${w}" height="26" rx="13"/><text x="${w/2}" y="17.5" text-anchor="middle">${t}</text></g>`};
+const smNum=(was,now,x,y,anchor='end',big)=>`<text class="smn${big?' big':''}" x="${x}" y="${y}" text-anchor="${anchor}">${was!=null&&was!==now?`<tspan class="smw">${n(was)}</tspan><tspan class="sma" dx="7">→</tspan><tspan dx="7">${n(now)}</tspan>`:n(now)}</text>`;
+const kevSub=(b,a,cmp)=>a?`${n(a)} exploited`:cmp&&b?'none exploited':'';
+function smLane(y,L){
+  const w=560;
+  return `<g class="sm-${L.state}" transform="translate(0,${y})"><rect class="smbg" width="${w}" height="124" rx="14"/>
+  <circle class="smi" cx="46" cy="48" r="24"/><g class="smg" transform="translate(46,48)">${SM_ICON[L.icon]}</g>
+  <text class="sml1" x="86" y="32">${esc(L.label)}</text><text class="sml2" x="86" y="57">${esc(L.source)}</text>
+  <text class="sml3" x="86" y="79">${esc(L.detail)}</text><text class="sml4" x="86" y="105">${esc(L.line)}</text>
+  ${smChip(w-16,16,L.state)}
+  ${L.now!=null?`${smNum(L.was,L.now,w-18,82)}<text class="sml5" x="${w-18}" y="99" text-anchor="end">critical or high</text>${L.sub?`<text class="sml6" x="${w-18}" y="115" text-anchor="end">${esc(L.sub)}</text>`:''}`:''}</g>`;
+}
+function smEdge(cy,ty,st,label){
+  const d=`M560 ${cy} C612 ${cy} 606 ${ty} 650 ${ty}`;
+  // The label goes on the side of the line the curve leaves from, so it never sits on the curve.
+  return `<g class="sme sm-${st}"><path class="sme0" d="${d}"/><path class="sme1" d="${d}"/><polygon points="650,${ty-6} 660,${ty} 650,${ty+6}"/><text x="572" y="${ty<cy?cy+20:cy-9}">${esc(label)}</text></g>`;
+}
+function supplyMap(base,cur,cmp,who){
+  if(!base)return '';
+  // Image lanes follow the build being shown (a switch whose build isn't here yet stays red); Actions follows its switch.
+  const t={...(cmp&&cur?cur.toggles:{}),actions:!!(cmp&&S.toggles&&S.toggles.actions)},now=cmp&&cur?cur:base,B=partSums(base),A=partSums(now),TB=totals(base),TA=totals(now);
+  if(!B.split||!A.split)return '';
+  const was=v=>cmp&&cur?v:null,lib=!t.libraries?'risk':t.remediated&&!A.dkev?'ok':'part';
+  const lanes=[
+    {icon:'img',label:'BASE IMAGES',state:t.containers?'ok':'risk',edge:'FROM',
+     source:t.containers?'Chainguard Containers':'Docker Hub',detail:(t.containers?'cgr.dev/chainguard: ':'')+runRefs(now),
+     line:t.containers?'Minimal, non-root, no shell':'Full operating system, with a shell',
+     was:was(B.base),now:A.base,sub:kevSub(B.bkev,A.bkev,cmp&&cur)},
+    {icon:'lib',label:'OPEN SOURCE LIBRARIES',state:lib,edge:'pip · mvn',
+     source:t.libraries?'Chainguard Libraries':'PyPI and Maven Central',
+     detail:t.libraries?'libraries.cgr.dev, built from source':'pypi.org · repo.maven.apache.org',
+     line:!t.libraries?'Anyone can publish, including malware':t.remediated?'Malware blocked; fixes on your versions':'Malware blocked; same versions, same CVEs',
+     was:was(B.deps),now:A.deps,sub:kevSub(B.dkev,A.dkev,cmp&&cur)},
+    {icon:'ci',label:'CI PIPELINE ACTIONS',state:t.actions?'ok':'risk',edge:'uses:',
+     source:t.actions?'Chainguard Actions':'GitHub Marketplace',
+     detail:t.actions?'chainguard-actions/*, pinned to commits':'Community actions, named by version tag',
+     line:t.actions?'Hardened; upstream changes checked first':'A moved tag runs new code with your secrets'}];
+  const st=lanes.map(l=>l.state),all=st.every(s=>s==='ok')?'ok':st.every(s=>s==='risk')?'risk':'part';
+  const ys=[0,158,316],ty=[180,220,260];
+  let g=lanes.map((L,i)=>smEdge(ys[i]+62,ty[i],L.state,L.edge)).join('')+lanes.map((L,i)=>smLane(ys[i],L)).join('');
+  g+=`<g class="smb" transform="translate(660,130)"><rect width="200" height="180" rx="16"/><circle cx="100" cy="52" r="24"/><polygon points="93,40 113,52 93,64"/>
+  <text class="t1" x="100" y="106" text-anchor="middle">Build and CI</text><text class="t2" x="100" y="128" text-anchor="middle">GitHub Actions</text><text class="t2" x="100" y="148" text-anchor="middle">${SVCS.length} container images</text></g>`;
+  g+=`<g class="sme sm-${all}"><path class="sme0" d="M860 220H930"/><path class="sme1" d="M860 220H930"/><polygon points="930,214 940,220 930,226"/><text x="899" y="210" text-anchor="middle">ships</text></g>`;
+  const ky=64+SVCS.length*24;
+  g+=`<g class="sm-${all}" transform="translate(940,70)"><rect class="smbg" width="260" height="300" rx="16"/><text class="sml1" x="22" y="34">IN PRODUCTION</text>
+  ${SVCS.map((s,i)=>`<text class="smsv" x="22" y="${64+i*24}">${esc(s)}</text>`).join('')}<line class="smdv" x1="22" x2="238" y1="${ky-6}" y2="${ky-6}"/>
+  ${smNum(was(TB.ch),TA.ch,22,ky+54,'start',true)}<text class="sml5" x="22" y="${ky+76}">critical or high CVEs</text>
+  ${TB.risk&&TA.risk?`${smNum(was(TB.kev),TA.kev,22,ky+118,'start')}<text class="sml5" x="22" y="${ky+138}">exploited in real attacks</text>`:''}
+  ${smChip(238,262,all)}</g>`;
+  const label=`Where the software comes from. ${lanes.map(l=>`${l.label.toLowerCase()}: ${l.source}, ${SM_CHIP[l.state].replace(/^\S+\s+/,'').toLowerCase()}`).join('; ')}. In production: ${n(TA.ch)} critical or high CVEs.`;
+  const cap=!cmp?`Today all three come straight from the public internet. Red marks where risk enters.`
+    :all==='risk'?'Turn on a switch to move a lane to Chainguard.'
+    :`Green lanes now come from Chainguard.${cur?` Numbers are critical or high CVEs: today → ${esc(who)}.`:''}`;
+  return `<h3 class="sh">Where the software comes from</h3><figure class="smf scroll"><svg viewBox="0 0 1200 440" role="img" aria-label="${esc(label)}">${g}</svg><figcaption>${cap}</figcaption></figure>`;
 }
 const diffHtml=t=>esc(t).split('\n').map(l=>{const c=l.startsWith('+++')||l.startsWith('---')||l.startsWith('@@')?'x':l.startsWith('+')?'p':l.startsWith('-')?'m':'';return c?`<span class="${c}">${l}</span>`:l}).join('\n');
 
@@ -572,7 +681,7 @@ function currentHtml(base){
   const B=totals(base);
   return `<section class="xs" aria-label="Current state"><p class="eye">${esc(S.config.customer)} today</p>
   <p class="lede">${n(B.ch)} critical and high CVEs${B.risk&&B.kev?`. ${n(B.kev)} being exploited in real attacks`:''}.</p>
-  ${kpiRow(B,null)}
+  ${kpiRow(B,null)}${supplyMap(base,null,false)}
   <h3 class="sh">The images</h3>${inventoryHtml(base)}</section>`;
 }
 
