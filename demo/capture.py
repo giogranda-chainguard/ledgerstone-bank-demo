@@ -68,6 +68,12 @@ def scan(image, pull=True):
         layers.setdefault(layer, {s: 0 for s in SEV})[sev] += 1
         part = part_of(m, added)
         parts[part]["counts"][sev] += 1
+        if sev in ("Critical", "High"):
+            a = m["artifact"]
+            pk = parts[part].setdefault("pkgs", {}).setdefault((a["name"], a["version"]), {
+                "pkg": a["name"], "ver": a["version"], "purl": a.get("purl") or "", "n": 0, "fixes": []})
+            pk["n"] += 1
+            pk["fixes"].append(first_fix(a["version"], (v.get("fix") or {}).get("versions") or []))
         ex = exploit_signals(m)
         if sev in ("Critical", "High") and len(top) < 400:
             top.append({"id": v["id"], "sev": sev, "pkg": m["artifact"]["name"], "ver": m["artifact"]["version"],
@@ -101,9 +107,42 @@ def scan(image, pull=True):
         "split": "layers" if added is not None else "package type",
         "parts": {p: {"total": sum(x["counts"].values()), "by_severity": x["counts"],
                       "critical_high": x["counts"]["Critical"] + x["counts"]["High"],
+                      "packages": package_summary(x.get("pkgs", {})),
                       "exploit": exploit_summary(x["vulns"])} for p, x in parts.items()},
         "scanner": scanner(data),
     }
+
+
+def vkey(s):
+    """A version as a tuple of numbers, for ordering: 10.1.55 -> (10, 1, 55)."""
+    return tuple(int(x) for x in re.findall(r"\d+", s)[:4])
+
+
+def upstream(ver):
+    """The upstream version a Chainguard build is of: 10.1.55-0.cgr.2 -> 10.1.55."""
+    return re.split(r"[-+]\d*\.?cgr", ver)[0]
+
+
+def first_fix(ver, versions):
+    """The first upstream version after this one that fixes a CVE, on the same major.minor
+    line when there is one (Tomcat 10.1.55 -> 10.1.56, not 11.0.2). None if no fix exists."""
+    cur = vkey(upstream(ver))
+    later = [v for v in versions if vkey(v) > cur]
+    same = [v for v in later if vkey(v)[:2] == cur[:2]]
+    pool = same or later
+    return min(pool, key=vkey) if pool else None
+
+
+def package_summary(pkgs):
+    """Critical and high findings per package, most first: how many, how many have no fix
+    upstream yet, and the upstream version that clears the rest (the latest first-fix)."""
+    out = []
+    for p in pkgs.values():
+        fixed = [f for f in p["fixes"] if f]
+        out.append({"pkg": p["pkg"], "ver": p["ver"], "purl": p["purl"], "n": p["n"],
+                    "no_fix": len(p["fixes"]) - len(fixed),
+                    "clear_at": max(fixed, key=vkey) if fixed else None})
+    return sorted(out, key=lambda x: (-x["n"], x["pkg"]))
 
 
 PARTS = ["base", "deps"]

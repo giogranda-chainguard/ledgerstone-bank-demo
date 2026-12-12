@@ -45,6 +45,19 @@ code,pre{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
 .b.ghost{border-color:var(--line);color:var(--ink)}
 .sp{flex:1}
 .acts{display:flex;gap:8px;margin-left:auto}
+/* The ⓘ disclosure: hidden detail, one click away. */
+details.info{margin:10px 0 0}
+details.info>summary{display:inline-flex;align-items:center;gap:8px;cursor:pointer;list-style:none;font:600 14px Inter,sans-serif;color:var(--bp);min-height:40px;padding:4px 2px;border-radius:6px}
+details.info>summary::-webkit-details-marker{display:none}
+details.info>summary:focus-visible{outline:3px solid var(--bp);outline-offset:2px}
+details.info .ii{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+details.info[open]>summary{color:var(--ink)}
+.infob{background:var(--zone);border-left:4px solid var(--bp);border-radius:0 8px 8px 0;padding:12px 18px 14px;font-size:14px;max-width:1000px}
+.infob p{margin:6px 0}.infob h4{margin:14px 0 4px;font:600 15px Poppins,Inter,sans-serif}
+.infob ol{margin:4px 0 0;padding-left:20px}.infob li{margin:4px 0}
+.infob code{font-size:12.5px;overflow-wrap:anywhere}
+.inv.pk td small{display:block;font-size:12px;color:var(--mute)}
+.sml7{font-size:11.5px;font-weight:600;fill:var(--mute)}
 /* Cost by period: grouped bars, Today (--wr) beside Chainguard (--wc), the pair validated in both modes. */
 .cg{margin:24px 0 4px}.cg h3{font-size:17px}.cg .meta{margin:2px 0 8px;font-size:13px}.cg .legend{margin:0 0 4px}
 .cg svg{display:block;width:100%;height:auto;min-width:640px;font-family:Inter,system-ui,sans-serif}
@@ -460,16 +473,22 @@ function partHtml(k,res,svc,p,max){
   <div class="big"><div><b>${n(x.critical_high)}</b><span>critical or high</span></div><div><b>${n(x.total)}</b><span>findings in total</span></div></div>
   ${tiles(e)}
   ${sevBar(x.by_severity,max)}
-  ${x.total?cveList(top):'<p class="meta">No findings in this part.</p>'}</div>`;
+  ${x.total?cveList(top,p==='deps'&&cgLibs(res,svc)):'<p class="meta">No findings in this part.</p>'}</div>`;
 }
+// Did this build's libraries come from Chainguard? Then every package in its dependencies did.
+const cgLibs=(res,svc)=>String(((((res||{}).supply||{})[svc]||{}).libraries||{}).source||'').startsWith('Chainguard');
+// A Chainguard remediated build carries a cgr suffix: 10.1.55-0.cgr.2 is upstream 10.1.55, revision 2.
+const CGR=/[-+]\d*\.?cgr\.\d+$/;
+const cgTag=v=>CGR.test(v)?'<span class="from cg" title="Chainguard’s build of this version, with its CVE fixes added">Chainguard, remediated</span>'
+  :'<span class="from cg" title="Built from source by Chainguard: the same version, so the same CVEs">Chainguard build</span>';
 // Links open in a new tab so the console stays where it is.
 const EXT='target="_blank" rel="noopener"';
 const cveUrl=c=>/^CVE-/.test(c.id)?`https://nvd.nist.gov/vuln/detail/${encodeURIComponent(c.id)}`:c.advisory||(/^GHSA-/.test(c.id)?`https://github.com/advisories/${encodeURIComponent(c.id)}`:'');
 const kevUrl=id=>`https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=${encodeURIComponent(id)}`;
 const cvssTxt=v=>v==null?'–':Number(v).toFixed(1);
-function cveRow(c){
+function cveRow(c,cg){
   const u=cveUrl(c),id=`<code>${esc(c.id)}</code>`;
-  return `<div class="cve"><span>${u?`<a href="${esc(u)}" ${EXT} title="${esc(c.summary||'Open the advisory')}">${id}</a>`:id}${c.kev?`<a class="tag" href="${esc(kevUrl(c.id))}" ${EXT} title="Open CISA's KEV entry">KEV</a>`:''}</span><span><code>${esc(c.pkg)}</code> <code class="v">${esc(c.ver)}</code></span><span class="num">${cvssTxt(c.cvss)}</span><span class="num">${c.epss!=null?pct(c.epss):'–'}</span>${sevCell(c)}</div>`;
+  return `<div class="cve"><span>${u?`<a href="${esc(u)}" ${EXT} title="${esc(c.summary||'Open the advisory')}">${id}</a>`:id}${c.kev?`<a class="tag" href="${esc(kevUrl(c.id))}" ${EXT} title="Open CISA's KEV entry">KEV</a>`:''}</span><span><code>${esc(c.pkg)}</code> <code class="v">${esc(c.ver)}</code>${cg?cgTag(c.ver):''}</span><span class="num">${cvssTxt(c.cvss)}</span><span class="num">${c.epss!=null?pct(c.epss):'–'}</span>${sevCell(c)}</div>`;
 }
 // grype's severity, colored only when it counts (critical, high). Debian and Ubuntu rate CVEs for their own
 // packages, sometimes far below NVD (an exploited CVE rated Negligible), so the rating names who gave it.
@@ -479,11 +498,11 @@ function sevCell(c){
   return `<em class="${cls}"${who?` title="${who}'s own rating for its package${c.cvss!=null?`; CVSS base score ${cvssTxt(c.cvss)}`:''}"`:''}>${esc(c.sev)}${who?`<small>${who}</small>`:''}</em>`;
 }
 // Highest risk first (KEV, then grype's risk score): five shown, the rest one click away.
-function cveList(top){
+function cveList(top,cg){
   if(!top.length)return '';
   const hd='<div class="cve hd"><span>CVE (opens the advisory)</span><span>Package</span><span class="num">CVSS</span><span class="num">EPSS</span><span class="num">Severity</span></div>';
-  const rest=top.slice(5);
-  return `<div class="cves">${hd}${top.slice(0,5).map(cveRow).join('')}${rest.length?`<details class="more"><summary>${rest.length} more, by risk</summary>${rest.map(cveRow).join('')}</details>`:''}</div>`;
+  const rest=top.slice(5),row=c=>cveRow(c,cg);
+  return `<div class="cves">${hd}${top.slice(0,5).map(row).join('')}${rest.length?`<details class="more"><summary>${rest.length} more, by risk</summary>${rest.map(row).join('')}</details>`:''}</div>`;
 }
 // Expected exploits: one decimal from 1 up, two below, so 0.52 doesn't read as 1.
 const xp=v=>{v=Number(v||0);return v>=1?v.toFixed(1):v.toFixed(2)};
@@ -633,8 +652,35 @@ function summaryHtml(base,cur,same){
     :`Same code: ${n(A.ch)} critical and high CVEs, against ${n(B.ch)} today.`;
   const who=A?(allOn(cur.toggles)?name:STEPS.filter(([k])=>cur.toggles[k]).map(x=>x[1]).join(' + ')):'';
   return `<section class="xs" aria-label="Before and after"><p class="eye">${A?`Today → ${esc(who)}`:'Today'}</p>
-  <p class="lede">${lede}</p>${kpiRow(B,A)}${supplyMap(base,same?null:cur,true,who)}
+  <p class="lede">${lede}</p>${kpiRow(B,A)}${supplyMap(base,same?null:cur,true,who)}${A?libInfo(base,cur):''}
   ${A?`<div class="chg">${changeHtml()}${stepsHtml(cur,B,A,name)}</div>`:''}</section>`;
+}
+// "Why do N remain?": hidden until the ⓘ is pressed. Shown once Libraries is on and critical or high
+// CVEs are left in the libraries. Says where the libraries come from, what each product does to CVEs,
+// which packages hold the rest, and how to clear them. Package rows need a scan from ./kit rescan.
+const INFO_I='<svg class="ii" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.5"/><path d="M10 9v5.2M10 5.9v.2"/></svg>';
+function libInfo(base,cur){
+  const t=(cur&&cur.toggles)||{};if(!t.libraries)return '';
+  const B=partSums(base),A=partSums(cur);if(!A.split||!A.deps)return '';
+  const lo=S.results[vkey({...t,remediated:false})],L=t.remediated&&lo&&lo.services?partSums(lo):null,from=L&&L.split?L.deps:B.deps;
+  const have=SVCS.every(svc=>(cur.services[svc].scan.parts.deps||{}).packages);
+  const rows=have?SVCS.flatMap(svc=>cur.services[svc].scan.parts.deps.packages.map(p=>({...p,svc}))).sort((a,b)=>b.n-a.n):[];
+  const mvn=p=>{const m=/^pkg:maven\/([^/]+)\/([^@]+)@/.exec(p.purl||'');return m?`chainctl libraries packages versions maven:${m[1]}:${m[2]}`:''};
+  const ex=rows.map(mvn).find(Boolean)||'chainctl libraries packages versions maven:org.apache.tomcat.embed:tomcat-embed-core';
+  const fix=p=>p.clear_at?`${esc(p.clear_at)}${p.no_fix?`<small>${n(p.no_fix)} not fixed upstream yet</small>`:''}`:'<span class="meta">not fixed upstream yet</span>';
+  const table=have?`<div class="scroll"><table class="inv pk"><thead><tr><th scope="col">Package</th><th scope="col">Version in the image</th><th scope="col">What it is</th><th scope="col" class="n">Critical or high</th><th scope="col">Fixed upstream in</th></tr></thead><tbody>
+    ${rows.map(p=>`<tr><th scope="row"><code>${esc(p.pkg)}</code><small>${esc(p.svc)}</small></th><td><code>${esc(p.ver)}</code></td><td>${CGR.test(p.ver)?'Chainguard remediated build':'Chainguard build, same version'}</td><td class="n">${n(p.n)}</td><td>${fix(p)}</td></tr>`).join('')}</tbody></table></div>`
+    :'<p class="meta">Run <code>./kit rescan</code> to list the packages these are in.</p>';
+  return `<details class="info"><summary>${INFO_I}Why ${n(A.deps)} critical or high remain in the libraries</summary><div class="infob">
+  <p><b>Every library here comes from Chainguard.</b> The builds resolve every Maven jar and pip package through <code>libraries.cgr.dev</code>; nothing comes from Maven Central or PyPI.${t.remediated?' You can see it in the versions: one ending in <code>-0.cgr.N</code> is a Chainguard remediated build.':''}</p>
+  <p><b>Chainguard Libraries builds the version you pin, from source.</b> Same version, same code, same CVEs. It removes the risk of malware and tampered packages, not CVEs${L&&L.split?`: on its own it leaves ${n(L.deps)} critical or high`:''}.</p>
+  ${t.remediated?`<p><b>Remediated libraries adds Chainguard’s fixes to those same versions, without an upgrade.</b> That took ${n(from)} → ${n(A.deps)}. In <code>-0.cgr.N</code>, N is the build’s revision, and a later revision can fix more. Each build fixes the CVEs Chainguard lists for it in its public VEX feed, not every CVE in that version. grype reads that feed, so the CVEs a build fixes are already off the count.</p>`
+    :`<p><b>Remediated libraries</b> adds Chainguard’s fixes to these same versions, without an upgrade. Turn it on to see how many it removes.</p>`}
+  <p><b>What’s left is fixed only in newer upstream versions, or not fixed upstream yet.</b></p>${table}
+  <h4>How to clear them</h4><ol>
+  <li>${t.remediated?`Pin a newer remediated build of the same version, when Chainguard publishes one. <code>${esc(ex)}</code> lists a package’s builds.`:'Turn on Remediated libraries: Chainguard’s fixes on the versions you already pin.'}</li>
+  <li>Upgrade to the version under “Fixed upstream in”. Chainguard Libraries builds that version from source too, so the source stays trusted. It’s a planned upgrade on the team’s schedule, not an emergency patch.</li>
+  <li>Where there’s no fix upstream yet, only that fix removes the CVE. Track it, and check whether the vulnerable code can be reached at all.</li></ol></div></details>`;
 }
 
 // --- Supply chain map: where the software comes from, and how it reaches production ----------
@@ -666,7 +712,7 @@ function smLane(y,L){
   <text class="sml3" x="68" y="74">${esc(L.detail)}</text>
   ${smChip(w-14,12,L.state)}
   ${L.now!=null?`${smNum(L.was,L.now,w-16,74)}<text class="sml5" x="${w-16}" y="93" text-anchor="end">critical or high${L.sub?`<tspan class="sml6"> · ${esc(L.sub)}</tspan>`:''}</text>`:''}
-  <text class="sml4" x="20" y="111">${esc(L.line)}</text></g>`;
+  <text class="sml4" x="20" y="111">${esc(L.line)}</text>${L.rest?`<text class="sml7" x="${w-16}" y="111" text-anchor="end">${esc(L.rest)}</text>`:''}</g>`;
 }
 // A straight, animated flow line ending in an arrow at x2. lx moves the label off the midpoint.
 function smLine(x1,x2,y,st,label,lx){
@@ -685,6 +731,8 @@ function supplyMap(base,cur,cmp,who){
   if(!B.split||!A.split)return '';
   const P=PL(),am=String(P.artifact_manager||'').trim(),scan=String(P.scanner||'').trim(),blocks=!!P.scanner_blocks,reg=String(P.registry||'').trim()||'Container registry',dep=String(P.deploy||'').trim();
   const was=v=>cmp&&cur?v:null,lib=!t.libraries?'risk':t.remediated&&!A.dkev?'ok':'part';
+  // With Remediated on: how many CVEs Chainguard's fixes took out, and how many wait on a newer version.
+  const rem=cmp&&cur&&t.libraries&&t.remediated,libFixed=rem?Math.max(0,B.deps-A.deps):0;
   const lanes=[
     {icon:'img',label:'BASE IMAGES',state:t.containers?'ok':'risk',edge:'FROM',
      source:t.containers?'Chainguard Containers':'Docker Hub',detail:t.containers?'cgr.dev/chainguard':'Public image tags',
@@ -693,7 +741,8 @@ function supplyMap(base,cur,cmp,who){
     {icon:'lib',label:'LIBRARIES',state:lib,edge:'pip/mvn',
      source:t.libraries?'Chainguard Libraries':'PyPI, Maven Central',
      detail:t.libraries?'libraries.cgr.dev':'Prebuilt by anyone',
-     line:!t.libraries?'Anyone can publish, including malware':t.remediated?'Built from source, CVEs fixed':'Built from source; same CVEs',
+     line:!t.libraries?'Anyone can publish, including malware':t.remediated?(libFixed?`${n(libFixed)} CVEs fixed, same versions`:'Built from source, fixes added'):'Built from source; same CVEs',
+     rest:rem&&A.deps?`${n(A.deps)} need an upgrade`:'',
      was:was(B.deps),now:A.deps,sub:kevSub(B.dkev,A.dkev,cmp&&cur)},
     {icon:'ci',label:'CI ACTIONS',state:t.actions?'ok':'risk',edge:'uses:',
      source:t.actions?'Chainguard Actions':'GitHub Marketplace',
