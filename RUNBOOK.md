@@ -390,7 +390,7 @@ chainctl actions discover .
 
 **Ask any vendor:** "Pinning is free. What do you do about the code we pinned, and about every upstream change after it?" go/pov-differentiation, Actions tab, has the "security beyond SHA pinning" and "transitive dependency" tests.
 
-### 0:58 to 1:10: Station 4, the laptop: Chainguard Workspaces and Agent Skills (slide 15, then live)
+### 0:58 to 1:10: Station 4, the coding agent: Chainguard Workspaces and Agent Skills (slide 15, then live)
 
 **Before, live.** In Terminal A, the laptop:
 
@@ -571,3 +571,7 @@ Don't merge any pull request the Chainguard App opens on this repo (`main` is th
 **"What can the session's Chainguard identity do?"** By default, `chainctl` in the session acts as you, through a delegation from your laptop that works only while you're attached. To show a narrower setup, turn it off from the session's Credentials screen (Ctrl+], then Credentials), or with `chainctl develop creds SESSION --revoke chainguard`.
 
 **"What does reach.sh actually do?"** It checks whether credential files exist, whether `gh` will hand out a token, whether ssh-agent holds keys, and how many environment variables are named like a secret. It prints names and counts only, and never prints, copies or sends a secret.
+
+**"How do you secure developer machines?"** We don't, and don't claim to: laptops stay with the bank's endpoint team. What changes is what runs where the keys are. **Say:** "The coding agent, and every package and skill it pulls in, runs in a Workspaces VM. The real tokens stay outside it, so anything malicious that gets in finds placeholders. Your endpoint controls still cover the laptop." Don't offer to assess their endpoint setup.
+
+**"Where does the code come from, then?"** **Say:** "It's yours: written by your engineers and their agents, reviewed in your pull requests, built in your CI. We change the open source it depends on, in Stations 1 to 3, and where the agent that helps write it runs, in Station 4. Code review stays with you."
