@@ -15,7 +15,8 @@ Usage (from the repo root):
 
 BUILD_APPS=1 builds the `after` images too, which needs Chainguard Libraries
 credentials: export ORG, then `source demo/pull-tokens.sh` first.
-Stdlib only. Needs docker, grype and gh on PATH.
+Stdlib only. Needs docker, grype and gh on PATH. With chainctl signed in, the package
+rows also say whether Chainguard Libraries builds each fix version.
 """
 import csv, datetime as dt, glob, json, os, re, shutil, subprocess, sys, tempfile
 
@@ -135,14 +136,39 @@ def first_fix(ver, versions):
 
 def package_summary(pkgs):
     """Critical and high findings per package, most first: how many, how many have no fix
-    upstream yet, and the upstream version that clears the rest (the latest first-fix)."""
+    upstream yet, the upstream version that clears the rest (the latest first-fix), and
+    whether Chainguard Libraries builds that version (None when chainctl can't say)."""
     out = []
     for p in pkgs.values():
         fixed = [f for f in p["fixes"] if f]
+        clear = max(fixed, key=vkey) if fixed else None
+        built = chainguard_builds(p["purl"]) if clear else None
         out.append({"pkg": p["pkg"], "ver": p["ver"], "purl": p["purl"], "n": p["n"],
-                    "no_fix": len(p["fixes"]) - len(fixed),
-                    "clear_at": max(fixed, key=vkey) if fixed else None})
+                    "no_fix": len(p["fixes"]) - len(fixed), "clear_at": clear,
+                    "clear_at_on_chainguard": None if built is None else clear in built})
     return sorted(out, key=lambda x: (-x["n"], x["pkg"]))
+
+
+_BUILDS = {}
+
+
+def chainguard_builds(purl):
+    """The versions of a package Chainguard Libraries builds from source (not its remediated
+    builds), from chainctl. None when chainctl isn't installed, isn't signed in, or doesn't
+    know the package. pkg:maven/g/a@v -> maven:g:a, pkg:pypi/n@v -> pypi:n."""
+    m = re.match(r"pkg:(maven|pypi)/([^@?#]+)", purl or "")
+    if not m:
+        return None
+    name = f"{m.group(1)}:{m.group(2).replace('/', ':')}"
+    if name not in _BUILDS:
+        try:
+            r = run(["chainctl", "libraries", "packages", "versions", name, "-o", "json"], check=False, timeout=90)
+            items = json.loads(r.stdout).get("items") if r.returncode == 0 else None
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            items = None
+        _BUILDS[name] = None if items is None else {
+            i["version"] for i in items if i.get("sourceType") == "SOURCE_TYPE_INTERNAL"}
+    return _BUILDS[name]
 
 
 PARTS = ["base", "deps"]
