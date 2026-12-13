@@ -410,18 +410,18 @@ pre .p{color:var(--bp)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=v=>Number(v||0).toLocaleString();
 const SEV=['Critical','High','Medium','Low','Negligible','Unknown'],SC=['var(--s0)','var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s4)'];
-const SW=[['containers','Chainguard Containers','base images'],['libraries','Chainguard Libraries','libraries built from source'],['remediated','Remediated libraries','CVE fixes, same versions'],['actions','Chainguard Actions','GitHub Actions in CI']];
+const SW=[['containers','Chainguard Containers','base images'],['libraries','Chainguard Libraries','libraries built from source'],['remediated','Remediated libraries','CVE fixes, same release lines'],['actions','Chainguard Actions','GitHub Actions in CI']];
 // The product each switch belongs to, for its icon. Remediated is part of Libraries.
 const SW_ICON={containers:'containers',libraries:'libraries',remediated:'libraries',actions:'actions'};
 // What each switch shows: the product icon says Chainguard, so the words don't have to.
-const SW_SHORT={containers:['Containers','base images'],libraries:['Libraries','built from source'],remediated:['Remediated','fixed, same versions'],actions:['Actions','GitHub Actions in CI']};
+const SW_SHORT={containers:['Containers','base images'],libraries:['Libraries','built from source'],remediated:['Remediated','fixed, same lines'],actions:['Actions','GitHub Actions in CI']};
 const icon=(k,cls='ic')=>`<svg class="${cls}" aria-hidden="true" focusable="false"><use href="#ic-${k}"/></svg>`;
 const SVCS=['payments-api','fraud-scoring'];
 const SVC_DESC={'payments-api':'Payments API · Java, Spring Boot','fraud-scoring':'Fraud scoring · Python, Flask'};
 // Order the products add up in, for the "where the reduction comes from" chart. Actions changes CI only.
 const STEPS=[['containers','Chainguard Containers','New base images: the operating system packages and language runtime'],
   ['libraries','Chainguard Libraries','The same library versions, built from source by Chainguard'],
-  ['remediated','Remediated libraries','CVE fixes added to the versions the team already pins']];
+  ['remediated','Remediated libraries','CVE fixes on the release lines the team already uses']];
 const vkey=t=>['containers','libraries','remediated'].map(k=>k[0]+(t[k]?1:0)).join('-');
 const allOn=t=>!!(t&&t.containers&&t.libraries&&t.remediated);
 const curName=r=>allOn(r&&r.toggles)?'With Chainguard':'This build';
@@ -683,8 +683,8 @@ function summaryHtml(base,cur,same){
   ${A?`<div class="chg">${changeHtml()}${stepsHtml(cur,B,A,name)}</div>`:''}</section>`;
 }
 // "Why do N remain?": hidden until the ⓘ is pressed. Shown once Libraries is on and critical or high
-// CVEs are left in the libraries. One bar splits the CVEs from before Chainguard's fixes into fixed on
-// the pinned version, fixed upstream only in a later release, and no fix on the pinned line; then the
+// CVEs are left in the libraries. One bar splits the CVEs from before Chainguard's fixes into fixed by
+// Chainguard builds on the lines in use, fixed upstream only in a later release, and no fix on the line; then the
 // packages that hold the rest. Package rows need a scan from ./kit rescan.
 const INFO_I='<svg class="ii" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.5"/><path d="M10 9v5.2M10 5.9v.2"/></svg>';
 function libInfo(base,cur){
@@ -694,28 +694,29 @@ function libInfo(base,cur){
   const deps=svc=>cur.services[svc].scan.parts.deps||{};
   const have=SVCS.every(svc=>deps(svc).packages),exp=SVCS.every(svc=>deps(svc).exploit);
   const rows=have?SVCS.flatMap(svc=>deps(svc).packages.map(p=>({...p,svc}))).sort((a,b)=>b.n-a.n):[];
-  // The three buckets: fixed on the pinned version by remediated builds, fixed upstream only in a
-  // later release, and no fix listed for the pinned release line.
+  // The three buckets: fixed by Chainguard's remediated builds on the release lines in use (the same
+  // version, or a newer patch release on that line), fixed upstream only in a later release, and no
+  // fix listed for the release line in use.
   const g=t.remediated?Math.max(0,from-A.deps):0,x=rows.reduce((s,p)=>s+p.no_fix,0),a=have?A.deps-x:0,total=g+A.deps;
   const seg=(c,v,lab)=>v?`<span class="${c}" style="flex:${v} 1 0" title="${esc(lab)}">${n(v)}</span>`:'';
-  const labA=t.remediated?'fixed upstream, not yet on your version':'fixed in a newer upstream release',labX='with no fix listed for your release line';
-  const bar=`<div class="lb" role="img" aria-label="${n(total)} critical or high: ${g?`${n(g)} fixed on the version you run, `:''}${have?`${n(a)} ${labA}, ${n(x)} ${labX}`:`${n(A.deps)} left`}">${seg('g',g,'fixed on the version you run')}${have?seg('a',a,labA)+seg('x',x,labX):seg('x',A.deps,'left')}</div>`;
+  const labG='fixed by Chainguard builds on your release lines',labA='fixed upstream in a newer release',labX='with no fix listed for your release line';
+  const bar=`<div class="lb" role="img" aria-label="${n(total)} critical or high: ${g?`${n(g)} ${labG}, `:''}${have?`${n(a)} ${labA}, ${n(x)} ${labX}`:`${n(A.deps)} left`}">${seg('g',g,labG)}${have?seg('a',a,labA)+seg('x',x,labX):seg('x',A.deps,'left')}</div>`;
   const leg=(c,v,lab,txt)=>`<div><b><span class="chip ${c}" aria-hidden="true"></span>${n(v)} ${lab}</b><p>${txt}</p></div>`;
-  const legend=`<div class="lg">${g?leg('g',g,'fixed on the version you run','Chainguard added the fixes to the exact versions you pin. No upgrade.'):''}
-    ${have?leg('a',a,labA,t.remediated?'The project fixed them in a later release. Ask Chainguard to add those fixes to your version, or take the release on your schedule.':'The project fixed them in a later release. Turn on Remediated libraries to see how many Chainguard fixes on the versions you pin.')
-      +leg('x',x,labX,'Your scanner lists no fix on your release line. Some are fixed on newer lines; bringing those back is a request Chainguard checks first.'):''}</div>`;
+  const legend=`<div class="lg">${g?leg('g',g,labG,'Chainguard remediated builds on the release lines you already use: some are your exact version with fixes added, others a newer patch release on the same line. A small move, but test it.'):''}
+    ${have?leg('a',a,labA,t.remediated?'The project fixed them in a later release. Chainguard keeps a few patch lines per library fixed: the latest release, plus the newest release of older major lines. The patch line for your major line usually carries these fixes; test the move, as it can include breaking changes.':'The project fixed them in a later release. Turn on Remediated libraries to see how many Chainguard’s builds fix on your release lines.')
+      +leg('x',x,labX,'Your scanner lists no fix on your release line. Some are fixed on newer lines; check whether Chainguard keeps a patch line on yours.'):''}</div>`;
   const line=v=>{const m=/^(\d+)\.(\d+)/.exec(v.replace(CGR,''));return m?`${m[1]}.${m[2]}`:'this line'};
   const fixed=p=>p.clear_at?`<code>${esc(p.clear_at)}</code>${p.no_fix?`<small>${n(p.no_fix)} with no fix listed</small>`:''}`:`No fix listed on ${esc(line(p.ver))}`;
   const onCg=p=>!p.clear_at||p.clear_at_on_chainguard==null?'<td class="meta">–</td>':p.clear_at_on_chainguard?'<td class="yes">Yes</td>':'<td class="notyet">Not yet</td>';
   const table=have?`<h4>The ${n(A.deps)} left, by package</h4><div class="scroll"><table class="inv pk"><thead><tr><th scope="col">Package</th><th scope="col">Version you run</th><th scope="col" class="n">Left</th><th scope="col">Fixed upstream in</th><th scope="col">Available from Chainguard?</th></tr></thead><tbody>
-    ${rows.map(p=>`<tr><th scope="row"><span class="chip ${p.clear_at?'a':'x'}" aria-hidden="true"></span><code>${esc(p.pkg)}</code><small>${esc(p.svc)}</small></th><td><code>${esc(p.ver)}</code><small>${CGR.test(p.ver)?'your version, with fixes added':'your version, built from source'}</small></td><td class="n">${n(p.n)}</td><td>${fixed(p)}</td>${onCg(p)}</tr>`).join('')}</tbody></table></div>`
+    ${rows.map(p=>`<tr><th scope="row"><span class="chip ${p.clear_at?'a':'x'}" aria-hidden="true"></span><code>${esc(p.pkg)}</code><small>${esc(p.svc)}</small></th><td><code>${esc(p.ver)}</code><small>${CGR.test(p.ver)?'Chainguard remediated build':'built from source'}</small></td><td class="n">${n(p.n)}</td><td>${fixed(p)}</td>${onCg(p)}</tr>`).join('')}</tbody></table></div>`
     :'<p class="meta">Run <code>./kit rescan</code> to list the packages these are in.</p>';
   const kev=exp?`<p><b>${A.dkev?`${n(A.dkev)} of the ${n(A.deps)} left ${A.dkev===1?'is':'are'}`:`None of the ${n(A.deps)} left is`} on CISA’s list of CVEs exploited in real attacks.</b></p>`:'';
   return `<details class="info"><summary>${INFO_I}Why ${n(A.deps)} critical or high remain in the libraries</summary><div class="infob">
   <h4>${n(total)} critical or high in the libraries today. Here’s where each one went.</h4>${bar}${legend}${kev}
   <p class="meta">Every library here comes from Chainguard, built from source through <code>libraries.cgr.dev</code>, so none of them is a tampered or malicious upload. Building from source doesn’t change a version’s CVEs${t.remediated?'; remediated builds do':'; Remediated libraries does'}.</p>
   ${table}
-  <p class="meta">${t.remediated?'A version ending in <code>-0.cgr.N</code> is a Chainguard remediated build: your version, with Chainguard’s fixes added. Your scanner learns which CVEs each build fixes from Chainguard’s public VEX feed, so they’re already off the count. ':''}<b>Staying on your version?</b> Send us this list and we’ll backport what we can, and say which we can’t.</p></div></details>`;
+  <p class="meta">${t.remediated?'A version ending in <code>-0.cgr.N</code> is a Chainguard remediated build: that release, with Chainguard’s fixes added. Your scanner learns which CVEs each build fixes from Chainguard’s public VEX feed, so they’re already off the count. ':''}<b>Can’t move off a version?</b> Chainguard fixes critical and high CVEs on up to three patch lines per library. If none fits a version you’re blocked on, your account team reviews the case.</p></div></details>`;
 }
 
 // --- Supply chain map: where the software comes from, and how it reaches production ----------
@@ -776,7 +777,7 @@ function supplyMap(base,cur,cmp,who){
     {icon:'lib',label:'LIBRARIES',state:lib,edge:'pip/mvn',
      source:t.libraries?'Chainguard Libraries':'PyPI, Maven Central',
      detail:t.libraries?'libraries.cgr.dev':'Prebuilt by anyone',
-     line:!t.libraries?'Anyone can publish, including malware':t.remediated?(libFixed?`${n(libFixed)} CVEs fixed, same versions`:'Built from source, fixes added'):'Built from source; same CVEs',
+     line:!t.libraries?'Anyone can publish, including malware':t.remediated?(libFixed?`${n(libFixed)} CVEs fixed, same release lines`:'Built from source, fixes added'):'Built from source; same CVEs',
      rest:rem&&A.deps?`${n(A.deps)} still open`:'',
      was:was(B.deps),now:A.deps,sub:kevSub(B.dkev,A.dkev,cmp&&cur)},
     {icon:'ci',label:'CI ACTIONS',state:t.actions?'ok':'risk',edge:'uses:',

@@ -256,12 +256,12 @@ def pom_xml(cfg, t, base):
                        f"<version>{rem}</version>\n    <relativePath/>", 1)
     # The remediated parent fixes Spring Boot's own modules. The libraries it
     # manages (Tomcat, Jackson, ...) keep their upstream versions unless the pom
-    # names a remediated build of the same version: Boot's version properties
-    # where Boot has one, a dependencyManagement entry where it doesn't.
+    # names a remediated build on the same release line (kit.ini): Boot's version
+    # properties where Boot has one, a dependencyManagement entry where it doesn't.
     props = "".join(f"    <{k}>{v}</{k}>\n" for k, v in cfg["remediated_properties"])
     if props:
         out = out.replace("  </properties>\n",
-                          "    <!-- Remediated builds of the same versions, from java-remediated -->\n"
+                          "    <!-- Remediated builds on the same release lines, from java-remediated -->\n"
                           f"{props}  </properties>\n", 1)
     pins = ""
     for ga, v in cfg["remediated_pins"]:
