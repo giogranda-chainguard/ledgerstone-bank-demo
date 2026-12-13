@@ -64,6 +64,20 @@ details.info[open]>summary{color:var(--ink)}
 .lb .g,.chip.g{background:var(--ok);color:var(--bg)}.lb .a,.chip.a{background:#F8C222;color:#0D161C}.lb .x,.chip.x{background:#9EA2A4;color:#0D161C}
 .lg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 24px;margin:0 0 8px}
 .lg b{display:flex;align-items:flex-start;font:600 15px/21px Poppins,Inter,sans-serif}.lg .chip{margin-top:4.5px}.lg p{margin:2px 0 0;color:var(--mute);font-size:13.5px}
+.lb>button{all:unset;box-sizing:border-box;min-width:34px;padding:0 12px;cursor:pointer;transition:opacity .15s}.lb>button+button{border-left:2px solid var(--zone)}
+.lb>button:hover{filter:brightness(1.08)}.lb>button:focus-visible{outline:3px solid var(--bp);outline-offset:-3px}
+.lb.f>button:not(.on){opacity:.3}.lb>button.on{box-shadow:inset 0 -4px 0 var(--ink)}
+.lg .lgi{all:unset;box-sizing:border-box;display:block;align-self:start;cursor:pointer;border-radius:6px;padding:6px 8px;margin:-6px -8px;transition:opacity .15s,background .15s}
+.lg .lgi:hover{background:light-dark(#EDE8FD,#252E35)}.lg .lgi:focus-visible{outline:3px solid var(--bp)}
+.lg.f .lgi:not(.on){opacity:.45}.lg .lgi.on{background:light-dark(#EDE8FD,#252E35)}
+.infob .lnk{all:unset;cursor:pointer;color:var(--bp);font:500 13px Inter,sans-serif;text-decoration:underline;text-underline-offset:2px;margin-left:10px}.infob .lnk:focus-visible{outline:2px solid var(--bp)}
+.inv.pk .exp{all:unset;cursor:pointer;border-radius:3px}.inv.pk tbody th{white-space:nowrap}.inv.pk .exp::after{content:'▸';display:inline-block;margin-left:6px;color:var(--mute);font-size:11px;transition:transform .15s}
+.inv.pk .exp[aria-expanded="true"]::after{transform:rotate(90deg)}.inv.pk .exp:hover code{text-decoration:underline}.inv.pk .exp:focus-visible{outline:2px solid var(--bp);outline-offset:2px}
+.inv.pk td.mute{color:var(--mute)}.inv.pk td.yes small,.inv.pk td.notyet small{font-weight:400}.inv.pk td small code{font-size:11.5px}
+.inv.pk tr.cvr td{background:var(--bg);padding:6px 10px 10px 28px}
+.cvl{list-style:none;margin:0;padding:0;font-size:13px}.cvl li{margin:0;padding:4px 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.cvl li:last-child{border-bottom:0}
+.cvl a code{color:var(--bp)}.cvl .mute{color:var(--mute)}.cvl .sv{font-weight:600}.cvl .sv.c{color:var(--s0)}.cvl .sv.h{color:light-dark(#65220B,#F85722)}
+.cvl .nw{font:600 11px Inter,sans-serif;padding:1px 6px;border-radius:9px;border:1px solid var(--mute);color:var(--mute)}
 .sml7{font-size:11.5px;font-weight:600;fill:var(--mute)}
 /* Cost by period: grouped bars, Today (--wr) beside Chainguard (--wc), the pair validated in both modes. */
 .cg{margin:24px 0 4px}.cg h3{font-size:17px}.cg .meta{margin:2px 0 8px;font-size:13px}.cg .legend{margin:0 0 4px}
@@ -134,7 +148,7 @@ pre .p{color:var(--bp)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 .rk b{display:block;font:600 clamp(22px,2.6vw,32px)/1.1 Poppins,Inter,sans-serif;font-variant-numeric:tabular-nums}
 .rk b.hot{color:var(--s0)}
 .rk span{font-size:12px;color:var(--mute);line-height:1.25;display:block}
-.cve .tag{text-decoration:none;display:inline-block;font:600 11px Inter,sans-serif;padding:1px 6px;border-radius:9px;background:var(--s0);color:light-dark(#fff,#0D161C);margin-left:6px;vertical-align:1px}
+.cve .tag,.cvl .tag{text-decoration:none;display:inline-block;font:600 11px Inter,sans-serif;padding:1px 6px;border-radius:9px;background:var(--s0);color:light-dark(#fff,#0D161C);margin-left:6px;vertical-align:1px}
 .cve .ep{color:var(--mute);font-variant-numeric:tabular-nums}
 .spot{margin-top:16px;border-left:6px solid var(--s0);background:var(--zone);padding:12px 14px;border-radius:0 6px 6px 0}
 .spot h4{margin:0 0 4px;font:600 16px Poppins,Inter,sans-serif}
@@ -684,40 +698,113 @@ function summaryHtml(base,cur,same){
 }
 // "Why do N remain?": hidden until the ⓘ is pressed. Shown once Libraries is on and critical or high
 // CVEs are left in the libraries. One bar splits the CVEs from before Chainguard's fixes into fixed by
-// Chainguard builds on the lines in use, fixed upstream only in a later release, and no fix on the line; then the
-// packages that hold the rest. Package rows need a scan from ./kit rescan.
+// Chainguard builds on the lines in use, fixed upstream only in a later release, and no fix on the
+// line. Click a colour (bar or legend) to list only those; click a package to see its CVEs. The
+// lists need a scan from ./kit rescan; the green list needs the Libraries-only scan too.
 const INFO_I='<svg class="ii" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.5"/><path d="M10 9v5.2M10 5.9v.2"/></svg>';
+// What survives a full render: whether the panel is open, the selected colour (null, g, a or x),
+// the expanded package rows, and the arguments to redraw the panel in place on a click.
+const LIB={open:false,f:null,exp:new Set(),args:null};
+const vnum=v=>(String(v).match(/\d+/g)||[]).slice(0,4).map(Number);
+const vcmp=(a,b)=>{const x=vnum(a),y=vnum(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
+// The upstream version a Chainguard build is of: 10.1.55-0.cgr.2 -> 10.1.55.
+const upver=v=>String(v).split(/[-+]\d*\.?cgr/)[0];
 function libInfo(base,cur){
-  const t=(cur&&cur.toggles)||{};if(!t.libraries)return '';
-  const B=partSums(base),A=partSums(cur);if(!A.split||!A.deps)return '';
+  LIB.args=[base,cur];
+  const b=libBody(base,cur);if(!b)return '';
+  return `<details class="info libinfo"${LIB.open?' open':''}><summary>${INFO_I}Why ${n(b.left)} critical or high remain in the libraries</summary><div class="infob" id="libinfo">${b.html}</div></details>`;
+}
+function libBody(base,cur){
+  const t=(cur&&cur.toggles)||{};if(!t.libraries)return null;
+  const B=partSums(base),A=partSums(cur);if(!A.split||!A.deps)return null;
   const lo=S.results[vkey({...t,remediated:false})],L=t.remediated&&lo&&lo.services?partSums(lo):null,from=L&&L.split?L.deps:B.deps;
-  const deps=svc=>cur.services[svc].scan.parts.deps||{};
-  const have=SVCS.every(svc=>deps(svc).packages),exp=SVCS.every(svc=>deps(svc).exploit);
-  const rows=have?SVCS.flatMap(svc=>deps(svc).packages.map(p=>({...p,svc}))).sort((a,b)=>b.n-a.n):[];
+  const deps=(res,svc)=>((res.services[svc]||{}).scan||{}).parts?.deps||{};
+  const have=SVCS.every(svc=>deps(cur,svc).packages),exp=SVCS.every(svc=>deps(cur,svc).exploit);
+  const rows=have?SVCS.flatMap(svc=>deps(cur,svc).packages.map(p=>({...p,svc}))).sort((a,b)=>b.n-a.n):[];
   // The three buckets: fixed by Chainguard's remediated builds on the release lines in use (the same
   // version, or a newer patch release on that line), fixed upstream only in a later release, and no
-  // fix listed for the release line in use.
+  // fix listed for the release line in use. Counted in scanner findings, like the rest of the console.
   const g=t.remediated?Math.max(0,from-A.deps):0,x=rows.reduce((s,p)=>s+p.no_fix,0),a=have?A.deps-x:0,total=g+A.deps;
-  const seg=(c,v,lab)=>v?`<span class="${c}" style="flex:${v} 1 0" title="${esc(lab)}">${n(v)}</span>`:'';
+  const f=LIB.f;
   const labG='fixed by Chainguard builds on your release lines',labA='fixed upstream in a newer release',labX='with no fix listed for your release line';
-  const bar=`<div class="lb" role="img" aria-label="${n(total)} critical or high: ${g?`${n(g)} ${labG}, `:''}${have?`${n(a)} ${labA}, ${n(x)} ${labX}`:`${n(A.deps)} left`}">${seg('g',g,labG)}${have?seg('a',a,labA)+seg('x',x,labX):seg('x',A.deps,'left')}</div>`;
-  const leg=(c,v,lab,txt)=>`<div><b><span class="chip ${c}" aria-hidden="true"></span>${n(v)} ${lab}</b><p>${txt}</p></div>`;
-  const legend=`<div class="lg">${g?leg('g',g,labG,'Chainguard remediated builds on the release lines you already use: some are your exact version with fixes added, others a newer patch release on the same line. A small move, but test it.'):''}
+  const seg=(c,v,lab)=>v?`<button type="button" class="${c}${f===c?' on':''}" data-lf="${c}" aria-pressed="${f===c}" style="flex:${v} 1 0" title="${esc(`${n(v)} ${lab}. Click to list only these.`)}" aria-label="${esc(`${n(v)} ${lab}`)}">${n(v)}</button>`:'';
+  const bar=have?`<div class="lb${f?' f':''}" role="group" aria-label="${n(total)} critical or high. Pick a colour to list only those.">${seg('g',g,labG)}${seg('a',a,labA)}${seg('x',x,labX)}</div>`
+    :`<div class="lb" role="img" aria-label="${n(total)} critical or high: ${g?`${n(g)} ${labG}, `:''}${n(A.deps)} left">${g?`<span class="g" style="flex:${g} 1 0">${n(g)}</span>`:''}<span class="x" style="flex:${A.deps} 1 0">${n(A.deps)}</span></div>`;
+  const leg=(c,v,lab,txt)=>have?`<button type="button" class="lgi${f===c?' on':''}" data-lf="${c}" aria-pressed="${f===c}"><b><span class="chip ${c}" aria-hidden="true"></span>${n(v)} ${lab}</b><p>${txt}</p></button>`
+    :`<div><b><span class="chip ${c}" aria-hidden="true"></span>${n(v)} ${lab}</b><p>${txt}</p></div>`;
+  const legend=`<div class="lg${f?' f':''}">${g?leg('g',g,labG,'Chainguard remediated builds on the release lines you already use: some are your exact version with fixes added, others a newer patch release on the same line. A small move, but test it.'):''}
     ${have?leg('a',a,labA,t.remediated?'The project fixed them in a later release. Chainguard keeps a few patch lines per library fixed: the latest release, plus the newest release of older major lines. The patch line for your major line usually carries these fixes; test the move, as it can include breaking changes.':'The project fixed them in a later release. Turn on Remediated libraries to see how many Chainguard’s builds fix on your release lines.')
       +leg('x',x,labX,'Your scanner lists no fix on your release line. Some are fixed on newer lines; check whether Chainguard keeps a patch line on yours.'):''}</div>`;
-  const line=v=>{const m=/^(\d+)\.(\d+)/.exec(v.replace(CGR,''));return m?`${m[1]}.${m[2]}`:'this line'};
-  const fixed=p=>p.clear_at?`<code>${esc(p.clear_at)}</code>${p.no_fix?`<small>${n(p.no_fix)} with no fix listed</small>`:''}`:`No fix listed on ${esc(line(p.ver))}`;
-  const onCg=p=>!p.clear_at||p.clear_at_on_chainguard==null?'<td class="meta">–</td>':p.clear_at_on_chainguard?'<td class="yes">Yes</td>':'<td class="notyet">Not yet</td>';
-  const table=have?`<h4>The ${n(A.deps)} left, by package</h4><div class="scroll"><table class="inv pk"><thead><tr><th scope="col">Package</th><th scope="col">Version you run</th><th scope="col" class="n">Left</th><th scope="col">Fixed upstream in</th><th scope="col">Available from Chainguard?</th></tr></thead><tbody>
-    ${rows.map(p=>`<tr><th scope="row"><span class="chip ${p.clear_at?'a':'x'}" aria-hidden="true"></span><code>${esc(p.pkg)}</code><small>${esc(p.svc)}</small></th><td><code>${esc(p.ver)}</code><small>${CGR.test(p.ver)?'Chainguard remediated build':'built from source'}</small></td><td class="n">${n(p.n)}</td><td>${fixed(p)}</td>${onCg(p)}</tr>`).join('')}</tbody></table></div>`
-    :'<p class="meta">Run <code>./kit rescan</code> to list the packages these are in.</p>';
+
+  // Per-CVE lists, from scans made after the lists were added to capture.py.
+  const hasC=have&&rows.every(p=>p.cves);
+  const loRows=t.remediated&&L&&hasC?SVCS.flatMap(svc=>(deps(lo,svc).packages||[]).map(p=>({...p,svc}))):null;
+  const loHasC=!!loRows&&loRows.every(p=>p.cves);
+  const key=(p,c)=>`${p.svc}|${p.pkg}|${c.cve}`,fc=cs=>cs.reduce((s,c)=>s+(c.n||1),0);
+  let gone=[],goneF=0,newF=0;
+  if(loHasC){
+    const curK=new Set(rows.flatMap(p=>p.cves.map(c=>key(p,c)))),loK=new Set(loRows.flatMap(p=>p.cves.map(c=>key(p,c))));
+    rows.forEach(p=>p.cves=p.cves.map(c=>({...c,isNew:!loK.has(key(p,c))})));
+    newF=rows.reduce((s,p)=>s+fc(p.cves.filter(c=>c.isNew)),0);
+    // A CVE gone from a package is fixed one of two ways: the build moved to a newer upstream patch
+    // release that already has the fix (Tomcat 10.1.33 -> 10.1.55), or Chainguard added the fix.
+    for(const p of loRows){
+      const cs=p.cves.filter(c=>!curK.has(key(p,c)));if(!cs.length)continue;
+      const to=(rows.find(r=>r.svc===p.svc&&r.pkg===p.pkg)||{}).ver,moved=!!to&&upver(to)!==upver(p.ver);
+      const up=cs.filter(c=>moved&&c.fix&&vcmp(c.fix,upver(to))<=0),cg=cs.filter(c=>!up.includes(c));
+      if(up.length)gone.push({...p,to,how:'up',cves:up});
+      if(cg.length)gone.push({...p,to,how:'cg',cves:cg});
+    }
+    gone.sort((p,q)=>fc(q.cves)-fc(p.cves));goneF=gone.reduce((s,r)=>s+fc(r.cves),0);
+  }
+
+  const line=v=>{const m=/^(\d+)\.(\d+)/.exec(String(v).replace(CGR,''));return m?`${m[1]}.${m[2]}`:'this line'};
+  const inB=c=>f==='a'?!!c.fix:f==='x'?!c.fix:true;
+  const chips=cs=>`<ul class="cvl">${cs.map(c=>`<li><a href="${esc(cveUrl({id:c.cve}))}" ${EXT}><code>${esc(c.cve)}</code></a>${c.kev?`<a class="tag" href="${esc(kevUrl(c.cve))}" ${EXT} title="Open CISA's KEV entry">KEV</a>`:''} <span class="sv ${c.sev==='Critical'?'c':'h'}">${c.sev}</span> <span>${c.fix?`fix in ${esc(c.fix)}`:'no fix listed'}</span> <span class="mute">EPSS ${pct(c.epss||0)}</span>${c.isNew?' <span class="nw" title="Not in the Libraries-only scan: it came with the newer version">new in this version</span>':''}${(c.aliases||[]).length?` <span class="mute" title="The scanner also lists this CVE under these IDs, and counts each">also ${c.aliases.map(esc).join(', ')}</span>`:''}</li>`).join('')}</ul>`;
+  const toggle=(k,inner)=>hasC?`<button type="button" class="exp" data-lx="${esc(k)}" aria-expanded="${LIB.exp.has(k)}" title="Show its CVEs">${inner}</button>`:inner;
+  const detail=(k,cs,cols)=>hasC&&LIB.exp.has(k)?`<tr class="cvr"><td colspan="${cols}">${cs.length?chips(cs):'<p class="meta">No CVE list saved for this package. Run <code>./kit rescan</code>.</p>'}</td></tr>`:'';
+  const fixed=p=>f==='x'||!p.clear_at?`No fix listed on ${esc(line(p.ver))}`:`<code>${esc(p.clear_at)}</code>${p.no_fix&&f!=='a'?`<small>${n(p.no_fix)} with no fix listed</small>`:''}`;
+  // Available from Chainguard? A reason and a next step, never a bare dash.
+  const onCg=p=>f==='x'||!p.clear_at?`<td class="mute">No upstream fix on ${esc(line(p.ver))} yet<small>Nothing to move to until the project ships one.</small></td>`
+    :p.clear_at_on_chainguard==null?'<td class="mute">Couldn’t check<small>Sign in to chainctl, then run <code>./kit rescan</code>.</small></td>'
+    :p.clear_at_on_chainguard?`<td class="yes">Yes, ${esc(p.clear_at)}<small>Built from source by Chainguard. Test the move.</small></td>`
+    :`<td class="notyet">Not yet<small>Chainguard doesn’t build ${esc(p.clear_at)}. Check the patch line for your major line.</small></td>`;
+  const cnt=p=>f==='a'?p.n-p.no_fix:f==='x'?p.no_fix:p.n;
+  const pick=f==='a'?rows.filter(p=>p.n-p.no_fix>0):f==='x'?rows.filter(p=>p.no_fix>0):rows;
+  const head=f==='g'?`The ${n(g)} ${labG}`:f==='a'?`The ${n(a)} ${labA}, by package`:f==='x'?`The ${n(x)} ${labX}, by package`:`The ${n(A.deps)} left, by package`;
+  const clear=f?` <button type="button" class="lnk" data-lf="">Show all ${n(A.deps)} left</button>`:'';
+  let table;
+  if(!have)table='<p class="meta">Run <code>./kit rescan</code> to list the packages these are in.</p>';
+  else if(f==='g'&&!loHasC)table=`<h4>${head}</h4><p class="meta">Run <code>./kit rescan</code> to list the CVEs Chainguard’s builds fixed: it needs per-CVE results for this build and for Libraries without Remediated.${clear}</p>`;
+  else if(f==='g'){
+    const adj=g-goneF+newF;
+    table=`<h4>${head}${clear}</h4><p class="meta">${n(goneF)} findings are gone${newF?`, and ${n(newF)} new ones came with newer versions (marked “new in this version” under the other colours)`:''}. Net, ${n(g)} fewer.${adj?` ${n(Math.abs(adj))} of the difference ${Math.abs(adj)===1?'is an alias ID':'are alias IDs'} (the same CVE under a GHSA ID) that the scanner counted differently in the two scans.`:''}</p>
+    <div class="scroll"><table class="inv pk"><thead><tr><th scope="col">Package</th><th scope="col">Version</th><th scope="col" class="n">Fixed</th><th scope="col">How</th></tr></thead><tbody>
+    ${gone.map(r=>{const k=`g|${r.svc}|${r.pkg}|${r.how}`,mf=r.cves.map(c=>c.fix).filter(Boolean).sort(vcmp).pop();
+      return `<tr><th scope="row"><span class="chip g" aria-hidden="true"></span>${toggle(k,`<code>${esc(r.pkg)}</code>`)}<small>${esc(r.svc)}</small></th><td><code>${esc(r.ver)}</code>${r.to&&r.to!==r.ver?` → <code>${esc(r.to)}</code>`:''}<small>${r.how==='up'?'a newer patch release on the same line':r.to?'Chainguard remediated build':'now a Chainguard remediated build'}</small></td><td class="n">${n(fc(r.cves))}</td><td>${r.how==='up'?`In the newer release<small>Upstream fixed ${r.cves.length===1?'it':'them'} by ${esc(mf)}; Chainguard’s build of ${esc(upver(r.to))} carries the fix.</small>`:`Chainguard added the fix<small>${mf?`Upstream fixed it in ${esc(mf)}, a later release.`:'No upstream fix on this line.'}</small>`}</td></tr>${detail(k,r.cves,4)}`}).join('')}</tbody></table></div>`;
+  }else table=`<h4>${head}${clear}</h4><div class="scroll"><table class="inv pk"><thead><tr><th scope="col">Package</th><th scope="col">Version you run</th><th scope="col" class="n">${f?'Count':'Left'}</th><th scope="col">Fixed upstream in</th><th scope="col">Available from Chainguard?</th></tr></thead><tbody>
+    ${pick.map(p=>{const k=`${p.svc}|${p.pkg}`;
+      return `<tr><th scope="row"><span class="chip ${f==='x'||!p.clear_at?'x':'a'}" aria-hidden="true"></span>${toggle(k,`<code>${esc(p.pkg)}</code>`)}<small>${esc(p.svc)}</small></th><td><code>${esc(p.ver)}</code><small>${CGR.test(p.ver)?'Chainguard remediated build':'built from source'}</small></td><td class="n">${n(cnt(p))}</td><td>${fixed(p)}</td>${onCg(p)}</tr>${detail(k,(p.cves||[]).filter(inB),5)}`}).join('')}</tbody></table></div>`;
   const kev=exp?`<p><b>${A.dkev?`${n(A.dkev)} of the ${n(A.deps)} left ${A.dkev===1?'is':'are'}`:`None of the ${n(A.deps)} left is`} on CISA’s list of CVEs exploited in real attacks.</b></p>`:'';
-  return `<details class="info"><summary>${INFO_I}Why ${n(A.deps)} critical or high remain in the libraries</summary><div class="infob">
-  <h4>${n(total)} critical or high in the libraries today. Here’s where each one went.</h4>${bar}${legend}${kev}
+  const counts=hasC?'<p class="meta">Counts are scanner findings, as in the bar: when the scanner lists a CVE under both its CVE and GHSA IDs, it counts twice. Click a package to see each CVE once.</p>'
+    :have?'<p class="meta">Run <code>./kit rescan</code> to see the CVEs in each package.</p>':'';
+  return {left:A.deps,html:`<h4>${n(total)} critical or high in the libraries today. Here’s where each one went.</h4>${bar}${legend}${kev}
   <p class="meta">Every library here comes from Chainguard, built from source through <code>libraries.cgr.dev</code>, so none of them is a tampered or malicious upload. Building from source doesn’t change a version’s CVEs${t.remediated?'; remediated builds do':'; Remediated libraries does'}.</p>
-  ${table}
-  <p class="meta">${t.remediated?'A version ending in <code>-0.cgr.N</code> is a Chainguard remediated build: that release, with Chainguard’s fixes added. Your scanner learns which CVEs each build fixes from Chainguard’s public VEX feed, so they’re already off the count. ':''}<b>Can’t move off a version?</b> Chainguard fixes critical and high CVEs on up to three patch lines per library. If none fits a version you’re blocked on, your account team reviews the case.</p></div></details>`;
+  ${table}${counts}
+  <p class="meta">${t.remediated?'A version ending in <code>-0.cgr.N</code> is a Chainguard remediated build: that release, with Chainguard’s fixes added. Your scanner learns which CVEs each build fixes from Chainguard’s public VEX feed, so they’re already off the count. ':''}<b>Can’t move off a version?</b> Chainguard fixes critical and high CVEs on up to three patch lines per library. If none fits a version you’re blocked on, your account team reviews the case.</p>`};
 }
+// Clicks in the panel redraw it in place, so it stays open and keeps its scroll position.
+view.addEventListener('click',e=>{
+  const fb=e.target.closest('#libinfo [data-lf]'),xb=e.target.closest('#libinfo [data-lx]');
+  if(!fb&&!xb)return;
+  if(fb){const v=fb.dataset.lf||null;LIB.f=LIB.f===v?null:v}
+  if(xb){const k=xb.dataset.lx;LIB.exp.has(k)?LIB.exp.delete(k):LIB.exp.add(k)}
+  const el=document.getElementById('libinfo'),b=el&&LIB.args&&libBody(...LIB.args);if(!b)return;
+  el.innerHTML=b.html;
+  const sel=fb?`#libinfo [data-lf="${fb.dataset.lf}"]`:`#libinfo [data-lx="${CSS.escape(xb.dataset.lx)}"]`;
+  const again=document.querySelector(sel)||document.querySelector('#libinfo [data-lf]');if(again)again.focus({preventScroll:true});
+});
+view.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.libinfo'))LIB.open=e.target.open},true);
 
 // --- Supply chain map: where the software comes from, and how it reaches production ----------
 // Three source lanes (base images, libraries, CI actions) flow through the customer's own pipeline:

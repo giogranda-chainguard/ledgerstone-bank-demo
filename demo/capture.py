@@ -69,13 +69,16 @@ def scan(image, pull=True):
         layers.setdefault(layer, {s: 0 for s in SEV})[sev] += 1
         part = part_of(m, added)
         parts[part]["counts"][sev] += 1
+        ex = exploit_signals(m)
         if sev in ("Critical", "High"):
             a = m["artifact"]
             pk = parts[part].setdefault("pkgs", {}).setdefault((a["name"], a["version"]), {
-                "pkg": a["name"], "ver": a["version"], "purl": a.get("purl") or "", "n": 0, "fixes": []})
+                "pkg": a["name"], "ver": a["version"], "purl": a.get("purl") or "", "n": 0, "fixes": [], "ids": []})
             pk["n"] += 1
-            pk["fixes"].append(first_fix(a["version"], (v.get("fix") or {}).get("versions") or []))
-        ex = exploit_signals(m)
+            fix = first_fix(a["version"], (v.get("fix") or {}).get("versions") or [])
+            pk["fixes"].append(fix)
+            pk["ids"].append({"id": v["id"], "cve": ex["cve"], "sev": sev, "fix": fix,
+                              "epss": ex["epss"], "kev": bool(ex["kev"])})
         if sev in ("Critical", "High") and len(top) < 400:
             top.append({"id": v["id"], "sev": sev, "pkg": m["artifact"]["name"], "ver": m["artifact"]["version"],
                         "layer": layer, "fix": v.get("fix", {}).get("state") == "fixed",
@@ -145,8 +148,29 @@ def package_summary(pkgs):
         built = chainguard_builds(p["purl"]) if clear else None
         out.append({"pkg": p["pkg"], "ver": p["ver"], "purl": p["purl"], "n": p["n"],
                     "no_fix": len(p["fixes"]) - len(fixed), "clear_at": clear,
-                    "clear_at_on_chainguard": None if built is None else clear in built})
+                    "clear_at_on_chainguard": None if built is None else clear in built,
+                    "cves": by_cve(p["ids"])})
     return sorted(out, key=lambda x: (-x["n"], x["pkg"]))
+
+
+def by_cve(ids):
+    """A package's critical and high findings, one entry per CVE. grype can list a CVE and its
+    GHSA alias as two findings, and both count in the package's n: n here is how many findings
+    the CVE accounts for, and aliases names its other IDs. Known exploited first, then critical,
+    then by EPSS."""
+    out = {}
+    for i in ids:
+        c = out.setdefault(i["cve"], {"cve": i["cve"], "n": 0, "aliases": [], "sev": "High",
+                                      "fix": None, "epss": 0, "kev": False})
+        c["n"] += 1
+        if i["id"] != i["cve"] and i["id"] not in c["aliases"]:
+            c["aliases"].append(i["id"])
+        if i["sev"] == "Critical":
+            c["sev"] = "Critical"
+        c["fix"] = c["fix"] or i["fix"]
+        c["epss"] = max(c["epss"], i["epss"])
+        c["kev"] = c["kev"] or i["kev"]
+    return sorted(out.values(), key=lambda c: (not c["kev"], c["sev"] != "Critical", -c["epss"], c["cve"]))
 
 
 _BUILDS = {}
