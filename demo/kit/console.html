@@ -295,7 +295,14 @@ pre .p{color:var(--bp)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 .smsc rect{fill:var(--bg);stroke:color-mix(in srgb,var(--st) 45%,var(--bg));stroke-width:1.5}.smsc.none rect{stroke:var(--off);stroke-dasharray:6 5}
 .smsv{font:600 14px ui-monospace,Menlo,monospace;fill:var(--ink)}
 .smdv{stroke:var(--line);stroke-width:1}
-@media(max-width:900px){.kpis,.kpis.three{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.hero{grid-column:1/-1}}
+.kpis.five{grid-template-columns:1.3fr repeat(4,minmax(0,1fr))}
+.kpi .rb{font-size:13px;font-weight:600;color:var(--ink)}
+.infob ul.rr{list-style:none;margin:4px 0 8px;padding:0}.infob ul.rr li{margin:3px 0}
+.infob b.pt{display:inline-block;min-width:1.9em;font-variant-numeric:tabular-nums}
+.rt{max-width:900px;table-layout:fixed}.rt th small,.rt td small{display:block;font-weight:400;font-size:12.5px;color:var(--mute);margin-top:2px}
+.rt tbody th{width:11em}.rt tr.tot th,.rt tr.tot td{border-top:2px solid var(--ink);border-bottom:0}
+.rt b.rs{font:600 22px/1 Poppins,Inter,sans-serif;font-variant-numeric:tabular-nums;margin-right:4px}
+@media(max-width:900px){.kpis,.kpis.three,.kpis.five{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.hero{grid-column:1/-1}}
 @media(max-width:760px){.svcs{grid-template-columns:minmax(0,1fr)}.wr{grid-template-columns:minmax(0,1fr) 5.5em}.wr .tr{grid-column:1/-1;grid-row:2}.wr .note{grid-column:1/-1}}
 @media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.sw .knob,.sw .knob::after{transition:none}}
@@ -634,12 +641,12 @@ function kpi(label,b,a,fmt,word,hero,cls=''){
   const d=a==null||a===b?'':a===0?'<span class="kd">none left</span>':a<b?`<span class="kd">${fewer(a,b)}% ${word}</span>`:`<span class="kd up">up ${fmt(a-b)}</span>`;
   return `<div class="kpi${hero?' hero':''} ${cls}"><span class="kl">${label}</span><div class="kv"><b class="was">${fmt(b)}</b>${a!=null?`<span class="arr" aria-label="to">→</span><b class="now">${fmt(a)}</b>`:''}</div>${d}</div>`;
 }
-function kpiRow(B,A,tiles){
-  if(!tiles){const of=v=>`${v} of ${SVCS.length}`;tiles=[kpi('Critical or high CVEs',B.ch,A&&A.ch,n,'fewer',true),
+function kpiRow(B,A,tiles,risk){
+  if(!tiles){const of=v=>`${v} of ${SVCS.length}`;tiles=[kpi('Critical or high CVEs',B.ch,A&&A.ch,n,'fewer',true),risk||'',
     B.risk&&(!A||A.risk)?kpi('Exploited in real attacks',B.kev,A&&A.kev,n,'fewer'):'',
     kpi('Services with a shell',B.shell,A&&A.shell,of,'fewer'),
     kpi('Image size',B.mb,A&&A.mb,size,'smaller',false,'sm')]}
-  return `<div class="kpis">${tiles.join('')}</div>`;
+  return `<div class="kpis${tiles.filter(Boolean).length>4?' five':''}">${tiles.join('')}</div>`;
 }
 const tile=(label,val,hero)=>`<div class="kpi${hero?' hero':''}"><span class="kl">${label}</span><div class="kv"><b>${val}</b></div></div>`;
 // Critical or high, from today to this build, one product at a time. Each step is a build the kit
@@ -693,7 +700,7 @@ function summaryHtml(base,cur,same){
     :`Same code: ${n(A.ch)} critical and high CVEs, against ${n(B.ch)} today.`;
   const who=A?(allOn(cur.toggles)?name:STEPS.filter(([k])=>cur.toggles[k]).map(x=>x[1]).join(' + ')):'';
   return `<section class="xs" aria-label="Before and after"><p class="eye">${A?`Today → ${esc(who)}`:'Today'}</p>
-  <p class="lede">${lede}</p>${kpiRow(B,A)}${supplyMap(base,same?null:cur,true,who)}${A?libInfo(base,cur):''}
+  <p class="lede">${lede}</p>${kpiRow(B,A,null,riskTile(base,A?cur:null))}${riskInfo(base,A?cur:null)}${supplyMap(base,same?null:cur,true,who)}${A?libInfo(base,cur):''}
   ${A?`<div class="chg">${changeHtml()}${stepsHtml(cur,B,A,name)}</div>`:''}</section>`;
 }
 // "Why do N remain?": hidden until the ⓘ is pressed. Shown once Libraries is on and critical or high
@@ -805,6 +812,88 @@ view.addEventListener('click',e=>{
   const again=document.querySelector(sel)||document.querySelector('#libinfo [data-lf]');if(again)again.focus({preventScroll:true});
 });
 view.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.libinfo'))LIB.open=e.target.open},true);
+
+// --- Exploit risk score: one 0 to 10 number per service, from the scan alone -----------------
+// It reads only critical and high CVEs (grype's rating, so a distro's own low rating keeps an
+// exploited CVE out, as in the spotlight). It starts at the strongest exploit evidence, then adds a
+// point for a fix out over a year and a point for one or more CVEs expected to be exploited in 30
+// days. The scan tops out at 7: reachability and the data a service holds are the customer's to add.
+// The company scores as its highest service, since an attacker needs only one way in.
+const RISK={open:false};
+const RISK_START=[[5,'exploited in real attacks (on CISA’s KEV list)'],[3,'a 10% or higher chance of exploit in the next 30 days (EPSS)'],
+  [2,'a 1% or higher chance of exploit in the next 30 days'],[1,'critical or high CVEs, all with a lower chance'],[0,'no critical or high CVEs']];
+const RISK_BAND=s=>s>=9?'Critical':s>=7?'High':s>=5?'Elevated':s>=3?'Moderate':'Low';
+// What an exploited CVE needs before an attacker can use it, shown when the CVE is in the scan.
+const RISK_NEEDS={'CVE-2025-24813':'Tomcat’s default servlet must allow writes, which is off by default; code execution also needs file-based session storage.'};
+function riskOf(res,svc){
+  const s=res&&res.services[svc]&&res.services[svc].scan,e=s&&s.exploit;
+  if(!s||!s.parts||!e||e.stale_fixes==null)return null;
+  const ps=['base','deps'].flatMap(p=>(s.parts[p].packages||[]).map(x=>({...x,part:p})));
+  if(!ps.every(p=>p.cves))return null;
+  // One entry per CVE: a CVE in two packages (tomcat-embed-core and -websocket) counts once.
+  const cv=new Map();
+  for(const p of ps)for(const c of p.cves){const o=cv.get(c.cve);
+    if(!o)cv.set(c.cve,{...c,pkg:p.pkg,ver:p.ver});else{o.epss=Math.max(o.epss,c.epss);o.kev=o.kev||c.kev}}
+  const all=[...cv.values()].sort((a,b)=>b.epss-a.epss),kev=all.filter(c=>c.kev),top=all[0];
+  const max=top?top.epss:0,sum=all.reduce((a,c)=>a+c.epss,0);
+  const start=kev.length?5:max>=0.1?3:max>=0.01?2:all.length?1:0,lag=e.stale_fixes>0?1:0,vol=sum>=1?1:0;
+  return {score:start+lag+vol,start,lag,vol,kev,top,sum,n:all.length,stale:e.stale_fixes,oldest:e.oldest_fix_days,
+    // On the KEV list, but the scanner rates it below high: not scored, and said so.
+    out:(e.top||[]).filter(c=>c.kev&&!['Critical','High'].includes(c.sev)&&!cv.has(c.cve))};
+}
+function riskAll(res){
+  if(!res||!res.services)return null;const per={};
+  for(const svc of SVCS){const r=riskOf(res,svc);if(!r)return null;per[svc]=r}
+  const svc=SVCS.reduce((a,b)=>per[b].score>per[a].score?b:a);
+  return {score:per[svc].score,svc,per};
+}
+// Both scores or neither: a lone "today" score on the compare view would read as the result.
+function riskPair(base,cur){const B=riskAll(base),A=cur?riskAll(cur):null;return B&&(!cur||A)?[B,A]:null}
+function riskTile(base,cur){
+  const p=riskPair(base,cur);if(!p)return '';const [B,A]=p,d=A?A.score-B.score:0;
+  return `<div class="kpi rsk"><span class="kl">Exploit risk, out of 10</span><div class="kv"><b class="was">${B.score}</b>${A?`<span class="arr" aria-label="to">→</span><b class="now">${A.score}</b>`:''}</div>
+  <span class="rb">${RISK_BAND(B.score)}${A&&RISK_BAND(A.score)!==RISK_BAND(B.score)?` → ${RISK_BAND(A.score)}`:''}</span>${d?`<span class="kd${d>0?' up':''}">${d<0?'down':'up'} ${Math.abs(d)} ${Math.abs(d)===1?'point':'points'}</span>`:''}</div>`;
+}
+function riskInfo(base,cur){
+  const p=riskPair(base,cur);if(!p)return '';const [B,A]=p,who=esc(S.config.customer);
+  const cols=[['Today',B]].concat(A?[[curName(cur),A]]:[]);
+  const cve=c=>`<a href="${esc(cveUrl({id:c.cve}))}" ${EXT}><code>${esc(c.cve)}</code></a>`;
+  const startTd=r=>{const c=r.start===5?r.kev[0]:r.top,more=r.start===5&&r.kev.length>1?`, and ${n(r.kev.length-1)} more`:'';
+    return `<td><b class="pt">${r.start}</b> ${RISK_START.find(x=>x[0]===r.start)[1]}${c&&r.start>=2?`<small>${cve(c)} in ${esc(c.pkg)} ${esc(c.ver)}, EPSS ${pct(c.epss)}${more}</small>`:''}</td>`};
+  const lagTd=r=>r.lag?`<td><b class="pt">+1</b> ${n(r.stale)} critical or high with a fix out over a year<small>The oldest fix came out ${n(r.oldest)} days ago.</small></td>`
+    :'<td><b class="pt">+0</b> no critical or high fix older than a year</td>';
+  const volTd=r=>`<td><b class="pt">+${r.vol}</b> ${xp(r.sum)} expected to be exploited in 30 days<small>EPSS summed over ${n(r.n)} critical or high CVEs${r.vol?'':'; under 1 adds nothing'}.</small></td>`;
+  const row=(svc,label,f)=>`<tr><th scope="row">${label}</th>${cols.map(([,R])=>f(R.per[svc])).join('')}</tr>`;
+  const tables=SVCS.map(svc=>`<h4><code>${svc}</code></h4><div class="scroll"><table class="brt rt"><thead><tr><th scope="col"><span class="vh">Measure</span></th>${cols.map(([t])=>`<th scope="col">${esc(t)}</th>`).join('')}</tr></thead><tbody>
+    ${row(svc,'Starting point<small>the strongest evidence</small>',startTd)}${row(svc,'Patch lag',lagTd)}${row(svc,'Volume',volTd)}
+    <tr class="tot"><th scope="row">Score</th>${cols.map(([,R])=>{const s=R.per[svc].score;return `<td><b class="rs">${s}</b> ${RISK_BAND(s)}</td>`}).join('')}</tr></tbody></table></div>`).join('');
+  // Exploited CVEs still scored, and what an attacker needs before using each one.
+  const kevs=[...new Map(cols.flatMap(([,R])=>SVCS.flatMap(svc=>R.per[svc].kev)).map(c=>[c.cve,c])).values()];
+  const needs=kevs.filter(c=>RISK_NEEDS[c.cve]).map(c=>` For ${cve(c)}: ${esc(RISK_NEEDS[c.cve])}`).join('');
+  const out=[...new Map(cols.flatMap(([,R])=>SVCS.flatMap(svc=>R.per[svc].out.map(c=>({...c,svc})))).map(c=>[c.cve,c])).values()];
+  const rater=c=>RATER[(c.advisory||'').split('/')[2]||'']||'The scanner';
+  const scoreLine=A?`${who} scores ${B.score} out of 10 today and ${A.score} ${A.score===B.score?'still, ':''}with ${esc(curName(cur)==='With Chainguard'?'Chainguard':'this build')}.`
+    :`${who} scores ${B.score} out of 10 today.`;
+  return `<details class="info riskinfo"${RISK.open?' open':''}><summary>${INFO_I}How the exploit risk score works</summary><div class="infob">
+  <h4>${scoreLine} Each service is scored, and the highest counts: an attacker needs only one way in.</h4>
+  <p>A CVE count treats every CVE alike. This score weighs the evidence that attackers use them. It reads the critical and high CVEs counted here, from the scan alone.</p>
+  ${tables}
+  <h4>How it’s scored</h4>
+  <p><b>Start</b> at the strongest evidence among the critical and high CVEs:</p>
+  <ul class="rr">${RISK_START.map(([v,l])=>`<li><b class="pt">${v}</b> ${l}</li>`).join('')}</ul>
+  <p><b>Add 1</b> for patch lag: a critical or high fix has been out over a year and isn’t in the build. For scale, PCI DSS requirement 6.3.3 asks for critical and high patches within a month of release.</p>
+  <p><b>Add 1</b> for volume: the CVEs’ EPSS scores add up to 1 or more, so at least one of them is expected to be exploited somewhere in the world in the next 30 days.</p>
+  <p class="meta">Bands: 0 to 2 Low, 3 to 4 Moderate, 5 to 6 Elevated, 7 to 8 High, 9 to 10 Critical.</p>
+  <h4>The scan tops out at 7. The last 3 points need facts only your team has</h4>
+  <ul class="rr"><li><b class="pt">+2</b> The exploited CVE is reachable: the service takes traffic from outside, and the vulnerable feature is on.${needs}</li>
+  <li><b class="pt">+1</b> The service handles payment or customer data.</li></ul>
+  <p class="meta">EPSS measures how attractive a CVE is to attackers anywhere, not attacks on ${who}. The score ranks how likely the CVEs are to be used; how much that would cost is ${who}’s to judge.</p>
+  <h4>Not scored</h4>
+  <ul class="rr">${out.map(c=>`<li>${cve(c)} in ${esc(c.pkg)} (${esc(c.svc)}) is on CISA’s list, but ${rater(c)} rates it ${esc(c.sev)} for this package, a judgment that it barely applies as built. Check ${c.advisory?`<a href="${esc(c.advisory)}" ${EXT}>the advisory</a>`:'the advisory'} before relying on that.</li>`).join('')}
+  <li>Medium and low CVEs, and attack surface such as a shell or running as root. Those are in the tiles and the evidence, not the score.</li></ul>
+  </div></details>`;
+}
+view.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.riskinfo'))RISK.open=e.target.open},true);
 
 // --- Supply chain map: where the software comes from, and how it reaches production ----------
 // Three source lanes (base images, libraries, CI actions) flow through the customer's own pipeline:
@@ -1009,7 +1098,7 @@ function currentHtml(base){
   const B=totals(base);
   return `<section class="xs" aria-label="Current state"><p class="eye">${esc(S.config.customer)} today</p>
   <p class="lede">${n(B.ch)} critical and high CVEs${B.risk&&B.kev?`. ${n(B.kev)} being exploited in real attacks`:''}.</p>
-  ${kpiRow(B,null)}${supplyMap(base,null,false)}
+  ${kpiRow(B,null,null,riskTile(base,null))}${riskInfo(base,null)}${supplyMap(base,null,false)}
   <h3 class="sh">The images</h3>${inventoryHtml(base)}</section>`;
 }
 
