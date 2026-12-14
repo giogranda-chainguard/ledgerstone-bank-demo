@@ -672,8 +672,32 @@ function stepsHtml(cur,B,A,name){
       :row(esc(names),`<i class="same" style="left:${pc(r.from)}"></i>`,'no change','same',`${names}: still ${n(r.to)}. ${what}.`,note);
   }
   h+=row(esc(name),`<i class="w1" style="left:0;width:${pc(A.ch)}"></i>`,n(A.ch),'',`${name}: ${n(A.ch)} critical or high.`);
-  return `<div class="wf"><h3>What each product removes</h3>${h}</div>`;
+  return `<div class="wf"><h3>What each product removes</h3>${h}${t.libraries?malInfo():''}</div>`;
 }
+// What Libraries removes instead of CVEs: malicious packages, blocked long before a public malware ID.
+// From the internal "Blocked Before the MAL-ID" report (claude.ai/artifact/AdFMX9usFHK48D9io2o9zz),
+// which compares the Chainguard Libraries malware feed with OSV and refreshes weekly. Python and npm
+// only, so it backs fraud-scoring, not payments-api (Maven). Update MAL_EVIDENCE when it changes.
+const MAL_EVIDENCE={date:'2026-12-11',tierA:531,pyBefore:649,pyTimed:17,
+  ex:{pkg:'gcli-control',eco:'PyPI',versions:3,first:'2026-07-23',block:'1 minute to 1.7 hours',mal:'MAL-2026-12502',malAfter:'12 to 13 days',
+    what:'It installs a background program that reads commands from a shared document on a public site and runs them on the computer. GitHub has no advisory for it.'}};
+const MAL={open:false};
+function malInfo(){
+  const E=MAL_EVIDENCE,x=E.ex;
+  return `<details class="info malinfo"${MAL.open?' open':''}><summary>${INFO_I}What Libraries removes instead: malicious packages</summary><div class="infob">
+  <h4>CVE counts don’t show it, but malicious packages are a separate risk, and Libraries is the product that stops them.</h4>
+  <p>Chainguard’s malware feed blocks malicious package versions soon after they appear upstream. The public record that many tools check, a MAL-ID in OSV, often comes a week or more later. In Chainguard’s latest report, ${n(E.tierA)} malicious versions on npm and PyPI were blocked in their first 7 days, and each one’s MAL-ID came 7 or more days after upload.</p>
+  <h4>An example on PyPI: <code>${esc(x.pkg)}</code></h4>
+  <ul class="rr"><li><b>First upload</b> ${fdate(x.first)}, then ${n(x.versions-1)} more versions the next day</li>
+  <li><b>Blocked by Chainguard</b> ${esc(x.block)} after each upload</li>
+  <li><b>Public MAL-ID</b> <a href="https://osv.dev/vulnerability/${esc(x.mal)}" ${EXT}><code>${esc(x.mal)}</code></a>, ${esc(x.malAfter)} after upload</li></ul>
+  <p>${esc(x.what)}</p>
+  <h4>Why a 7-day wait isn’t the same thing</h4>
+  <p>Chainguard Libraries also holds brand-new upstream releases back for a cooldown (7 days in this demo). What counts is what happens during that week. A tool that waits 7 days and then looks for a MAL-ID would have let these versions through, because their MAL-IDs didn’t exist yet. Chainguard had already blocked them.</p>
+  <p class="meta">Scope: Python and npm. That covers fraud-scoring’s pip packages; payments-api uses Maven, which this report doesn’t cover yet. PyPI drops upload times for most removed malware: of ${n(E.pyBefore)} Python versions Chainguard blocked before their MAL-ID, ${n(E.pyTimed)} have one, so for most the data shows the block came first, not how soon after upload. Data from the Chainguard Libraries malware feed and the OSV API, collected ${fdate(E.date)}.</p>
+  </div></details>`;
+}
+view.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.malinfo'))MAL.open=e.target.open},true);
 // What the team changes: a few key lines per file. The whole diff is in the evidence.
 const KEYLINE=/^\s*(FROM\s|-?\s*uses:|<version>|.*--(extra-)?index-url)/;
 function changeHtml(){
@@ -891,7 +915,8 @@ function riskInfo(base,cur){
   <p class="meta">EPSS measures how attractive a CVE is to attackers anywhere, not attacks on ${who}. The score ranks how likely the CVEs are to be used; how much that would cost is ${who}’s to judge.</p>
   <h4>Not scored</h4>
   <ul class="rr">${out.map(c=>`<li>${cve(c)} in ${esc(c.pkg)} (${esc(c.svc)}) is on CISA’s list, but ${rater(c)} rates it ${esc(c.sev)} for this package, a judgment that it barely applies as built. Check ${c.advisory?`<a href="${esc(c.advisory)}" ${EXT}>the advisory</a>`:'the advisory'} before relying on that.</li>`).join('')}
-  <li>Medium and low CVEs, and attack surface such as a shell or running as root. Those are in the tiles and the evidence, not the score.</li></ul>
+  <li>Medium and low CVEs, and attack surface such as a shell or running as root. Those are in the tiles and the evidence, not the score.</li>
+  <li>Malicious packages. They’re a separate risk from CVEs, with no CVE to count; on Before and after, the Libraries step shows the evidence.</li></ul>
   </div></details>`;
 }
 view.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.riskinfo'))RISK.open=e.target.open},true);
