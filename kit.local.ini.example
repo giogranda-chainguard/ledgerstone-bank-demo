@@ -1,0 +1,28 @@
+# Your own copy's settings. Copy this file to kit.local.ini and fill it in:
+#   cp kit.local.ini.example kit.local.ini
+# kit.local.ini is gitignored, so it never reaches the shared repo. Any key set
+# here replaces the same key in kit.ini; everything else keeps kit.ini's value.
+# Leave a key out (or delete its line) to use kit.ini's.
+
+[customer]
+name = Example Customer
+short_name = Example
+industry = regional commercial bank
+
+[chainguard]
+# A Chainguard org you can mint Libraries pull tokens for.
+org = your-org.example
+
+[github]
+# Your own copy of this repo. "Run CI" pushes demo/ branches here, so it must
+# not be someone else's repo.
+repo = your-github-user/ledgerstone-bank-demo
+
+[pipeline]
+# The customer's own tools, as the console's map draws them. Blank = missing.
+ci = GitHub Actions
+artifact_manager =
+scanner =
+scanner_blocks = no
+registry =
+deploy =

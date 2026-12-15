@@ -3,3 +3,4 @@ demo/results.json.bak
 payments-api/target/
 __pycache__/
 .kit/
+kit.local.ini

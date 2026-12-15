@@ -21,10 +21,13 @@ CG_HOST = "libraries.cgr.dev"
 
 
 def load_config(path=None):
+    """kit.ini is the shared default, checked in. kit.local.ini, if there, is your own copy's
+    settings (customer, org, repo) and is never committed: any key it sets replaces kit.ini's."""
     cp = configparser.ConfigParser()
-    cp.read(path or os.path.join(ROOT, "kit.ini"))
+    read = cp.read([path] if path else [os.path.join(ROOT, "kit.ini"), os.path.join(ROOT, "kit.local.ini")])
     g = lambda s, k, d: cp.get(s, k, fallback=d)
     return {
+        "sources": [os.path.basename(p) for p in read],
         "customer": g("customer", "name", "Ledgerstone Bank"),
         "short": g("customer", "short_name", "Ledgerstone"),
         "industry": g("customer", "industry", "regional commercial bank"),

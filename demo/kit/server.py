@@ -711,6 +711,7 @@ def up():
     httpd.daemon_threads = True
     print(f"{CFG['customer']} demo console")
     print(f"  open: http://127.0.0.1:{port}/#k={KEY}")
+    print(f"  settings: {' + '.join(CFG['sources']) or 'defaults (no kit.ini found)'}")
     print("  The key in the URL is new each start; keep it off shared screens' address bars if you like.")
     print("  Ctrl-C stops the console. Demo containers keep running until you press Stop or rerun.")
     try:
