@@ -270,8 +270,20 @@ pre .p{color:var(--bp)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 .lt td.proj b{text-decoration:underline dashed;text-decoration-thickness:1.5px;text-underline-offset:5px}
 .lt .mu{font-size:13px;color:var(--mute)}
 .ln .lk{margin:0;padding:8px 12px;border-radius:8px;font-size:13px;background:var(--zone)}.ln .lk b{font-weight:600}
+/* Each card's ⓘ buttons, and the panel they open: full width under both cards, its notch under its
+   card's buttons, and the card outlined while it's open. In one column it drops in under its card. */
+.ln .lis{display:flex;flex-wrap:wrap;gap:0 18px;margin:auto 0 -6px}
+.ln .ib{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font:600 14px Inter,sans-serif;color:var(--bp);min-height:40px;padding:4px 2px;border-radius:6px}
+.ln .ib:focus-visible{outline:3px solid var(--bp);outline-offset:2px}
+.ln .ib .ii{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.ln .ib[aria-expanded="true"]{color:var(--ink)}
+.ln.on{border-color:var(--bp);box-shadow:0 0 0 1px var(--bp)}
+.lns>.lp{grid-column:1/-1;order:3;position:relative;margin-top:2px;--nx:30px}
+.lns>.lp[hidden]{display:none}.lns>.lp[data-for=lib]{--nx:calc(50% + 38px)}
+.lns>.lp::before{content:'';position:absolute;top:-8px;left:var(--nx);width:16px;height:16px;background:var(--zone);transform:translateX(-50%) rotate(45deg)}
+.lns>.lp .infob{max-width:none;border-radius:0 8px 8px 8px}
 .wr.gh .nm{color:var(--mute)}.wr.gh{border-top:1px dashed var(--line)}
-@media(max-width:900px){.lns{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.lns{grid-template-columns:minmax(0,1fr)}.lns>.lp[data-for=base]{order:1}.lns>.ln[data-lane=lib]{order:2}.lns>.lp[data-for=lib]{order:3;--nx:30px}}
 .tip{position:fixed;z-index:9;pointer-events:none;max-width:320px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:6px 9px;border-radius:6px}
 .tip[hidden]{display:none}
 .cve em{font-style:normal;font-weight:500;color:var(--mute);text-align:right}
@@ -707,11 +719,9 @@ function stepsHtml(cur,B,A,name){
 const MAL_EVIDENCE={date:'2026-12-11',tierA:531,pyBefore:649,pyTimed:17,
   ex:{pkg:'gcli-control',eco:'PyPI',versions:3,first:'2026-07-23',block:'1 minute to 1.7 hours',mal:'MAL-2026-12502',malAfter:'12 to 13 days',
     what:'It installs a background program that reads commands from a shared document on a public site and runs them on the computer. GitHub has no advisory for it.'}};
-const MAL={open:false};
 function malInfo(){
   const E=MAL_EVIDENCE,x=E.ex;
-  return `<details class="info malinfo"${MAL.open?' open':''}><summary>${INFO_I}What Libraries removes instead: malicious packages</summary><div class="infob">
-  <h4>CVE counts don’t show it, but malicious packages are a separate risk, and Libraries is the product that stops them.</h4>
+  return `<h4>CVE counts don’t show it, but malicious packages are a separate risk, and Libraries is the product that stops them.</h4>
   <p>Chainguard’s malware feed blocks malicious package versions soon after they appear upstream. The public record that many tools check, a MAL-ID in OSV, often comes a week or more later. In Chainguard’s latest report, ${n(E.tierA)} malicious versions on npm and PyPI were blocked in their first 7 days, and each one’s MAL-ID came 7 or more days after upload.</p>
   <h4>An example on PyPI: <code>${esc(x.pkg)}</code></h4>
   <ul class="rr"><li><b>First upload</b> ${fdate(x.first)}, then ${n(x.versions-1)} more versions the next day</li>
@@ -720,13 +730,51 @@ function malInfo(){
   <p>${esc(x.what)}</p>
   <h4>Why a 7-day wait isn’t the same thing</h4>
   <p>Chainguard Libraries also holds brand-new upstream releases back for a cooldown (7 days in this demo). What counts is what happens during that week. A tool that waits 7 days and then looks for a MAL-ID would have let these versions through, because their MAL-IDs didn’t exist yet. Chainguard had already blocked them.</p>
-  <p class="meta">Scope: Python and npm. That covers fraud-scoring’s pip packages; payments-api uses Maven, which this report doesn’t cover yet. PyPI drops upload times for most removed malware: of ${n(E.pyBefore)} Python versions Chainguard blocked before their MAL-ID, ${n(E.pyTimed)} have one, so for most the data shows the block came first, not how soon after upload. Data from the Chainguard Libraries malware feed and the OSV API, collected ${fdate(E.date)}.</p>
-  </div></details>`;
+  <p class="meta">Scope: Python and npm. That covers fraud-scoring’s pip packages; payments-api uses Maven, which this report doesn’t cover yet. PyPI drops upload times for most removed malware: of ${n(E.pyBefore)} Python versions Chainguard blocked before their MAL-ID, ${n(E.pyTimed)} have one, so for most the data shows the block came first, not how soon after upload. Data from the Chainguard Libraries malware feed and the OSV API, collected ${fdate(E.date)}.</p>`;
 }
-view.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.malinfo'))MAL.open=e.target.open},true);
 // The registry test on the demo org (scripts/reports, Station 2): known-malicious versions requested
 // through Chainguard Libraries, and how many were served. Rerun the validation scripts to update it.
 const REG_TEST={date:'2026-12-07',org:'fakecorp.meme',eco:[['Python',200,0],['Java',200,0]]};
+// The base image card's ⓘ: where today's critical and high come from, and why patching the old base
+// doesn't clear them (most have no fix listed by the distro). `on` is a build with Containers on:
+// this one when `live`, else a scanned build that shows what turning it on would change.
+function baseInfo(base,on,live){
+  const B=partSums(base);if(!B.split||!B.base)return null;
+  const bp=(res,svc)=>res.services[svc].scan.parts.base,have=SVCS.every(svc=>bp(base,svc).packages);
+  const rows=have?SVCS.flatMap(svc=>bp(base,svc).packages.map(p=>({...p,svc}))):[];
+  const nofix=rows.reduce((s,p)=>s+p.no_fix,0),hasC=have&&rows.every(p=>p.cves);
+  const uniq=hasC?new Set(rows.flatMap(p=>p.cves.map(c=>c.cve))).size:0;
+  const os=svc=>{const p=(bp(base,svc).packages||[])[0],m=p&&/distro=([a-z]+)-([\d.]+)/.exec(decodeURIComponent(p.purl||''));return m?`${m[1][0].toUpperCase()+m[1].slice(1)} ${m[2]}`:'Not listed'};
+  const all=res=>SVCS.reduce((s,svc)=>s+(bp(res,svc).total||0),0);
+  const svcRows=SVCS.map(svc=>{const P=bp(base,svc).packages||[];
+    return `<tr><th scope="row"><code>${esc(svc)}</code></th><td>${esc(os(svc))}</td><td class="n">${n(P.length)}</td><td class="n">${n(bp(base,svc).critical_high)}</td><td class="n">${n(P.reduce((s,p)=>s+p.no_fix,0))}</td></tr>`}).join('');
+  // Packages built from one source carry the same CVEs (curl and its libcurl packages): one entry each.
+  const grp=new Map();for(const p of rows){const k=hasC?`${p.svc}|${p.cves.map(c=>c.cve).sort().join()}`:`${p.svc}|${p.pkg}`;(grp.get(k)||grp.set(k,[]).get(k)).push(p)}
+  const top=[...grp.values()].sort((a,b)=>b[0].n*b.length-a[0].n*a.length).slice(0,4)
+    .map(g=>`<code>${esc(g[0].pkg)}</code> ${n(g[0].n)}${g.length>1?`, and the same ${n(g[0].n)} in ${n(g.length-1)} more ${g.length===2?'package':'packages'}`:''}`);
+  const kevC=SVCS.flatMap(svc=>((bp(base,svc).exploit||{}).top||[]).filter(c=>c.kev).map(c=>({...c,svc})));
+  const O=on?partSums(on):null;
+  const after=!O?'<p class="meta">Not built yet: turn on Containers and press Rebuild to see what changes.</p>'
+    :`<p>${live?'The base images change to Chainguard’s. Their scan finds':'Turned on, it swaps the base images for Chainguard’s. The scan of that build finds'} <b>${n(O.base)} critical or high</b>, and ${n(all(on))} findings of any severity against ${n(all(base))} today.${kevC.length&&!O.bkev?` ${kevC.length===1?'The exploited one':'The exploited ones'} (${kevC.map(c=>`<code>${esc(c.cve)}</code> in <code>${esc(c.pkg)}</code>`).join(', ')}) ${kevC.length===1?'isn’t':'aren’t'} found in them.`:''}</p>
+    <p>Chainguard Containers are built from source with only what the app needs to run, and Chainguard ships fixes as they land upstream. There’s no backlog of distro packages waiting on a fix.</p>`;
+  return {lab:`Where today’s ${n(B.base)} critical or high come from`,html:`<h4>${n(B.base)} critical or high in today’s base images.${have?` ${n(nofix)} have no fix listed by the distro.`:''}</h4>
+  <p>They come with the operating system packages in the images the Dockerfiles start FROM, not from your code. No fix listed means the distro hasn’t shipped a fixed package for that release, so a rebuild or a package upgrade won’t clear them. The team waits on the distro, or changes the base image.</p>
+  ${have?`<div class="scroll"><table class="inv pk"><thead><tr><th scope="col">Service</th><th scope="col">Base OS</th><th scope="col" class="n">Packages affected</th><th scope="col" class="n">Critical or high</th><th scope="col" class="n">No fix listed</th></tr></thead><tbody>${svcRows}</tbody></table></div>
+  <p class="meta">Most findings: ${top.join('; ')}.${hasC?` Counts are scanner findings: a CVE counts once in each package that ships it, so the ${n(B.base)} are ${n(uniq)} distinct CVEs.`:''}</p>`
+    :'<p class="meta">Run <code>./kit rescan</code> to list the packages these are in.</p>'}
+  <h4>${live?'What Containers changed':'What Containers would change, once it’s on'}</h4>${after}`};
+}
+// Each card's ⓘ: the button sits in the card, and the panel opens full width under both cards,
+// pointing at its card. One open at a time; the open one survives a re-render.
+const LANE={open:null};
+const laneOf=id=>id==='base'?'base':'lib';
+function laneSetOpen(id){
+  LANE.open=id;
+  view.querySelectorAll('.ln [data-lp]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.lp===id)));
+  view.querySelectorAll('.lns>.lp').forEach(p=>p.hidden=p.id!==`lp-${id}`);
+  view.querySelectorAll('.lns>.ln').forEach(c=>c.classList.toggle('on',!!id&&c.dataset.lane===laneOf(id)));
+}
+view.addEventListener('click',e=>{const b=e.target.closest('.ln [data-lp]');if(b)laneSetOpen(LANE.open===b.dataset.lp?null:b.dataset.lp)});
 // Base image and libraries apart: what changed in each part, and which switch changes it. A row whose
 // switch is off shows what turning it on would change, from a build this machine has scanned.
 function laneHtml(base,cur,name){
@@ -739,7 +787,13 @@ function laneHtml(base,cur,name){
   const row=(lab,sub,today,k,get,fmt=n)=>`<tr><th scope="row">${lab}${sub?`<small>${esc(sub)}</small>`:''}</th><td>${today}</td>${cell(k,get,fmt)}</tr>`;
   const was=(v,fmt=n)=>`<b class="was">${fmt(v)}</b>`;
   const tbl=rows=>`<table class="lt"><thead><tr><th scope="col">Measure</th><th scope="col">Today</th><th scope="col">${esc(name)}</th></tr></thead><tbody>${rows}</tbody></table>`;
-  const card=(ic,ey,title,sub,rows,note)=>`<div class="ln"><header>${icon(ic,'li')}<div><span class="ey">${ey}</span><h4>${title}</h4></div></header><p>${sub}</p>${tbl(rows)}<p class="lk">${note}</p></div>`;
+  // Panels: [id, card, label, body]. The libraries panel's body keeps id="libinfo" for its own clicks.
+  const bi=baseInfo(base,t.containers?cur:withOn('containers'),!!t.containers),li=libInfo(base,cur);
+  const panels=[bi&&['base','base',bi.lab,bi.html],li&&['why','lib',li.lab,li.html],['mal','lib','What else it removes: malicious packages',malInfo()]].filter(Boolean);
+  if(LANE.open&&!panels.some(p=>p[0]===LANE.open))LANE.open=null;
+  const btns=lane=>panels.filter(p=>p[1]===lane).map(([id,,lab])=>`<button type="button" class="ib" data-lp="${id}" aria-expanded="${LANE.open===id}" aria-controls="lp-${id}">${INFO_I}${esc(lab)}</button>`).join('');
+  const panelHtml=panels.map(([id,lane,lab,html])=>`<div class="lp" id="lp-${id}" data-for="${lane}" role="region" aria-label="${esc(lab)}"${LANE.open===id?'':' hidden'}><div class="infob"${id==='why'?' id="libinfo"':''}>${html}</div></div>`).join('');
+  const card=(lane,ic,ey,title,sub,rows,note)=>`<div class="ln${LANE.open&&laneOf(LANE.open)===lane?' on':''}" data-lane="${lane}"><header>${icon(ic,'li')}<div><span class="ey">${ey}</span><h4>${title}</h4></div></header><p>${sub}</p>${tbl(rows)}<p class="lk">${note}</p>${btns(lane)?`<div class="lis">${btns(lane)}</div>`:''}</div>`;
   const bk=kevs(base,'base'),dk=kevs(base,'deps'),reg=REG_TEST.eco.reduce((s,e)=>s+e[1],0),served=REG_TEST.eco.reduce((s,e)=>s+e[2],0);
   const baseRows=row('Critical or high CVEs','',was(B.base),'containers',r=>partSums(r).base)
     +(B.bkev?row('Exploited in real attacks',bk,was(B.bkev),'containers',r=>partSums(r).bkev):'')
@@ -753,12 +807,12 @@ function laneHtml(base,cur,name){
     :A.base?`<b>${n(A.base)} critical or high left</b> in the base image.`:'<b>Done.</b> Nothing critical or high left in the base image.';
   const libNote=!t.libraries?'Still straight from Maven Central and PyPI, with nothing checking a package before the build pulls it.'
     :!t.remediated?'<b>Built from source:</b> the same versions, so the same CVEs, and malicious versions are blocked. Remediated adds the CVE fixes.'
-    :A.deps?`<b>${n(A.deps)} still open.</b> The panel below says why.`:'<b>Done.</b> Nothing critical or high left in the libraries.';
+    :A.deps?`<b>${n(A.deps)} still open.</b> The ⓘ below says why.`:'<b>Done.</b> Nothing critical or high left in the libraries.';
   return `<section class="lanes" aria-labelledby="lanes-h"><h3 class="sh" id="lanes-h">Base image and libraries, measured apart</h3>
   <p class="meta">The map shows where each part comes from. This is what changed in each, including risks a CVE count leaves out.</p>
-  <div class="lns">${card('containers','Base image','Chainguard Containers','What the Dockerfile starts FROM: the operating system packages and the language runtime.',baseRows,baseNote)}
-  ${card('libraries','Libraries','Chainguard Libraries','What the build adds on top: payments-api’s Maven jars and fraud-scoring’s pip packages.',libRows,libNote)}</div>
-  ${libInfo(base,cur)}${malInfo()}</section>`;
+  <div class="lns">${card('base','containers','Base image','Chainguard Containers','What the Dockerfile starts FROM: the operating system packages and the language runtime.',baseRows,baseNote)}
+  ${card('lib','libraries','Libraries','Chainguard Libraries','What the build adds on top: payments-api’s Maven jars and fraud-scoring’s pip packages.',libRows,libNote)}
+  ${panelHtml}</div></section>`;
 }
 // What the team changes: a few key lines per file. The whole diff is in the evidence.
 const KEYLINE=/^\s*(FROM\s|-?\s*uses:|<version>|.*--(extra-)?index-url)/;
@@ -796,17 +850,16 @@ function summaryHtml(base,cur,same){
 // line. Click a colour (bar or legend) to list only those; click a package to see its CVEs. The
 // lists need a scan from ./kit rescan; the green list needs the Libraries-only scan too.
 const INFO_I='<svg class="ii" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.5"/><path d="M10 9v5.2M10 5.9v.2"/></svg>';
-// What survives a full render: whether the panel is open, the selected colour (null, g, a or x),
-// the expanded package rows, and the arguments to redraw the panel in place on a click.
-const LIB={open:false,f:null,exp:new Set(),args:null};
+// What survives a full render: the selected colour (null, g, a or x), the expanded package rows,
+// and the arguments to redraw the panel in place on a click. LANE.open says whether it's open.
+const LIB={f:null,exp:new Set(),args:null};
 const vnum=v=>(String(v).match(/\d+/g)||[]).slice(0,4).map(Number);
 const vcmp=(a,b)=>{const x=vnum(a),y=vnum(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 // The upstream version a Chainguard build is of: 10.1.55-0.cgr.2 -> 10.1.55.
 const upver=v=>String(v).split(/[-+]\d*\.?cgr/)[0];
 function libInfo(base,cur){
   LIB.args=[base,cur];
-  const b=libBody(base,cur);if(!b)return '';
-  return `<details class="info libinfo"${LIB.open?' open':''}><summary>${INFO_I}Why ${n(b.left)} critical or high remain in the libraries</summary><div class="infob" id="libinfo">${b.html}</div></details>`;
+  const b=libBody(base,cur);return b?{lab:`Why ${n(b.left)} critical or high remain`,html:b.html}:null;
 }
 function libBody(base,cur){
   const t=(cur&&cur.toggles)||{};if(!t.libraries)return null;
@@ -898,8 +951,6 @@ view.addEventListener('click',e=>{
   const sel=fb?`#libinfo [data-lf="${fb.dataset.lf}"]`:`#libinfo [data-lx="${CSS.escape(xb.dataset.lx)}"]`;
   const again=document.querySelector(sel)||document.querySelector('#libinfo [data-lf]');if(again)again.focus({preventScroll:true});
 });
-view.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.libinfo'))LIB.open=e.target.open},true);
-
 // --- Exploit risk score: one 0 to 10 number per service, from the scan alone -----------------
 // It reads only critical and high CVEs (grype's rating, so a distro's own low rating keeps an
 // exploited CVE out, as in the spotlight). It starts at the strongest exploit evidence, then adds a
