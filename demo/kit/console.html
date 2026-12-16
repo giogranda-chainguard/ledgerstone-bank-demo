@@ -150,6 +150,20 @@ pre .p{color:var(--bp)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 .rk span{font-size:12px;color:var(--mute);line-height:1.25;display:block}
 .cve .tag,.cvl .tag{text-decoration:none;display:inline-block;font:600 11px Inter,sans-serif;padding:1px 6px;border-radius:9px;background:var(--s0);color:light-dark(#fff,#0D161C);margin-left:6px;vertical-align:1px}
 .cve .ep{color:var(--mute);font-variant-numeric:tabular-nums}
+.fo{display:inline-block;font:600 11px Inter,sans-serif;padding:0 6px;border-radius:9px;border:1px solid;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.fo.now{color:var(--s0)}.fo.next{color:light-dark(#9A3B00,#F85722)}.fo.plan{color:var(--mute);border-color:var(--off)}.fo.track{color:var(--mute);border-color:var(--off);border-style:dashed}
+.fxg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.fxg div{background:var(--zone);border-radius:6px;padding:10px 12px;border-top:3px solid var(--off)}
+.fxg .now{border-top-color:var(--s0)}.fxg .next{border-top-color:var(--s1)}.fxg .track{border-top-style:dashed}
+.fxg .kl{display:block;font:600 13px Inter,sans-serif}
+.fxg b{display:block;font:600 clamp(22px,2.6vw,32px)/1.1 Poppins,Inter,sans-serif;font-variant-numeric:tabular-nums;margin:2px 0}
+.fxg b s{color:var(--mute);font-weight:500;text-decoration-thickness:2px}.fxg .now b.hot{color:var(--s0)}
+.fxg span{font-size:12px;color:var(--mute);line-height:1.25;display:block}
+.inv.fx td small{display:block;font-size:12px;color:var(--mute)}.inv.fx .fo{margin-left:0}
+.inv.fx a code{color:var(--bp)}.inv.fx .tag{text-decoration:none;display:inline-block;font:600 11px Inter,sans-serif;padding:1px 6px;border-radius:9px;background:var(--s0);color:light-dark(#fff,#0D161C);margin-left:6px;vertical-align:1px}
+.inv.fx em{font-style:normal;font-weight:500;color:var(--mute)}.inv.fx em.h{color:light-dark(#65220B,#F85722);font-weight:600}.inv.fx em.c{color:var(--s0);font-weight:600}.inv.fx em small{font-weight:400}
+.inv.fx td.nofix{color:light-dark(#9A3B00,#F8C222)}
+@media(max-width:760px){.fxg{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .spot{margin-top:16px;border-left:6px solid var(--s0);background:var(--zone);padding:12px 14px;border-radius:0 6px 6px 0}
 .spot h4{margin:0 0 4px;font:600 16px Poppins,Inter,sans-serif}
 .spot p{margin:4px 0;font-size:14px}
@@ -550,7 +564,8 @@ function partHtml(k,res,svc,p,max){
   const s=res.services[svc].scan,x=partOf(s,p);
   if(!x)return `<div class="side part" style="--k:${k}"><p class="meta">Run <code>./kit rescan</code> to split this image into base image and dependencies.</p></div>`;
   const e=x.exploit;
-  const top=e?e.top.map(c=>({id:c.cve,pkg:c.pkg,ver:c.ver,sev:c.sev,epss:c.epss,kev:!!c.kev,cvss:c.cvss,advisory:c.advisory,summary:c.summary})):[];
+  const top=e?e.top.map(c=>({id:c.cve,pkg:c.pkg,ver:c.ver,sev:c.sev,epss:c.epss,kev:!!c.kev,cvss:c.cvss,advisory:c.advisory,summary:c.summary,
+    tier:fixTier({sev:c.sev,epss:c.epss,kev:!!c.kev,fix:(c.fixed_in||[]).length?1:null})})):[];
   return `<div class="side part" style="--k:${k}">${srcHtml(res,svc,p)}
   <div class="big"><div><b>${n(x.critical_high)}</b><span>critical or high</span></div><div><b>${n(x.total)}</b><span>findings in total</span></div></div>
   ${tiles(e)}
@@ -570,7 +585,7 @@ const kevUrl=id=>`https://www.cisa.gov/known-exploited-vulnerabilities-catalog?s
 const cvssTxt=v=>v==null?'–':Number(v).toFixed(1);
 function cveRow(c,cg){
   const u=cveUrl(c),id=`<code>${esc(c.id)}</code>`;
-  return `<div class="cve"><span>${u?`<a href="${esc(u)}" ${EXT} title="${esc(c.summary||'Open the advisory')}">${id}</a>`:id}${c.kev?`<a class="tag" href="${esc(kevUrl(c.id))}" ${EXT} title="Open CISA's KEV entry">KEV</a>`:''}</span><span><code>${esc(c.pkg)}</code> <code class="v">${esc(c.ver)}</code>${cg?cgTag(c.ver):''}</span><span class="num">${cvssTxt(c.cvss)}</span><span class="num">${c.epss!=null?pct(c.epss):'–'}</span>${sevCell(c)}</div>`;
+  return `<div class="cve"><span>${u?`<a href="${esc(u)}" ${EXT} title="${esc(c.summary||'Open the advisory')}">${id}</a>`:id}${c.kev?`<a class="tag" href="${esc(kevUrl(c.id))}" ${EXT} title="Open CISA's KEV entry">KEV</a>`:''}${c.tier?foTag(c.tier):''}</span><span><code>${esc(c.pkg)}</code> <code class="v">${esc(c.ver)}</code>${cg?cgTag(c.ver):''}</span><span class="num">${cvssTxt(c.cvss)}</span><span class="num">${c.epss!=null?pct(c.epss):'–'}</span>${sevCell(c)}</div>`;
 }
 // grype's severity, colored only when it counts (critical, high). Debian and Ubuntu rate CVEs for their own
 // packages, sometimes far below NVD (an exploited CVE rated Negligible), so the rating names who gave it.
@@ -579,13 +594,107 @@ function sevCell(c){
   const who=RATER[(c.advisory||'').split('/')[2]||'']||'',cls={Critical:'c',High:'h'}[c.sev]||'';
   return `<em class="${cls}"${who?` title="${who}'s own rating for its package${c.cvss!=null?`; CVSS base score ${cvssTxt(c.cvss)}`:''}"`:''}>${esc(c.sev)}${who?`<small>${who}</small>`:''}</em>`;
 }
-// Highest risk first (KEV, then grype's risk score): five shown, the rest one click away.
+// In fix order (Fix now, Fix next, Schedule, Track, then the rest), by grype's risk score within each:
+// five shown, the rest one click away.
 function cveList(top,cg){
   if(!top.length)return '';
+  top=[...top].sort((a,b)=>(a.tier?FIX_RANK[a.tier]:9)-(b.tier?FIX_RANK[b.tier]:9));
   const hd='<div class="cve hd"><span>CVE (opens the advisory)</span><span>Package</span><span class="num">CVSS</span><span class="num">EPSS</span><span class="num">Severity</span></div>';
   const rest=top.slice(5),row=c=>cveRow(c,cg);
-  return `<div class="cves">${hd}${top.slice(0,5).map(row).join('')}${rest.length?`<details class="more"><summary>${rest.length} more, by risk</summary>${rest.map(row).join('')}</details>`:''}</div>`;
+  return `<div class="cves">${hd}${top.slice(0,5).map(row).join('')}${rest.length?`<details class="more"><summary>${rest.length} more, in fix order</summary>${rest.map(row).join('')}</details>`:''}</div>`;
 }
+
+// --- Suggested fix order: which CVEs to fix first, from the scan alone ------------------------
+// Known exploited goes first whatever its EPSS or rating: EPSS often stays low until attacks start,
+// and a distro can rate an exploited CVE Negligible. Then a 10%+ EPSS (critical, high or medium) or
+// a critical with a fix out; then other critical and high with a fix; then those with none. Medium
+// and low CVEs under 10% aren't in the order. Counted per service, like the exploited tile.
+const FIX_TIERS=[
+  ['now','Fix now','On CISA’s list of CVEs exploited in real attacks, whatever its rating'],
+  ['next','Fix next','A 10% or higher chance of exploit in 30 days (EPSS), or critical with a fix out'],
+  ['plan','Schedule','Other critical or high CVEs with a fix out: the normal patch cycle'],
+  ['track','Track','Critical or high with no fix yet: watch for one, or mitigate']];
+const FIX_RANK=Object.fromEntries(FIX_TIERS.map((t,i)=>[t[0],i]));
+const FIX_TITLE=Object.fromEntries(FIX_TIERS.map(t=>[t[0],t[2]]));
+const FX={open:false,more:false};
+const foTag=t=>`<span class="fo ${t}" title="Suggested fix order: ${esc(FIX_TITLE[t])}">${FIX_TIERS[FIX_RANK[t]][1]}</span>`;
+function fixTier(c){
+  const hi=c.sev==='Critical'||c.sev==='High';
+  if(c.kev)return 'now';
+  if((hi||c.sev==='Medium')&&c.epss>=0.1||c.sev==='Critical'&&c.fix)return 'next';
+  return hi?(c.fix?'plan':'track'):null;
+}
+// The fix to move to: the lowest fixed version above this one on the same major line, else the lowest above it.
+function nextFix(ver,list){
+  const up=(list||[]).filter(f=>vcmp(f,ver)>0).sort(vcmp);
+  return up.find(f=>vnum(f)[0]===vnum(ver)[0])||up[0]||null;
+}
+// One entry per CVE in a service: every critical and high CVE from the per-package lists, plus the
+// highest-risk CVEs of any rating from the exploit lists (they carry KEV dates, CVSS and the advisory).
+function fixQueue(res,svc){
+  const s=res.services[svc].scan,m=new Map(),rank=v=>SEV.indexOf(v);
+  const add=c=>{
+    const o=m.get(c.cve);if(!o){m.set(c.cve,{...c,pkgs:new Set([c.pkg])});return}
+    o.pkgs.add(c.pkg);
+    o.kev=o.kev||c.kev;o.epss=Math.max(o.epss,c.epss);if(rank(c.sev)<rank(o.sev))o.sev=c.sev;
+    for(const k of ['fix','due','part','advisory','cvss','summary'])if(o[k]==null&&c[k]!=null)o[k]=c[k];
+  };
+  for(const p of ['base','deps'])for(const k of ((s.parts||{})[p]||{}).packages||[])for(const c of k.cves||[])
+    add({cve:c.cve,sev:c.sev,epss:c.epss||0,kev:!!c.kev,fix:c.fix||null,pkg:k.pkg,ver:k.ver,part:p});
+  for(const e of [s.exploit,...Object.values(s.parts||{}).map(x=>x.exploit)])for(const c of (e&&e.top)||[])
+    add({cve:c.cve,sev:c.sev,epss:c.epss||0,kev:!!c.kev,due:c.kev?c.kev.due:null,fix:nextFix(c.ver,c.fixed_in),
+      pkg:c.pkg,ver:c.ver,part:c.part||null,advisory:c.advisory||null,cvss:c.cvss,summary:c.summary||null});
+  return [...m.values()].map(c=>({...c,more:c.pkgs.size-1,svc,tier:fixTier(c)})).filter(c=>c.tier);
+}
+// Tier first; by EPSS within it, with critical ahead of high where EPSS is mostly low (Schedule, Track).
+const fixSort=(a,b)=>FIX_RANK[a.tier]-FIX_RANK[b.tier]
+  ||(FIX_RANK[a.tier]>1?(b.sev==='Critical')-(a.sev==='Critical'):0)||b.epss-a.epss||a.cve.localeCompare(b.cve);
+const fixAll=res=>SVCS.flatMap(svc=>fixQueue(res,svc)).sort(fixSort);
+function fixHtml(base,cur){
+  if(!base)return '';
+  const Q=fixAll(base),A=cur?fixAll(cur):null,L=A||Q,who=esc(S.config.customer);
+  const cnt=(q,t)=>q.filter(c=>c.tier===t).length;
+  const tilesH=FIX_TIERS.map(([k,l,d])=>{const b=cnt(Q,k),a=A?cnt(A,k):b;
+    return `<div class="${k}"><span class="kl">${l}</span><b class="${k==='now'&&a?'hot':''}">${A&&a!==b?`<s>${n(b)}</s> → `:''}${n(a)}</b><span>${d}</span></div>`}).join('');
+  const urgent=L.filter(c=>c.tier==='now'||c.tier==='next');
+  const cve=c=>{const u=cveUrl({id:c.cve,advisory:c.advisory});return `${u?`<a href="${esc(u)}" ${EXT}${c.summary?` title="${esc(c.summary)}"`:''}><code>${esc(c.cve)}</code></a>`:`<code>${esc(c.cve)}</code>`}${c.kev?`<a class="tag" href="${esc(kevUrl(c.cve))}" ${EXT} title="Open CISA's KEV entry">KEV</a>`:''}`};
+  const row=c=>`<tr><td>${foTag(c.tier)}</td><td>${cve(c)}</td>
+    <td><code>${esc(c.svc)}</code><small>${c.part==='deps'?'application dependency':c.part==='base'?'base image':''}</small></td>
+    <td><code>${esc(c.pkg)}</code> <code class="v">${esc(c.ver)}</code>${c.more>0?`<small>and ${n(c.more)} more ${c.more===1?'package':'packages'}</small>`:''}</td>
+    <td${c.fix?'':' class="nofix"'}>${c.fix?`Upgrade to <code>${esc(c.fix)}</code>`:'No fix yet: mitigate'}${c.due?`<small title="CISA's deadline for US federal agencies to fix it">CISA deadline ${fdate(c.due)}${new Date(c.due+'T23:59:59')<new Date()?', passed':''}</small>`:''}</td>
+    <td class="n">${pct(c.epss)}</td><td>${sevCell(c)}</td></tr>`;
+  const shown=urgent.slice(0,8),rest=urgent.slice(8);
+  const head='<thead><tr><th scope="col">Order</th><th scope="col">CVE</th><th scope="col">Service</th><th scope="col">Package</th><th scope="col">Fix</th><th scope="col" class="n">EPSS</th><th scope="col">Severity</th></tr></thead>';
+  const table=urgent.length?`<div class="scroll"><table class="inv fx">${head}<tbody>${shown.map(row).join('')}</tbody></table></div>
+    ${rest.length?`<details class="more fxmore"${FX.more?' open':''}><summary>${n(rest.length)} more to fix next</summary><div class="scroll"><table class="inv fx">${head}<tbody>${rest.map(row).join('')}</tbody></table></div></details>`:''}`
+    :`<p class="meta">Nothing to fix now or next${A?' in this build':''}: no CVE on CISA’s list, none with a 10% or higher chance of exploit, and no critical with a fix out.</p>`;
+  // Exploited, but the distro rates it low for its own package: still first, and said so.
+  const low=L.filter(c=>c.tier==='now'&&!['Critical','High','Medium'].includes(c.sev));
+  const rater=c=>RATER[(c.advisory||'').split('/')[2]||'']||'The scanner';
+  const kevs=L.filter(c=>c.tier==='now'&&RISK_NEEDS[c.cve]);
+  const intro=(A?`Both services, today → ${esc(curName(cur)==='With Chainguard'?'with Chainguard':'this build')}. The list is what’s left to fix in this build.`
+    :'Both services, in the order to fix them: exploit evidence first, then whether a fix is out.')
+    +' Counted by CVE: one CVE found in several packages counts once, so these add up to fewer than the critical and high findings above.';
+  return `<div class="fxw"><p class="meta">${intro}</p><div class="fxg">${tilesH}</div>${table}
+  <details class="info fxinfo"${FX.open?' open':''}><summary>${INFO_I}How the order is set</summary><div class="infob">
+  <h4>A suggested order from the scan, not a policy. ${who}’s patch policy and what each service is exposed to decide the final order.</h4>
+  <ul class="rr">${FIX_TIERS.map(([k,,d])=>`<li>${foTag(k)} ${d}.</li>`).join('')}</ul>
+  <p><b>Why known exploited comes first, ahead of EPSS.</b> CISA lists a CVE once there’s evidence of attacks. EPSS models the chance of an attack in the next 30 days, and it often stays low until attacks start. So a CVE on CISA’s list goes first whatever its EPSS score or severity rating.</p>
+  <p>Within each group: highest EPSS first; in Schedule and Track, critical ahead of high. Each service counts its own CVEs, as in the exploited tile. Medium and low CVEs under a 10% chance aren’t in the order.</p>
+  ${low.length?`<p>${low.map(c=>`<code>${esc(c.cve)}</code> in ${esc(c.pkg)} (${esc(c.svc)}) is on CISA’s list, but ${rater(c)} rates it ${esc(c.sev)} for this package. It stays in Fix now; check ${c.advisory?`<a href="${esc(c.advisory)}" ${EXT}>the advisory</a>`:'the advisory'} to see whether it applies as built.`).join(' ')}</p>`:''}
+  <h4>What only ${who}’s team can add</h4>
+  <ul class="rr"><li>Which services take traffic from outside. A CVE in one of those moves up.</li>
+  <li>Whether the vulnerable feature is on.${kevs.map(c=>` For <code>${esc(c.cve)}</code>: ${esc(RISK_NEEDS[c.cve])}`).join('')}</li>
+  <li>Whether the service handles payment or customer data.</li></ul>
+  <h4>On Chainguard</h4>
+  <p>In Chainguard’s container images, fixing these is Chainguard’s job, on an SLA ordered the same way: known exploited within 1 day, critical within 7, and high, medium and low within 14, once a fix is out upstream.</p>
+  </div></details></div>`;
+}
+view.addEventListener('toggle',e=>{
+  if(!e.target.matches)return;
+  if(e.target.matches('details.fxinfo'))FX.open=e.target.open;
+  if(e.target.matches('details.fxmore'))FX.more=e.target.open;
+},true);
 // Expected exploits: one decimal from 1 up, two below, so 0.52 doesn't read as 1.
 const xp=v=>{v=Number(v||0);return v>=1?v.toFixed(1):v.toFixed(2)};
 // Both services at once, one row per part, and the whole images for the slides.
@@ -1175,7 +1284,9 @@ function render(){
   }else{
     h+=summaryHtml(base,cur,same)+evidBtn();
     if(EVID&&base){
-      h+=svcCards(base,!same&&cur?cur:null)+bothHtml(base,cur,same)+detailCards(base,cur,same)+LEGEND();
+      h+=svcCards(base,!same&&cur?cur:null)+bothHtml(base,cur,same);
+      h+=`<section class="card"><h2>Suggested fix order</h2>${fixHtml(base,!same&&cur?cur:null)}</section>`;
+      h+=detailCards(base,cur,same)+LEGEND();
       h+=breachHtml(base,cur,same);
       const D=Object.entries(S.diffs);
       h+=`<section class="card"><h2>What changes</h2>${D.length?D.map(([f,d],i)=>`<details class="df"${i?'':' open'}><summary>${esc(f)}</summary><pre>${diffHtml(d)}</pre></details>`).join(''):'<p class="empty">Nothing yet: turn on a switch to see the exact files a team would change.</p>'}</section>`;
@@ -1238,7 +1349,8 @@ function currentHtml(base){
   return `<section class="xs" aria-label="Current state"><p class="eye">${esc(S.config.customer)} today</p>
   <p class="lede">${n(B.ch)} critical and high CVEs${B.risk&&B.kev?`. ${n(B.kev)} being exploited in real attacks`:''}.</p>
   ${kpiRow(B,null,null,riskTile(base,null))}${riskInfo(base,null)}${supplyMap(base,null,false)}
-  <h3 class="sh">The images</h3>${inventoryHtml(base)}</section>`;
+  <h3 class="sh">The images</h3>${inventoryHtml(base)}
+  <h3 class="sh">Suggested fix order</h3>${fixHtml(base,null)}</section>`;
 }
 
 // --- Tab 3: cost impact, on gauge's model (github.com/chainguard-dev/gauge) ----------------
