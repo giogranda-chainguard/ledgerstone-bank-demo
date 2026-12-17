@@ -16,7 +16,9 @@ Usage (from the repo root):
 BUILD_APPS=1 builds the `after` images too, which needs Chainguard Libraries
 credentials: export ORG, then `source demo/pull-tokens.sh` first.
 Stdlib only. Needs docker, grype and gh on PATH. With chainctl signed in, the package
-rows also say whether Chainguard Libraries builds each fix version.
+rows also say whether Chainguard Libraries builds each fix version. With cpc
+(container-provenance-check) on PATH, the kit also measures how each base image is
+built and signed; without it, the console leaves those rows out.
 """
 import csv, datetime as dt, glob, json, os, re, shutil, subprocess, sys, tempfile
 
@@ -330,6 +332,97 @@ def exploit_summary(vulns):
         # KEV entries of any severity first (a distro can rate an exploited CVE "negligible"), then by risk
         "top": (kev + [x for x in vs if not x["kev"]])[:TOP_N],
         "ids": sorted(vulns),
+    }
+
+
+RUNTIME_NAME = re.compile(r"^(python\d[\d.]*|java|node|ruby|php)$")
+
+
+def os_release(image):
+    """ID and VERSION_CODENAME from the image's os-release, or {} for an image without cat."""
+    r = run(["docker", "run", "--rm", "--network", "none", "--entrypoint", "cat", image, "/etc/os-release"], check=False)
+    out = {}
+    for line in r.stdout.splitlines():
+        k, _, v = line.partition("=")
+        if k in ("ID", "VERSION_CODENAME", "PRETTY_NAME"):
+            out[k] = v.strip().strip('"')
+    return out
+
+
+def runtime_outside(image, app_content, osr):
+    """The language runtime, if it was installed outside the package manager.
+
+    Candidates: what cpc found in /usr/local/bin and /opt/*/bin, and JAVA_HOME when the
+    image puts it under /usr/local or /opt (cpc misses /opt/java/openjdk/bin). On a dpkg
+    image each candidate is checked with `dpkg -S`: only files no package owns are kept."""
+    paths = [p for p in (app_content or []) if p.startswith(("/usr/local/bin/", "/opt/"))
+             and RUNTIME_NAME.match(p.rsplit("/", 1)[-1])]
+    insp = run(["docker", "image", "inspect", image], check=False)
+    env = dict(e.split("=", 1) for e in (json.loads(insp.stdout or "[{}]")[0].get("Config") or {}).get("Env") or [] if "=" in e)
+    jh = env.get("JAVA_HOME", "")
+    if jh.startswith(("/usr/local/", "/opt/")):
+        paths.append(jh.rstrip("/") + "/bin/java")
+    if osr.get("ID") in ("debian", "ubuntu"):
+        paths = [p for p in paths if run(["docker", "run", "--rm", "--network", "none", "--entrypoint", "dpkg",
+                                          image, "-S", p], check=False).returncode != 0]
+    return sorted(set(paths))
+
+
+def provenance(image):
+    """How a base image is built and signed, measured with cpc (container-provenance-check).
+
+    Returns None when cpc isn't installed: the console then leaves these rows out. cpc reads
+    the image from the registry: signatures and Rekor entries, attestations, the SBOM, and
+    each installed package against its distribution's signed index."""
+    cpc = shutil.which("cpc")
+    if not cpc:
+        return None
+    log(f"  provenance of {image}")
+    osr = os_release(image)
+    args = [cpc, image]
+    if osr.get("ID") == "debian" and osr.get("VERSION_CODENAME"):
+        args.append(osr["VERSION_CODENAME"])  # older cpc compares every dpkg image with trixie
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "cpc.json")
+        try:
+            r = run(args + ["--no-cmvp", "--json", path], check=False, timeout=1800)
+        except subprocess.TimeoutExpired:
+            return {"image": image, "error": "cpc timed out after 30 minutes"}
+        if r.returncode != 0 or not os.path.exists(path):
+            return {"image": image, "error": (r.stderr or r.stdout).strip()[-300:]}
+        with open(path) as f:
+            j = json.load(f)
+    preds = j.get("attestation_predicates") or []
+    ubuntu = osr.get("ID") == "ubuntu" or "Ubuntu" in (j.get("base") or "")
+    # cpc builds that read Ubuntu's own archive name those indexes "ubuntu:<suite> <component>";
+    # older builds check every dpkg image against Debian's, which says nothing about an Ubuntu image.
+    indexes = j.get("deb_indexes_loaded") or []
+    ubuntu_archive = bool(indexes) and all(i.startswith("ubuntu:") for i in indexes)
+    if j.get("format") == "apk":
+        traced = {"kind": "signed index", "verified": j.get("repo_verified", 0), "content": j.get("apk_content_verified", 0),
+                  "total": j.get("packages", 0)}
+    elif j.get("format") == "dpkg" and indexes and ubuntu == ubuntu_archive:
+        traced = {"kind": "distro", "distro": "Ubuntu" if ubuntu else "Debian",
+                  "verified": j.get("deb_verified", 0), "total": j.get("packages", 0),
+                  "behind": j.get("deb_superseded", 0) + j.get("deb_drift_older", 0), "differ": j.get("deb_mismatch", 0),
+                  "suite": indexes[0]}
+    else:
+        traced = {"kind": "unchecked", "total": j.get("packages", 0),
+                  "why": "this cpc checks Debian’s archive, not Ubuntu’s" if ubuntu else "no package check for this image"}
+    return {
+        "image": image, "digest": j.get("digest"), "measured_at": dt.datetime.now().astimezone().isoformat(timespec="minutes"),
+        "tool": "cpc", "schema": j.get("schema_version"), "os": j.get("base") or osr.get("PRETTY_NAME"), "arch": j.get("arch"),
+        "signed": j.get("signature_verdict"), "signer": j.get("cosign_identity") or "",
+        # Anyone can log an entry against a public digest; these aren't the publisher's.
+        "others_logged": sum(s.get("count", 0) for s in j.get("rekor_signers") or [] if s.get("at_build") == "no"),
+        "slsa": any("slsa.dev/provenance" in p for p in preds), "slsa_builder": j.get("slsa_builder_id") or "",
+        "buildkit": j.get("buildkit_attestations", 0),
+        # sbom_coverage is a percentage; the count is the installed packages the SBOM doesn't miss.
+        "sbom": {"present": bool(j.get("sbom_present")), "packages": j.get("packages", 0),
+                 "covered": max(0, j.get("packages", 0) - j.get("sbom_installed_missing", 0)) if j.get("sbom_present") else 0,
+                 "coverage_pct": j.get("sbom_coverage", 0), "product_level": bool(j.get("sbom_product_level"))},
+        "traced": traced,
+        "runtime_outside": runtime_outside(image, j.get("app_content"), osr),
     }
 
 

@@ -746,6 +746,7 @@ function howHtml(base,cur,same){
   <div><dt>Risk measures</dt><dd>CVEs expected to be exploited: the sum of each CVE's <a href="https://www.first.org/epss/" ${EXT}>EPSS</a> score, its chance of exploitation somewhere in the world in the next 30 days. It measures how attractive the CVEs are to attackers in general, not attacks on this bank. Known exploited: on <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" ${EXT}>CISA's KEV catalog</a>. Fix age: days since grype first recorded a fix. CVSS: NVD's base score where NVD has one, else the advisory's.</dd></div>
   <div><dt>Image and library sources</dt><dd>From the Dockerfile and the Maven or pip settings the switches generate. "What changes" below shows the exact files.</dd></div>
   <div><dt>Breach check</dt><dd>Starts each image with <code>docker run --rm --network none</code> and the tool as its entrypoint, so it works without a shell. Nothing is downloaded or changed.</dd></div>
+  ${Object.keys(S.provenance||{}).length?`<div><dt>How the base images are built</dt><dd>Measured with cpc (container-provenance-check), a Chainguard field tool, on each service’s runtime base image, not the app image built here (that one is never signed). It reads signatures and attestations from the registry, the public Rekor log and the SBOM, and checks every installed package against its distribution’s signed index. The language runtime counts as outside any package when it sits in <code>/usr/local</code> or <code>/opt</code> and, on Debian or Ubuntu, <code>dpkg -S</code> finds no package that owns it. Results are kept for 24 hours, then measured again.</dd></div>`:''}
   </dl></section>`;
 }
 // Assume breach: what an attacker who gets code running would find in each image.
@@ -873,6 +874,61 @@ function baseInfo(base,on,live){
     :'<p class="meta">Run <code>./kit rescan</code> to list the packages these are in.</p>'}
   <h4>${live?'What Containers changed':'What Containers would change, once it’s on'}</h4>${after}`};
 }
+// How each service's base image is built and signed, measured with cpc (container-provenance-check)
+// by ./kit rescan or a rebuild, and kept by image reference in S.provenance. Absent without cpc.
+const provOf=(res,svc)=>{const q=((res||{}).supply||{})[svc],ref=q&&q.images?q.images[q.images.length-1].ref:null,p=ref&&(S.provenance||{})[ref];return p&&!p.error?p:null};
+const provAll=res=>{if(!res)return null;const P=SVCS.map(svc=>provOf(res,svc));return P.every(Boolean)?P:null};
+const PROV={
+  signed:p=>p.signed==='signed',slsa:p=>p.slsa,
+  sbom:p=>p.sbom.present&&p.sbom.packages>0&&p.sbom.covered>=p.sbom.packages,
+  outside:p=>p.runtime_outside.length>0};
+const provCount=(res,k)=>{const P=provAll(res);return P?P.filter(PROV[k]).length:null};
+// "https://github.com/org/repo/.github/workflows/release.yaml@refs/heads/main" -> "org/repo, release.yaml"
+const wfShort=u=>{const m=/github\.com\/([^/]+\/[^/]+)\/\.github\/workflows\/([^@]+)/.exec(u||'');return m?`${m[1]}, ${m[2]}`:String(u||'').replace(/^https?:\/\//,'')};
+function provCells(p){
+  const tr=p.traced,sb=p.sbom;
+  const signed=p.signed==='signed'?`<td class="yes">Yes<small>${esc(wfShort(p.signer))}</small></td>`
+    :p.signed==='logged only'?'<td class="notyet">Logged in Rekor only<small>no signature ships with the image</small></td>'
+    :p.signed==='undetermined'?'<td class="mute">Couldn’t tell<small>the Rekor lookup failed</small></td>'
+    :`<td class="notyet">No${p.others_logged?`<small>${n(p.others_logged)} Rekor ${p.others_logged===1?'entry':'entries'} from others, logged after the build</small>`:''}</td>`;
+  const prov=p.slsa?`<td class="yes">Signed SLSA provenance${p.slsa_builder?`<small>builder ${esc(String(p.slsa_builder).replace(/^https?:\/\//,''))}</small>`:''}</td>`
+    :p.buildkit?`<td class="notyet">Unsigned<small>${n(p.buildkit)} BuildKit records in the index, no signature</small></td>`:'<td class="notyet">None</td>';
+  const sbom=sb.present?`<td class="${PROV.sbom(p)?'yes':'notyet'}">${n(sb.covered)} of ${n(sb.packages)} packages${sb.product_level?'<small>describes the image, lists no packages</small>':''}</td>`:'<td class="notyet">None</td>';
+  const traced=tr.kind==='signed index'?`<td class="${tr.verified>=tr.total?'yes':'notyet'}">${n(tr.verified)} of ${n(tr.total)}<small>in the publisher’s signed package index, same bytes</small></td>`
+    :isDistro(tr)?(D=>`<td>${n(tr.verified)} of ${n(tr.total)}<small>unmodified ${D} builds${tr.behind?`; ${n(tr.behind)} without ${D}’s newer updates`:''}${tr.differ?`; ${n(tr.differ)} differ from ${D}’s`:''}</small></td>`)(esc(tr.distro||'Debian'))
+    :`<td class="mute">Not checked<small>${esc(tr.why||'')}</small></td>`;
+  const out=p.runtime_outside.length?`<td class="notyet">${p.runtime_outside.map(x=>`<code>${esc(x)}</code>`).join('<br>')}<small>no package owns it</small></td>`:'<td class="yes">None found</td>';
+  return signed+prov+sbom+traced+out;
+}
+// rows: [label, res] pairs; one table row per service and pair.
+function provTable(rows){
+  const body=SVCS.flatMap(svc=>rows.map(([lab,res],i)=>{const p=provOf(res,svc);if(!p)return '';
+    return `<tr>${i?'':`<th scope="rowgroup" rowspan="${rows.filter(([,r])=>provOf(r,svc)).length}"><code>${esc(svc)}</code></th>`}<td><code>${esc(p.image)}</code><small>${esc(lab)}${p.os?`, ${esc(p.os)}`:''}</small></td>${provCells(p)}</tr>`})).join('');
+  return `<div class="scroll"><table class="inv pk pv"><thead><tr><th scope="col">Service</th><th scope="col">Base image</th><th scope="col">Signed by its publisher</th><th scope="col">Build provenance</th><th scope="col">Signed SBOM</th><th scope="col">Packages traced to a signed source</th><th scope="col">Language runtime outside any package</th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+const isDistro=tr=>tr.kind==='distro'||tr.kind==='debian';
+function provNotes(rs){
+  const P=[...new Map(rs.flatMap(r=>SVCS.map(svc=>provOf(r,svc))).filter(Boolean).map(p=>[p.image,p])).values()];if(!P.length)return '';
+  const when=P.map(p=>p.measured_at).sort()[0],arch=P[0].arch;
+  const dp=P.filter(p=>isDistro(p.traced)),ds=[...new Set(dp.map(p=>p.traced.distro||'Debian'))];
+  const distroNote=p=>{const t=p.traced,D=esc(t.distro||'Debian'),rest=t.total-t.verified-(t.differ||0);
+    return t.verified>=t.total?`<code>${esc(p.image)}</code> ships ${D}’s unmodified.`
+      :`In <code>${esc(p.image)}</code>, ${n(t.verified)} of ${n(t.total)} packages match ${D}’s archive exactly${t.differ?`, ${n(t.differ)} differ from it`:''}${rest>0?`, and ${n(rest)} couldn’t be checked: the archive no longer carries those versions`:''}.`};
+  const unchecked=P.filter(p=>p.traced.kind==='unchecked'),others=P.some(p=>p.others_logged);  return `<p class="meta">Measured with cpc (container-provenance-check) on ${esc(when?new Date(when).toLocaleDateString([],{dateStyle:'medium'}):'an unknown date')}${arch?` for ${esc(arch)}`:''}. It reads each image from its registry: signatures and attestations, the public Rekor log, the SBOM, and every installed package against its distribution’s signed index. Nothing runs inside the image except <code>cat</code> and <code>dpkg -S</code>.</p>
+  ${dp.length?`<p class="meta">${esc(ds.join(' and '))} ${ds.length===1?'builds its packages from source and signs its archive':'build their packages from source and sign their archives'}. ${dp.map(distroNote).join(' ')} What’s missing is around those packages: no signature from the image’s publisher, no signed record of how the image was built, no signed list of what’s in it, and a language runtime installed by the image’s own build with no package record.</p>`:''}
+  ${others?'<p class="meta">Anyone can log an entry in Rekor against a public image, so entries logged after the build aren’t counted as the publisher’s signature.</p>':''}
+  ${unchecked.length?`<p class="meta">Packages not checked: ${unchecked.map(p=>`<code>${esc(p.image)}</code> (${esc(p.traced.why)})`).join(', ')}.</p>`:''}
+  <p class="meta">The check confirms a signed SLSA provenance statement exists and names its builder. It doesn’t grade the SLSA level.</p>`;
+}
+function provInfo(base,on,live){
+  if(!provAll(base))return null;
+  const B=provCount(base,'signed'),rows=[['Today',base]].concat(on&&provAll(on)?[[live?curName(on):'With Containers on',on]]:[]);
+  return {lab:'How each base image is built and signed',html:`<h4>${B?`${n(B)} of ${SVCS.length}`:'None'} of today’s base images ${B===1?'is':'are'} signed by ${B===1?'its':'their'} publisher.</h4>
+  <p>A CVE count says what’s known to be wrong today. This says whether the team can check what it’s running: who built the image, from what, and exactly what’s in it, each signed so it can be verified, not taken on trust.</p>
+  ${provTable(rows)}${on&&!provAll(on)?'<p class="meta">Not measured with Containers on yet: turn it on and press Rebuild, or run <code>./kit rescan</code>.</p>':''}
+  ${provNotes(rows.map(r=>r[1]))}
+  <p class="meta"><b>Ask any vendor:</b> can I verify who built this image and from what, and get a signed list of every package in it?</p>`};
+}
 // Each card's ⓘ: the button sits in the card, and the panel opens full width under both cards,
 // pointing at its card. One open at a time; the open one survives a re-render.
 const LANE={open:null};
@@ -898,7 +954,8 @@ function laneHtml(base,cur,name){
   const tbl=rows=>`<table class="lt"><thead><tr><th scope="col">Measure</th><th scope="col">Today</th><th scope="col">${esc(name)}</th></tr></thead><tbody>${rows}</tbody></table>`;
   // Panels: [id, card, label, body]. The libraries panel's body keeps id="libinfo" for its own clicks.
   const bi=baseInfo(base,t.containers?cur:withOn('containers'),!!t.containers),li=libInfo(base,cur);
-  const panels=[bi&&['base','base',bi.lab,bi.html],li&&['why','lib',li.lab,li.html],['mal','lib','What else it removes: malicious packages',malInfo()]].filter(Boolean);
+  const pi=provInfo(base,t.containers?cur:withOn('containers'),!!t.containers);
+  const panels=[bi&&['base','base',bi.lab,bi.html],pi&&['prov','base',pi.lab,pi.html],li&&['why','lib',li.lab,li.html],['mal','lib','What else it removes: malicious packages',malInfo()]].filter(Boolean);
   if(LANE.open&&!panels.some(p=>p[0]===LANE.open))LANE.open=null;
   const btns=lane=>panels.filter(p=>p[1]===lane).map(([id,,lab])=>`<button type="button" class="ib" data-lp="${id}" aria-expanded="${LANE.open===id}" aria-controls="lp-${id}">${INFO_I}${esc(lab)}</button>`).join('');
   const panelHtml=panels.map(([id,lane,lab,html])=>`<div class="lp" id="lp-${id}" data-for="${lane}" role="region" aria-label="${esc(lab)}"${LANE.open===id?'':' hidden'}><div class="infob"${id==='why'?' id="libinfo"':''}>${html}</div></div>`).join('');
@@ -907,7 +964,12 @@ function laneHtml(base,cur,name){
   const baseRows=row('Critical or high CVEs','',was(B.base),'containers',r=>partSums(r).base)
     +(B.bkev?row('Exploited in real attacks',bk,was(B.bkev),'containers',r=>partSums(r).bkev):'')
     +row('Services with a shell','',was(TB.shell,of),'containers',r=>totals(r).shell,of)
-    +row('Image size, both services','',was(TB.mb,size),'containers',r=>totals(r).mb,size);
+    +row('Image size, both services','',was(TB.mb,size),'containers',r=>totals(r).mb,size)
+    +(provAll(base)?(()=>{const ofp=v=>v==null?'–':of(v),pr=(lab,sub,k)=>row(lab,sub,was(provCount(base,k),of),'containers',r=>provCount(r,k),ofp);
+      return pr('Signed by the image’s publisher','A signature anyone can check','signed')
+        +pr('With signed build provenance','How and from what it was built (SLSA)','slsa')
+        +pr('With a signed SBOM of every package','','sbom')
+        +pr('Language runtime outside any package','No package record: no signature, no SBOM entry','outside')})():'');
   const libRows=row('Critical or high CVEs','Remediated fixes them on the release lines in use',was(B.deps),'remediated',r=>partSums(r).deps)
     +(B.dkev?row('Exploited in real attacks',dk,was(B.dkev),'remediated',r=>partSums(r).dkev):'')
     +`<tr><th scope="row">Known-malicious versions served<small>Registry test on ${esc(REG_TEST.org)}, ${fdate(REG_TEST.date)}: ${REG_TEST.eco.map(e=>`${n(e[1])} ${e[0]}`).join(', ')}</small></th><td><span class="mu">Not checked</span></td>`
@@ -1350,6 +1412,7 @@ function currentHtml(base){
   <p class="lede">${n(B.ch)} critical and high CVEs${B.risk&&B.kev?`. ${n(B.kev)} being exploited in real attacks`:''}.</p>
   ${kpiRow(B,null,null,riskTile(base,null))}${riskInfo(base,null)}${supplyMap(base,null,false)}
   <h3 class="sh">The images</h3>${inventoryHtml(base)}
+  ${provAll(base)?`<h3 class="sh">How the base images are built</h3>${provTable([['Today',base]])}${provNotes([base])}`:''}
   <h3 class="sh">Suggested fix order</h3>${fixHtml(base,null)}</section>`;
 }
 

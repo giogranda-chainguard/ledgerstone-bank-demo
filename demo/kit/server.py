@@ -14,7 +14,9 @@ demo/* branches, and gh run watch. It listens on
 so no other web page can drive it. Pull tokens stay in this process and are
 redacted from every log line the browser sees.
 
-Stdlib only; Python 3.9+. Needs docker, grype, chainctl, git and gh.
+Stdlib only; Python 3.9+. Needs docker, grype, chainctl, git and gh. With cpc
+(container-provenance-check) on PATH it also measures how each base image is built
+and signed; that reads the registry, Rekor and the distribution's package archive.
 """
 from concurrent.futures import ThreadPoolExecutor
 import datetime as dt, http.server, json, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request
@@ -29,6 +31,9 @@ STATE_DIR = os.path.join(ROOT, ".kit")
 RESULTS_DIR = os.path.join(STATE_DIR, "results")
 WORK_DIR = os.path.join(STATE_DIR, "work")
 STATE_FILE = os.path.join(STATE_DIR, "state.json")
+# Base-image provenance, by image reference. Kept out of RESULTS_DIR: every file there is a build.
+PROV_FILE = os.path.join(STATE_DIR, "provenance.json")
+PROV_TTL_H = 24
 ECO = {"payments-api": "java", "fraud-scoring": "python"}
 PORTS = {"payments-api": (18080, 8080), "fraud-scoring": (18000, 8000)}
 CFG = C.load_config()
@@ -170,6 +175,57 @@ def scan_image(tag):
     return capture.scan(tag, pull=False)
 
 
+# --- provenance: how each service's base image is built and signed ---------------
+
+def load_provenance():
+    try:
+        with open(PROV_FILE) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def runtime_refs(t):
+    """The image each service runs on, for these switches: the last stage in its Dockerfile."""
+    sup = C.supply(CFG, t)
+    return [sup[svc]["images"][-1]["ref"] for svc in C.SERVICES]
+
+
+def measure_provenance(refs, log, force=False):
+    """Run cpc on each image not measured in the last PROV_TTL_H hours (or every one, with
+    force). A live rebuild then reuses the result instead of waiting on Rekor and the archive."""
+    if not shutil.which("cpc"):
+        return False
+    import capture
+    data, changed = load_provenance(), False
+    for ref in dict.fromkeys(refs):
+        cur = data.get(ref) or {}
+        try:
+            age_h = (dt.datetime.now().astimezone() - dt.datetime.fromisoformat(cur["measured_at"])).total_seconds() / 3600
+        except (KeyError, ValueError):
+            age_h = None
+        if not force and not cur.get("error") and age_h is not None and age_h < PROV_TTL_H:
+            continue
+        log(f"cpc {ref}")
+        p = capture.provenance(ref)
+        if p is None:
+            continue
+        data[ref], changed = p, True
+        if p.get("error"):
+            log(f"{ref}: cpc failed: {p['error']}")
+        else:
+            tr = p["traced"]
+            log(f"{ref}: {p['signed']}, SLSA provenance {'yes' if p['slsa'] else 'no'}, "
+                f"SBOM {p['sbom']['covered']}/{p['sbom']['packages']}, "
+                f"packages traced {tr.get('verified', '-')}/{tr['total']}, "
+                f"runtime outside packages: {', '.join(p['runtime_outside']) or 'none'}")
+    if changed:
+        os.makedirs(STATE_DIR, exist_ok=True)
+        with open(PROV_FILE, "w") as f:
+            json.dump(data, f, indent=1)
+    return changed
+
+
 def call(url, body=None, timeout=5):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"} if data else {})
@@ -251,6 +307,10 @@ def rebuild(job, toggles, run=True):
                 f"{s['by_severity']['High']} high, {s['size_mb']} MB, {'shell' if s['has_shell'] else 'no shell'}")
         job.step(f"Scan {svc}", "done")
         out["services"][svc] = {"scan": s}
+    if shutil.which("cpc"):
+        job.step("Check how the base images are built")
+        measure_provenance(runtime_refs(t), job.log)
+        job.step("Check how the base images are built", "done")
     if run:
         for svc in C.SERVICES:
             job.step(f"Run {svc}")
@@ -469,6 +529,7 @@ def state_view():
     return {"config": {k: CFG[k] for k in ("customer", "short", "industry", "org", "repo", "registry", "pipeline")},
             "toggles": t, "variant": C.variant(t), "image_variant": C.image_variant(t),
             "baseline": C.image_variant(C.BASELINE), "diffs": C.diffs(CFG, t), "results": results(),
+            "provenance": load_provenance(),
             "job": job.view(len(job.lines)) if job else None}
 
 
@@ -590,6 +651,8 @@ def doctor():
         check(f"{tool} on PATH", which(tool), f"install {tool}")
     check("docker daemon running", subprocess.run(["docker", "info"], capture_output=True).returncode == 0,
           "start Docker Desktop")
+    check("cpc on PATH (how each base image is built and signed)", which("cpc"),
+          "optional: build cpc from chainguard-sandbox/compete-toolkit (internal), then ./kit rescan", required=False)
     # Grype applies Chainguard's public Libraries VEX feed (libraries.cgr.dev/openvex/v1)
     # through its own database, as the chainguard-libraries provider. Without it,
     # remediated builds would be scored as if they were upstream.
@@ -702,6 +765,12 @@ def rescan():
         res["scanned_at"] = now()
         with open(path, "w") as f:
             json.dump(res, f, indent=1)
+    if shutil.which("cpc"):
+        refs = [r for name in names for r in runtime_refs(json.load(open(os.path.join(RESULTS_DIR, name))).get("toggles") or {})]
+        print(f"Checking how {len(set(refs))} base images are built and signed (cpc).")
+        measure_provenance(refs, lambda m: print("   " + m), force=True)
+    else:
+        print("cpc isn't on PATH, so the base images' provenance wasn't checked (optional).")
     return 0
 
 
