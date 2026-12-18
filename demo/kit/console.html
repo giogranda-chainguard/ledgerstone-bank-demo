@@ -986,14 +986,17 @@ function laneHtml(base,cur,name){
   ${panelHtml}</div></section>`;
 }
 // What the team changes: a few key lines per file. The whole diff is in the evidence.
-const KEYLINE=/^\s*(FROM\s|-?\s*uses:|<version>|.*--(extra-)?index-url)/;
+// Libraries: the repository URLs in settings.xml and the `mvn -s settings.xml` line.
+const KEYLINE=/^\s*(FROM\s|-?\s*uses:|<version>|<url>|.*--(extra-)?index-url|.*\smvn\s.*-s settings\.xml)/;
 function changeHtml(){
   const D=Object.entries(S.diffs||{});if(!D.length)return '';
+  const lib=S.toggles&&S.toggles.libraries;
   return `<div class="chgl"><h3>What your team changes</h3>${D.map(([f,d])=>{
     const L=d.split('\n').filter(l=>/^[+-]/.test(l)&&!/^(\+\+\+|---)/.test(l)),add=L.filter(l=>l[0]==='+').length,del=L.length-add;
     const df=/Dockerfile$/.test(f),from=L.filter(l=>/^\s*FROM\s/.test(l.slice(1)));
-    const key=!del?[]:df&&from.length?from.slice(0,4):L.filter(l=>KEYLINE.test(l.slice(1))).slice(0,2);
-    return `<div class="cf"><div class="cfh"><code>${esc(f)}</code><span>${del?`${n(L.length)} lines`:`new file`}</span></div>${key.length?`<pre>${key.map(l=>`<span class="${l[0]==='+'?'p':'m'}">${esc(l[0]+' '+l.slice(1).trim().slice(0,70))}</span>`).join('\n')}</pre>`:''}</div>`}).join('')}</div>`;
+    const key=df&&from.length?from.slice(0,4):L.filter(l=>KEYLINE.test(l.slice(1))).slice(0,2);
+    return `<div class="cf"><div class="cfh"><code>${esc(f)}</code><span>${del?`${n(L.length)} lines`:`new file`}</span></div>${key.length?`<pre>${key.map(l=>`<span class="${l[0]==='+'?'p':'m'}">${esc(l[0]+' '+l.slice(1).trim().slice(0,70))}</span>`).join('\n')}</pre>`:''}</div>`}).join('')}
+  ${lib?'<p class="meta">At a bank, the Maven and pip URLs usually go on the Artifactory or Nexus remote instead: one URL changes there, and developers change nothing.</p>':''}</div>`;
 }
 function svcCards(base,cur){
   return `<div class="svcs">${SVCS.map(svc=>{
