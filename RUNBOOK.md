@@ -241,7 +241,9 @@ cosign download attestation --platform linux/amd64 --predicate-type https://spdx
 
 **Say:** "Signed by the build that made it, and the SBOM traces each package to the upstream source it was built from." For a tree of upstream commits, `sourcier` from github.com/chainguard-demo/ynad prints one.
 
-**Ask any vendor** (the line at the bottom of the slide): "If the upstream distro doesn't fix a CVE, can you? Is it fixed in the package, or marked 'not affected'?" **Say:** "Most hardened images are a mainstream distro with packages removed. If Debian doesn't fix a CVE, neither can they. We build from source, so we can."
+**Ask any vendor** (the line at the bottom of the slide): "When the project ships a fix, how many days until it's in your image, by contract? Do you wait for a distro first?" **Say:** "Nobody can fix a CVE before the open source project does. Most hardened images then wait for Debian or Alpine to package the fix. We have no distro in the middle: once the project ships a fix, our contract gives us 7 days for critical, 14 for the rest, and 1 day if it's on CISA's KEV list."
+
+The SLA clock starts when an upstream fix exists, for every vendor. Chainguard can backport or write a patch as an exception, but don't promise it. For presenters only: DHI commits 7 days for critical and high on paid tiers and none on the free tier; Red Hat Hardened Images has no remediation SLA; Echo's SLA counts business days.
 
 **What it means.** **Say:** "The 3 left aren't in the image. They're in fraud-scoring's own Python dependencies, which is Station 2. Everything Chainguard ships in the image is covered by its SLA: 7 days for critical, 14 for everything else."
 
@@ -272,7 +274,7 @@ chainctl libraries packages malware list --ecosystem PYTHON --package litellm --
 cd ~/Downloads/ledgerstone-bank-demo
 ```
 
-**Say:** "That's the LiteLLM version from slide 3, on Chainguard's malware blocklist as publicly confirmed malware. A row back means blocked: the index never serves it. But a blocklist is the last line. The first line is that we build from verified source: a package that doesn't match its source doesn't get built." The list has about 230 entries across ecosystems; `chainctl libraries packages malware list | head` shows a sample.
+**Say:** "That's the LiteLLM version from slide 3, on Chainguard's malware blocklist as publicly confirmed malware. A row back means blocked: the index never serves it. But a blocklist is the last line. The first line is that most packages here are built by us from source; the rest are malware-scanned and held in a cooldown before they're served." The list has about 230 entries across ecosystems; `chainctl libraries packages malware list | head` shows a sample.
 
 Never install a malicious package, on any machine. The malware demo is an index lookup that returns a refusal.
 
@@ -289,7 +291,7 @@ Don't say "all fixed", and don't say "there's no remediated build for that versi
 grype db providers | grep chainguard-libraries
 ```
 
-**Ask any vendor:** "Did you rebuild it from verified source, or only scan it? Can you fix a CVE without forcing an upgrade?" Firewalls and policy engines scan or block what's published; they don't rebuild it, and most fix CVEs by forcing an upgrade. If the bank runs JFrog Curation or Sonatype Firewall, position Chainguard behind it, not against it.
+**Ask any vendor:** "When you patch a CVE in a library, can my auditor verify who built it, and from what source?" Other vendors also patch library CVEs (Seal, HeroDevs, Socket for JavaScript); name them only if the customer does. The difference is proof: every Chainguard remediated package carries SLSA L3 provenance and an SBOM, and is signed, so an auditor can check it with cosign, the same open tool used for container images. Scope: critical and high CVEs, generally available for Python and Java and in beta for JavaScript, on up to three patch lines per library: the latest release plus, usually, the newest release of each of the last two major lines. Check the customer's versions before promising a fix on theirs; if none of their versions is a patch line, the account team reviews the case. If the bank runs JFrog Curation or Sonatype Firewall, position Chainguard behind it, not against it.
 
 **What it means, part 1: from score to risk.** On **Before and after**, open **Show the evidence** and point at the "Both services" table, then payments-api's **Application dependencies** row and the spotlight under it.
 
@@ -334,7 +336,7 @@ It lists `default-7d-cooldown` in `ENFORCE` mode for every ecosystem. **Say:** "
 
 Never run `policy enable` live on this org: the cooldown is already enforced, and enabling it again in preview mode can change that binding's mode.
 
-**Ask any vendor** (on the risk slide): "Show me what's on CISA's KEV list in my build, and what an attacker finds if one is exploited." A CVE count is easy to make look good; the KEV list and the breach check aren't.
+**Ask any vendor** (on the risk slide): "This KEV was in the app's libraries, not the OS. Can you fix it there, and prove how?" An image-only vendor can't: Containers alone didn't remove it (flip **3** off to show it). The 1-day KEV SLA covers container images, not libraries, so don't claim it here.
 
 ### 0:46 to 0:58: Station 3, CI: Chainguard Actions (slide 14, then live)
 
@@ -388,7 +390,7 @@ chainctl actions discover .
 
 **What it means.** **Say:** "Before: someone else's code, running with your registry token. Pinning it stops the tag moving and keeps the 7 findings. After: the same version, pinned, with the findings fixed, and every upstream change checked before your team is asked to take it. Dependabot would have opened a pull request straight to the malicious commit."
 
-**Ask any vendor:** "Pinning is free. What do you do about the code we pinned, and about every upstream change after it?" go/pov-differentiation, Actions tab, has the "security beyond SHA pinning" and "transitive dependency" tests.
+**Ask any vendor:** "How fast do you re-harden after each upstream release, and where's the report of what you fixed?" Chainguard re-verifies each upstream release, re-hardens the whole catalog when a new attack pattern is found, and ships a HARDENING.md with every action. Position it alongside SHA pinning, not instead of it. For presenters only: StepSecurity also sells maintained actions, free for public repos; our internal criteria say they can take up to 30 days to re-harden a new version. Their harden-runner is complementary, and Chainguard has no runtime equivalent, so don't knock it. go/pov-differentiation, Actions tab, has the "security beyond SHA pinning" and "transitive dependency" tests.
 
 ### 0:58 to 1:10: Station 4, the coding agent: Chainguard Workspaces and Agent Skills (slide 15, then live)
 
@@ -458,7 +460,7 @@ chainctl skills install skills.cgr.dev/public/github.com/github/awesome-copilot/
 
 **What it means.** **Say:** "Before: the agent runs where your keys live, following instructions nobody reviewed. After: it runs in a VM with nothing to steal, and loads skills you can trace. Both Workspaces and Skills are in beta. What you saw is the model."
 
-**Ask any vendor:** "Is the real token inside the sandbox? Where do the agent's network logs live: inside it, or outside?" Containers, dev containers and cloud dev environments isolate the agent, but the real token usually sits inside with it. There's no internal Workspaces battlecard yet; check with product marketing before going deeper on named competitors.
+**Ask any vendor:** "Is the real token inside the sandbox? Who reviewed this skill, and is it re-checked when upstream changes?" For skills: no other registry vets and hardens skills; some scan and show results, but none block publishing. Chainguard re-evaluates each skill when upstream changes or a new rule is added. For Workspaces: containers, dev containers and cloud dev environments isolate the agent, but the real token usually sits inside with it. There's no internal Workspaces battlecard yet; check with product marketing before going deeper on named competitors.
 
 **Do:** Back in the console, on **Before and after**, open **Show the evidence** and scroll to "CI on GitHub". The Run CI you started in Station 3 should be done. **Say:** "And that's every switch on, building green in your GitHub."
 
