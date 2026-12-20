@@ -479,17 +479,17 @@ pre .p{color:var(--bp)}pre .m{color:var(--risk)}pre .x{color:var(--mute)}
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=v=>Number(v||0).toLocaleString();
 const SEV=['Critical','High','Medium','Low','Negligible','Unknown'],SC=['var(--s0)','var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s4)'];
-const SW=[['containers','Chainguard Containers','base images'],['libraries','Chainguard Libraries','libraries built from source'],['remediated','Remediated libraries','CVE fixes, same release lines'],['actions','Chainguard Actions','GitHub Actions in CI']];
+const SW=[['containers','Chainguard Containers','base images'],['libraries','Chainguard Libraries','libraries, mostly built from source'],['remediated','Remediated libraries','CVE fixes, same release lines'],['actions','Chainguard Actions','GitHub Actions in CI']];
 // The product each switch belongs to, for its icon. Remediated is part of Libraries.
 const SW_ICON={containers:'containers',libraries:'libraries',remediated:'libraries',actions:'actions'};
 // What each switch shows: the product icon says Chainguard, so the words don't have to.
-const SW_SHORT={containers:['Containers','base images'],libraries:['Libraries','built from source'],remediated:['Remediated','fixed, same lines'],actions:['Actions','GitHub Actions in CI']};
+const SW_SHORT={containers:['Containers','base images'],libraries:['Libraries','mostly from source'],remediated:['Remediated','fixed, same lines'],actions:['Actions','GitHub Actions in CI']};
 const icon=(k,cls='ic')=>`<svg class="${cls}" aria-hidden="true" focusable="false"><use href="#ic-${k}"/></svg>`;
 const SVCS=['payments-api','fraud-scoring'];
 const SVC_DESC={'payments-api':'Payments API · Java, Spring Boot','fraud-scoring':'Fraud scoring · Python, Flask'};
 // Order the products add up in, for the "where the reduction comes from" chart. Actions changes CI only.
 const STEPS=[['containers','Chainguard Containers','New base images: the operating system packages and language runtime'],
-  ['libraries','Chainguard Libraries','The same library versions, built from source by Chainguard'],
+  ['libraries','Chainguard Libraries','The same library versions, most built from source by Chainguard and the rest malware-scanned'],
   ['remediated','Remediated libraries','CVE fixes on the release lines the team already uses']];
 const vkey=t=>['containers','libraries','remediated'].map(k=>k[0]+(t[k]?1:0)).join('-');
 const allOn=t=>!!(t&&t.containers&&t.libraries&&t.remediated);
@@ -977,7 +977,7 @@ function laneHtml(base,cur,name){
   const baseNote=!t.containers?'Still the Docker Hub base images. Turn on Containers to change this part.'
     :A.base?`<b>${n(A.base)} critical or high left</b> in the base image.`:'<b>Done.</b> Nothing critical or high left in the base image.';
   const libNote=!t.libraries?'Still straight from Maven Central and PyPI, with nothing checking a package before the build pulls it.'
-    :!t.remediated?'<b>Built from source:</b> the same versions, so the same CVEs, and malicious versions are blocked. Remediated adds the CVE fixes.'
+    :!t.remediated?'<b>Mostly built from source,</b> the rest malware-scanned: the same versions, so the same CVEs, and malicious versions are blocked. Remediated adds the CVE fixes.'
     :A.deps?`<b>${n(A.deps)} still open.</b> The ⓘ below says why.`:'<b>Done.</b> Nothing critical or high left in the libraries.';
   return `<section class="lanes" aria-labelledby="lanes-h"><h3 class="sh" id="lanes-h">Base image and libraries, measured apart</h3>
   <p class="meta">The map shows where each part comes from. This is what changed in each, including risks a CVE count leaves out.</p>
@@ -995,8 +995,10 @@ function changeHtml(){
     const L=d.split('\n').filter(l=>/^[+-]/.test(l)&&!/^(\+\+\+|---)/.test(l)),add=L.filter(l=>l[0]==='+').length,del=L.length-add;
     const df=/Dockerfile$/.test(f),from=L.filter(l=>/^\s*FROM\s/.test(l.slice(1)));
     const key=df&&from.length?from.slice(0,4):L.filter(l=>KEYLINE.test(l.slice(1))).slice(0,2);
-    return `<div class="cf"><div class="cfh"><code>${esc(f)}</code><span>${del?`${n(L.length)} lines`:`new file`}</span></div>${key.length?`<pre>${key.map(l=>`<span class="${l[0]==='+'?'p':'m'}">${esc(l[0]+' '+l.slice(1).trim().slice(0,70))}</span>`).join('\n')}</pre>`:''}</div>`}).join('')}
-  ${lib?'<p class="meta">At a bank, the Maven and pip URLs usually go on the Artifactory or Nexus remote instead: one URL changes there, and developers change nothing.</p>':''}</div>`;
+    // A pinned action shows its commit short, as GitHub does, so the `# tag` comment still fits.
+    const show=l=>l.slice(1).trim().replace(/@([0-9a-f]{7})[0-9a-f]{33}\b/,'@$1…').slice(0,70);
+    return `<div class="cf"><div class="cfh"><code>${esc(f)}</code><span>${del?`${n(L.length)} lines`:`new file`}</span></div>${key.length?`<pre>${key.map(l=>`<span class="${l[0]==='+'?'p':'m'}">${esc(l[0]+' '+show(l))}</span>`).join('\n')}</pre>`:''}</div>`}).join('')}
+  ${lib?'<p class="meta">At a bank, these URLs usually go on the Artifactory or Nexus remotes instead: the platform team changes one remote per ecosystem, and developers change nothing.</p>':''}</div>`;
 }
 function svcCards(base,cur){
   return `<div class="svcs">${SVCS.map(svc=>{
@@ -1110,7 +1112,7 @@ function libBody(base,cur){
   const counts=hasC?'<p class="meta">Counts are scanner findings, as in the bar: when the scanner lists a CVE under both its CVE and GHSA IDs, it counts twice. Click a package to see each CVE once.</p>'
     :have?'<p class="meta">Run <code>./kit rescan</code> to see the CVEs in each package.</p>':'';
   return {left:A.deps,html:`<h4>${n(total)} critical or high in the libraries today. Here’s where each one went.</h4>${bar}${legend}${kev}
-  <p class="meta">Every library here comes from Chainguard, built from source through <code>libraries.cgr.dev</code>, so none of them is a tampered or malicious upload. Building from source doesn’t change a version’s CVEs${t.remediated?'; remediated builds do':'; Remediated libraries does'}.</p>
+  <p class="meta">Every library here comes through <code>libraries.cgr.dev</code>: most built from source by Chainguard, the rest malware-scanned and held for a cooldown before they’re served, so known-malicious uploads are blocked. Building from source doesn’t change a version’s CVEs${t.remediated?'; remediated builds do':'; Remediated libraries does'}.</p>
   ${table}${counts}
   <p class="meta">${t.remediated?'A version ending in <code>-0.cgr.N</code> is a Chainguard remediated build: that release, with Chainguard’s fixes added. Your scanner learns which CVEs each build fixes from Chainguard’s public VEX feed, so they’re already off the count. ':''}<b>Can’t move off a version?</b> Chainguard fixes critical and high CVEs on up to three patch lines per library. If none fits a version you’re blocked on, your account team reviews the case.</p>`};
 }
@@ -1266,7 +1268,7 @@ function supplyMap(base,cur,cmp,who){
     {icon:'lib',label:'LIBRARIES',state:lib,edge:'pip/mvn',
      source:t.libraries?'Chainguard Libraries':'PyPI, Maven Central',
      detail:t.libraries?'libraries.cgr.dev':'Prebuilt by anyone',
-     line:!t.libraries?'Anyone can publish, including malware':t.remediated?(libFixed?`${n(libFixed)} CVEs fixed, same release lines`:'Built from source, fixes added'):'Built from source; same CVEs',
+     line:!t.libraries?'Anyone can publish, including malware':t.remediated?(libFixed?`${n(libFixed)} CVEs fixed, same release lines`:'Mostly from source, fixes added'):'Mostly built from source; same CVEs',
      rest:rem&&A.deps?`${n(A.deps)} still open`:'',
      was:was(B.deps),now:A.deps,sub:kevSub(B.dkev,A.dkev,cmp&&cur)},
     {icon:'ci',label:'CI ACTIONS',state:t.actions?'ok':'risk',edge:'uses:',
@@ -1288,11 +1290,12 @@ function supplyMap(base,cur,cmp,who){
   const jf=/jfrog|artifactory/i.test(am),lg=jf?56:0;
   const amHead=wrapT((jf?am.replace(/^\s*jfrog\s*/i,'')||'Artifactory':am)||'No artifact manager',14),amBody=am?(cg===0?['Caches what','upstream serves']:cg===2?['Proxies Chainguard']:['Proxies Chainguard','for the green lanes'])
     :cg===2?['Builds pull from','Chainguard directly']:['Builds pull straight','from the internet'];
-  const amEm=am?(cg===0?'Same risk, stored':cg===2?'One remote to change':''):'';
-  const amH=lg+amHead.length*19+10+amBody.length*16+(amEm?20:0),amY=(cy[0]+cy[1])/2-amH/2+14+lg;
+  // One remote per ecosystem: container images, Maven and pip (plus the remediated ones), not one in all.
+  const amEm=am?(cg===0?['Same risk, stored']:cg===2?['One remote','per ecosystem']:[]):[];
+  const amH=lg+amHead.length*19+10+amBody.length*16+(amEm.length?4+amEm.length*16:0),amY=(cy[0]+cy[1])/2-amH/2+14+lg;
   const logo=jf?['l','d'].map(m=>`<use class="lg${m}" href="#lg-jfrog-${m}" x="465" y="${amY-14-lg}" width="50" height="48"/>`).join(''):'';
   g+=`<g class="smam${am?'':' none'}"><rect x="420" y="30" width="140" height="260" rx="14"/>${logo}
-  ${tLines('smt1',490,amY,amHead,19)}${tLines('smt2',490,amY+amHead.length*19+10,amBody,16)}${amEm?tLines('smt3',490,amY+amHead.length*19+10+amBody.length*16+4,[amEm],16):''}</g>`;
+  ${tLines('smt1',490,amY,amHead,19)}${tLines('smt2',490,amY+amHead.length*19+10,amBody,16)}${amEm.length?tLines('smt3',490,amY+amHead.length*19+10+amBody.length*16+4,amEm,16):''}</g>`;
   // Build and CI, with the scan step. The count is grype's on this machine; the customer's scanner reports its own.
   const step=(i,y,s)=>`<g class="smsn"><circle cx="634" cy="${y-4}" r="9"/><text x="634" y="${y}" text-anchor="middle">${i}</text></g><text class="smst" x="650" y="${y}">${esc(s)}</text>`;
   g+=`<g class="smb"><rect x="610" y="30" width="190" height="396" rx="16"/>
@@ -1318,7 +1321,7 @@ function supplyMap(base,cur,cmp,who){
   const scTxt=scan?(blocks?`${esc(scan)} blocks critical and high CVEs, so each one is fixed or waived by hand.`:`${esc(scan)} reports CVEs in CI but doesn’t block a release.`):'Nothing scans the images before they ship.';
   const cap=!cmp?`Red marks where risk enters. ${amTxt} ${scTxt}`
     :all==='risk'?'Turn on a switch to move a lane to Chainguard.'
-    :`Every lane that isn’t red now comes from Chainguard${am?`, through ${esc(am)}: one remote URL changes, and developers change nothing`:''}. The pipeline stays the same; only its sources change.${cur?` Numbers are critical or high CVEs: today → ${esc(who)}.`:''}`;
+    :`Every lane that isn’t red now comes from Chainguard${am&&cg?`, with images and libraries through ${esc(am)}: the platform team changes one remote per ecosystem, and developers change nothing`:''}. The pipeline stays the same; only its sources change.${cur?` Numbers are critical or high CVEs: today → ${esc(who)}.`:''}`;
   // This laptop has no artifact manager, so say so when the map draws one: the counts don't depend on it.
   const own=am?`, whose builds pull directly rather than through ${esc(am)}`:'';
   return `<h3 class="sh">Where the software comes from</h3><figure class="smf scroll"><svg viewBox="0 0 1240 432" role="img" aria-label="${esc(label)}">${g}</svg><figcaption>${cap} CVE counts are grype’s, from scans on this machine${own}.</figcaption></figure>`;

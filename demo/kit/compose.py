@@ -288,16 +288,38 @@ def hardened(owner, repo):
     return f"chainguard-actions/{owner}-{repo}"
 
 
+# The commit each hardened tag points at, checked with `git ls-remote` on 2026-12-19. The switch
+# writes the same lines the Chainguard App does in pull request #4: `@<sha> # <tag>`. Chainguard
+# re-hardened setup-python v7.1.0 on 2026-12-10, so that pin is one commit newer than PR #4's.
+# A tag missing here keeps its tag; add it from
+# `git ls-remote https://github.com/chainguard-actions/<repo> <tag>`.
+PINS = {
+    ("chainguard-actions/actions-checkout", "v7.0.1"): "37298d8de412b35988dd165ffae45f45b329d365",
+    ("chainguard-actions/tj-actions-changed-files", "v47"): "cc1745b4c344f0a4253aa4ef775dd4f17858e1ba",
+    ("chainguard-actions/actions-setup-java", "v6.3.0"): "85062aee0f74838a204ba15f5ffcf69e60651582",
+    ("chainguard-actions/actions-setup-python", "v7.1.0"): "0da0320881f1ca4ae313c5c241535edf62047a40",
+    ("chainguard-actions/docker-login-action", "v4.8.0"): "e866ef65062739486ea6d830a9cd5957df29abea",
+    ("chainguard-actions/docker-build-push-action", "v7.4.0"): "7a9792a1d0d1c43df643ef18b1f3a4a495833b23",
+    ("chainguard-actions/aquasecurity-trivy-action", "v0.36.0"): "48605fdca0f5553f0ddedf3301fce2681397ff3d",
+}
+
+
+def pinned(m):
+    repo, tag = hardened(m.group(2), m.group(3)), m.group(4)
+    sha = PINS.get((repo, tag))
+    return f"{m.group(1)}{repo}@{sha} # {tag}" if sha else f"{m.group(1)}{repo}@{tag}"
+
+
 def ci_yml(t, base):
     out = base
     if t["actions"]:
-        out = USES.sub(lambda m: f"{m.group(1)}{hardened(m.group(2), m.group(3))}@{m.group(4)}", out)
+        out = USES.sub(pinned, out)
         out = out.replace(
             "# Today: every step is a community action. Each one runs with this job's\n"
             "# GITHUB_TOKEN and registry credentials, and its tag can be moved upstream.\n",
             "# With Chainguard Actions: the same steps with the same inputs. Only the\n"
-            "# `uses:` lines changed, each to a hardened copy that Chainguard re-verifies\n"
-            "# whenever the upstream action changes.\n", 1)
+            "# `uses:` lines changed, each to a hardened copy pinned to one commit, which\n"
+            "# Chainguard re-verifies whenever the upstream action changes.\n", 1)
     if t["libraries"]:
         out = out.replace(
             "      - run: mvn -B -f payments-api/pom.xml verify\n",

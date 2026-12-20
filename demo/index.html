@@ -142,7 +142,7 @@ ${L.age_days>14?`<div class="warn">This Libraries run is ${n(L.age_days)} days o
   const aft=[pay,fr].filter(a=>a&&a.after);
   cg+=aft.length?aft.map(a=>`<p class="note">${esc(a.id)} built through Chainguard Libraries: ${n(lang(a.after))} critical or high in its dependencies.</p>`).join(''):`<p class="note">The <code>after</code> app images build through the Chainguard Repository and need a Libraries pull token; run <code>source demo/pull-tokens.sh</code> then <code>BUILD_APPS=1 python3 demo/capture.py</code> to add their scans here.</p>`;
   return `<h2>Pull dependencies: same pins, a safer source</h2>
-<p class="lead">The application code and every pinned version stay the same. Only the registry URL changes, usually on the Artifactory or Nexus remote, so developers change nothing.</p>
+<p class="lead">The application code and every pinned version stay the same. Only the registry URLs change, usually on the Artifactory or Nexus remotes, so developers change nothing.</p>
 <div class="pair">${side('var(--risk)','Today: Maven Central and PyPI, live',today)}${side('var(--cob)','With Chainguard Libraries',cg)}</div>
 ${diffs(['payments-api/settings.xml','fraud-scoring/Dockerfile'])}`;
 }
