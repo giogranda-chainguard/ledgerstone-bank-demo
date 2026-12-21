@@ -1,0 +1,17 @@
+# Supplied package list for libraries-bulk-test-java.sh
+#
+# One Maven coordinate "group:artifact" per line (the latest release is tested).
+# Blank lines and '#' comments are ignored. If this file contains ANY entries, it
+# REPLACES the curated common list and the Maven Central long-tail sample; those
+# coordinates are tested as the "supplied" bucket. The malware bucket still runs
+# unless you set N_MALWARE=0. Leave everything commented to fall back to the
+# curated + Maven-Central-sampled lists.
+#
+# Override the path with:  PACKAGES_FILE=/path/to/list.txt ./libraries-bulk-test-java.sh
+#
+# Examples (uncomment / add your own):
+# com.google.guava:guava
+# org.apache.commons:commons-lang3
+# com.fasterxml.jackson.core:jackson-databind
+# org.slf4j:slf4j-api
+# io.netty:netty-all

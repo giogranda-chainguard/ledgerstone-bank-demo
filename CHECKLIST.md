@@ -15,7 +15,6 @@ Two kinds of item:
 - [ ] `grype db update`
 - [ ] `chainctl auth login` with your Chainguard Google account. A GitHub sign-in maps to a personal identity that can't see the demo org
 - [ ] `gh auth login` as an account with access to `brumef2g2/ledgerstone-bank-demo`
-- [ ] Clone the Libraries validation scripts, [`brumef2g2/scripts`](https://github.com/brumef2g2/scripts), next to this repo. Station 2 runs one of them. On the reference laptop they live in `~/Downloads/scripts`
 - [ ] `./kit doctor` prints `Ready.` (reference laptop: December 8)
 
 ## 2. Org: Chainguard access on `fakecorp.meme`
@@ -47,9 +46,9 @@ Never open a pull request from a `demo/…` branch. **Run CI** pushes one each t
 
 ## 5. Your laptop: Station 2, Libraries
 
-- [ ] In the scripts repo: `ORG=fakecorp.meme ./libraries-test-python.sh` passes. It's the live Station 2 command
+- [ ] From the repo root: `ORG=fakecorp.meme ./libraries-validation/libraries-test-python.sh` passes. It's the live Station 2 command
 - [ ] `chainctl libraries packages malware list --ecosystem PYTHON --package litellm --version 1.82.8` returns a row
-- [ ] Optional: the bulk tests, `ORG=fakecorp.meme ./libraries-bulk-test-python.sh` and `./libraries-bulk-test-java.sh`. If any "served despite blocklist" rows show up, know what they are before a room asks
+- [ ] Optional: the bulk tests, `ORG=fakecorp.meme ./libraries-validation/libraries-bulk-test-python.sh` and `ORG=fakecorp.meme ./libraries-validation/libraries-bulk-test-java.sh`. Their reports go to `libraries-validation/reports/`, which isn't checked in. The next `python3 demo/capture.py` reads the newest Python report into the Libraries chart; without one, the chart keeps its saved results. If any "served despite blocklist" rows show up, know what they are before a room asks
 
 ## 6. Your laptop: Station 4, Workspaces and Skills
 

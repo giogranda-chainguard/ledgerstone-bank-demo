@@ -1,0 +1,16 @@
+# Supplied package list for libraries-bulk-test-javascript.sh
+#
+# One npm package name per line (scoped names like @angular/core are fine).
+# Blank lines and '#' comments are ignored. If this file contains ANY entries, it
+# REPLACES the auto common/uncommon buckets and those packages are tested as the
+# "supplied" bucket. The malware bucket still runs unless you set N_MALWARE=0.
+# Leave everything commented to fall back to the npm-high-impact auto list.
+#
+# Override the path with:  PACKAGES_FILE=/path/to/list.txt ./libraries-bulk-test-javascript.sh
+#
+# Examples (uncomment / add your own):
+# axios
+# react
+# lodash
+# express
+# @angular/core

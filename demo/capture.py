@@ -5,7 +5,7 @@ Everything in demo/results.json comes from a tool run on this machine:
   containers  docker pull + grype on each before/after image pair
   actions     the `uses:` lines on main vs the after branch, plus the
               HARDENING.md report Chainguard publishes for each hardened action
-  libraries   the newest CSV from the Libraries validation scripts
+  libraries   the newest CSV from the Libraries validation scripts, in libraries-validation/reports
   skills      the skills checked into each branch
 
 Usage (from the repo root):
@@ -511,7 +511,7 @@ def actions():
 def libraries():
     path = os.environ.get("LIBRARIES_CSV")
     if not path:
-        cands = sorted(glob.glob(os.path.join(ROOT, "..", "scripts", "reports", "libraries-bulk-*.csv")))
+        cands = sorted(glob.glob(os.path.join(ROOT, "libraries-validation", "reports", "libraries-bulk-*.csv")))
         path = cands[-1] if cands else None
     if not path or not os.path.exists(path):
         return None
@@ -554,6 +554,15 @@ def diffs():
     return out
 
 
+def saved():
+    """The results.json this run replaces, or {} if there isn't a readable one."""
+    try:
+        with open(OUT) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
 def main():
     os.chdir(ROOT)
     res = {"captured_at": dt.datetime.now().astimezone().isoformat(timespec="minutes"),
@@ -562,7 +571,9 @@ def main():
     if os.environ.get("BUILD_APPS"):
         res["apps"] = app_images()
     res["actions"] = actions()
-    res["libraries"] = libraries()
+    # The bulk-test reports aren't checked in. With none on this machine, keep the saved
+    # results rather than blank the Libraries chart.
+    res["libraries"] = libraries() or saved().get("libraries")
     res["skills"] = skills()
     res["diffs"] = diffs()
     with open(OUT, "w") as f:

@@ -1,0 +1,16 @@
+# Supplied package list for libraries-bulk-test-python.sh
+#
+# One PyPI package name per line. Blank lines and '#' comments are ignored.
+# If this file contains ANY entries, it REPLACES the auto common/uncommon buckets
+# and those packages are tested as the "supplied" bucket. The malware bucket still
+# runs unless you set N_MALWARE=0. Leave everything commented to fall back to the
+# top-PyPI auto list.
+#
+# Override the path with:  PACKAGES_FILE=/path/to/list.txt ./libraries-bulk-test-python.sh
+#
+# Examples (uncomment / add your own):
+# requests
+# numpy
+# django
+# flask
+# boto3

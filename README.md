@@ -49,6 +49,7 @@ Then open the link `./kit up` prints, and follow RUNBOOK.md.
 | `demo/reach.sh` | Lists what any process can reach: credential files, a `gh` token, ssh-agent keys and secret-named variables. Names and counts only. Inside a Workspaces session, it also quotes the session's guide on placeholders |
 | `demo/pull-tokens.sh` | Mints short-lived Chainguard Libraries pull tokens |
 | `demo/capture.py`, `demo/index.html`, `demo/results.js` | The static before and after page, a fallback if the kit can't run. `BUILD_APPS=1 python3 demo/capture.py` refreshes its numbers |
+| `libraries-validation/` | The Chainguard Libraries validation scripts: upstream fallback, cooldown and the malware blocklist, against your org. Station 2 runs `libraries-test-python.sh`; the Python bulk test feeds the Libraries chart. Their own README covers setup |
 | `RUNBOOK.md` | The presenter guide |
 | `CHECKLIST.md` | Setup, in checklist form, with what's already done for the demo org |
 | `payments-api/`, `fraud-scoring/`, `.github/workflows/ci.yml` | Ledgerstone's two services and CI, in their Today state |

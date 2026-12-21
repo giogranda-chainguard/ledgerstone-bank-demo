@@ -27,14 +27,13 @@ Every code block in this guide is safe to paste into zsh as is. There are no inl
 
 The org and repo setup is already done for `fakecorp.meme` and `brumef2g2/ledgerstone-bank-demo`. What's left is your own laptop. [CHECKLIST.md](CHECKLIST.md) has every item; these are the steps in order.
 
-1. Sign in, and clone this repo and the Libraries validation scripts side by side:
+1. Sign in, and clone this repo. The Libraries validation scripts are in it, in `libraries-validation/`:
 
 ```sh
 chainctl auth login
 gh auth login
 cd ~/Downloads
 gh repo clone brumef2g2/ledgerstone-bank-demo
-gh repo clone brumef2g2/scripts
 cd ledgerstone-bank-demo
 ```
 
@@ -74,12 +73,10 @@ gh api user --jq .login
 
 `reach.sh` should find no key files, count 2 placeholders, and quote the session's guide saying so. `gh api user` should print your GitHub login. Then press Ctrl+], then `d`, then Enter to detach.
 
-6. Check the Station 2 script, then come back:
+6. Check the Station 2 script, from the repo root:
 
 ```sh
-cd ~/Downloads/scripts
-ORG=fakecorp.meme ./libraries-test-python.sh
-cd ~/Downloads/ledgerstone-bank-demo
+ORG=fakecorp.meme ./libraries-validation/libraries-test-python.sh
 ```
 
 7. Record a 2-minute fallback video of steps 4 and 5, with QuickTime or Cmd+Shift+5.
@@ -265,13 +262,11 @@ It shows `pip install -r requirements.txt` and two `mvn` lines, with no index or
 
 1. Press **2** (Chainguard Libraries). **What your team changes** shows the key lines: the Maven mirror URL in a new `settings.xml`, the `mvn -s settings.xml` build line, and the Chainguard pip index. The note under them says the line to land: "At a bank, these URLs usually go on the Artifactory or Nexus remotes instead: the platform team changes one remote per ecosystem, and developers change nothing." For the full files, open **Show the evidence**, then **What changes**; the build also gets short-lived credentials as BuildKit secrets.
 2. Numbers don't move, and that's the point. **Say:** "Same versions, now from Chainguard instead of straight from Maven Central and PyPI. Most are built from source by Chainguard; the rest are malware-scanned and held for a cooldown before they're served. That doesn't change CVE counts. It changes whether a poisoned upload can reach you." If asked how many: every third-party JAR in payments-api is a Chainguard build; in fraud-scoring, 9 of its 14 Python packages carry Chainguard's SBOM, and the other 5 (certifi, charset-normalizer, idna, MarkupSafe, packaging) don't.
-3. In Terminal A, from the Libraries validation scripts repo, then back:
+3. In Terminal A, from the repo root:
 
 ```sh
-cd ~/Downloads/scripts
-ORG=fakecorp.meme ./libraries-test-python.sh
+ORG=fakecorp.meme ./libraries-validation/libraries-test-python.sh
 chainctl libraries packages malware list --ecosystem PYTHON --package litellm --version 1.82.8
-cd ~/Downloads/ledgerstone-bank-demo
 ```
 
 **Say:** "That's the LiteLLM version from slide 3, on Chainguard's malware blocklist as publicly confirmed malware. A row back means blocked: the index never serves it. But a blocklist is the last line. The first line is that most packages here are built by us from source; the rest are malware-scanned and held in a cooldown before they're served." The list has about 230 entries across ecosystems; `chainctl libraries packages malware list | head` shows a sample.

@@ -842,7 +842,7 @@ function malInfo(){
   <p>Chainguard Libraries also holds brand-new upstream releases back for a cooldown (7 days in this demo). What counts is what happens during that week. A tool that waits 7 days and then looks for a MAL-ID would have let these versions through, because their MAL-IDs didn’t exist yet. Chainguard had already blocked them.</p>
   <p class="meta">Scope: Python and npm. That covers fraud-scoring’s pip packages; payments-api uses Maven, which this report doesn’t cover yet. PyPI drops upload times for most removed malware: of ${n(E.pyBefore)} Python versions Chainguard blocked before their MAL-ID, ${n(E.pyTimed)} have one, so for most the data shows the block came first, not how soon after upload. Data from the Chainguard Libraries malware feed and the OSV API, collected ${fdate(E.date)}.</p>`;
 }
-// The registry test on the demo org (scripts/reports, Station 2): known-malicious versions requested
+// The registry test on the demo org (libraries-validation/reports, Station 2): known-malicious versions requested
 // through Chainguard Libraries, and how many were served. Rerun the validation scripts to update it.
 const REG_TEST={date:'2026-12-07',org:'fakecorp.meme',eco:[['Python',200,0],['Java',200,0]]};
 // The base image card's ⓘ: where today's critical and high come from, and why patching the old base

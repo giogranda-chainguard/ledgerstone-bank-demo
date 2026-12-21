@@ -137,8 +137,8 @@ ${list.map(x=>`<div class="cve"><code>${esc(x.id)}</code><code>${esc(x.pkg)} ${e
 <div class="stack">${parts.map(p=>o[p[0]]?`<i style="width:${o[p[0]]/tot*100}%;background:${p[2]}" title="${p[1]}">${o[p[0]]/tot>.09?n(o[p[0]]):''}</i>`:'').join('')}</div>
 <div class="legend">${parts.map(p=>`<span><i style="background:${p[2]}"></i>${p[1]}: ${n(o[p[0]])}</span>`).join('')}</div>
 <ul class="plain">${L.malware_examples.slice(0,5).map(m=>`<li><code>${esc(m.name)}==${esc(m.version)}</code> refused, flagged by ${esc(m.source||'OSV')}</li>`).join('')}</ul>
-${L.age_days>14?`<div class="warn">This Libraries run is ${n(L.age_days)} days old (${esc(L.file)}). Re-run the validation scripts against the demo org before presenting.</div>`:''}`;}
-  else cg='<p class="warn">No Libraries validation run found. Run the validation scripts, then rerun capture.</p>';
+${L.age_days>14?`<div class="warn">This Libraries run is ${n(L.age_days)} days old (${esc(L.file)}). Before presenting, from the repo root: <code>ORG=fakecorp.meme ./libraries-validation/libraries-bulk-test-python.sh</code>, then <code>python3 demo/capture.py</code>.</div>`:''}`;}
+  else cg='<p class="warn">No Libraries validation run found. From the repo root: <code>ORG=fakecorp.meme ./libraries-validation/libraries-bulk-test-python.sh</code>, then <code>python3 demo/capture.py</code>.</p>';
   const aft=[pay,fr].filter(a=>a&&a.after);
   cg+=aft.length?aft.map(a=>`<p class="note">${esc(a.id)} built through Chainguard Libraries: ${n(lang(a.after))} critical or high in its dependencies.</p>`).join(''):`<p class="note">The <code>after</code> app images build through the Chainguard Repository and need a Libraries pull token; run <code>source demo/pull-tokens.sh</code> then <code>BUILD_APPS=1 python3 demo/capture.py</code> to add their scans here.</p>`;
   return `<h2>Pull dependencies: same pins, a safer source</h2>
