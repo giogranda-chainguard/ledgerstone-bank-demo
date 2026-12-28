@@ -4,7 +4,7 @@ Everything to set up before the first demo, and what to check before each one. [
 
 Two kinds of item:
 
-- **Org and repo** items were done once for `fakecorp.meme` and `brumef2g2/ledgerstone-bank-demo`, and are ticked with the date they were checked. Redo them only on a new org or a new copy of the repo.
+- **Org and repo** items were done once for `fakecorp.meme` and `giogranda-chainguard/ledgerstone-bank-demo`, and are ticked with the date they were checked. Redo them only on a new org or a new copy of the repo.
 - **Your laptop** items are per presenter. Do them yourself, even when the org items are ticked.
 
 `./kit doctor` checks most of sections 1 and 2 for you. Every command here is safe to paste into zsh.
@@ -14,7 +14,7 @@ Two kinds of item:
 - [ ] Docker Desktop running, and `grype`, `chainctl`, `git` and `gh` on your PATH. `./kit doctor` names anything missing
 - [ ] `grype db update`
 - [ ] `chainctl auth login` with your Chainguard Google account. A GitHub sign-in maps to a personal identity that can't see the demo org
-- [ ] `gh auth login` as an account with access to `brumef2g2/ledgerstone-bank-demo`
+- [ ] `gh auth login` as an account with access to `giogranda-chainguard/ledgerstone-bank-demo`
 - [ ] `./kit doctor` prints `Ready.` (reference laptop: December 8)
 
 ## 2. Org: Chainguard access on `fakecorp.meme`
@@ -28,10 +28,10 @@ Two kinds of item:
 
 ## 3. Repo: GitHub and the Chainguard Apps
 
-- [x] The repo is private on GitHub, with `main` as the demo's **Today** state (December 8). With every console switch off, `python3 demo/kit/compose.py` prints `baseline matches today's files`
-- [x] The Chainguard App (chainguard-guardener) is installed on `brumef2g2` and linked: `chainctl guardener github status` (December 7)
-- [ ] Pull request [#1](https://github.com/giogranda-chainguard/ledgerstone-bank-demo/pull/1), opened by the App (December 28), has passing checks. Leave it open and never merge it. If `main` changes, `gh pr update-branch 1 --rebase --repo giogranda-chainguard/ledgerstone-bank-demo`
-- [x] The chainguard-develop GitHub App is installed on `brumef2g2` for this repo, so Workspaces sessions can use GitHub (December 8)
+- [x] The repo is public on GitHub, with `main` as the demo's **Today** state (December 28). It has to be public: the Chainguard App's settings on `0-cve.com` cover public repositories only. With every console switch off, `python3 demo/kit/compose.py` prints `baseline matches today's files`
+- [x] The Chainguard App (chainguard-guardener) is installed on `giogranda-chainguard`, with access to this repo, and linked to `0-cve.com`: `chainctl guardener github status --parent 0-cve.com` (December 28)
+- [x] Pull request [#1](https://github.com/giogranda-chainguard/ledgerstone-bank-demo/pull/1), opened by the App, has four passing checks (December 28). To have the App open or refresh it without waiting for its schedule: `chainctl guardener github migrate create giogranda-chainguard/ledgerstone-bank-demo --parent 0-cve.com`. Leave it open and never merge it. If `main` changes, `gh pr update-branch 1 --rebase --repo giogranda-chainguard/ledgerstone-bank-demo`
+- [ ] The chainguard-develop GitHub App is installed on `giogranda-chainguard` for this repo, so Workspaces sessions can use GitHub
 - [ ] Your laptop: `chainctl develop github login`, to connect your own GitHub account to sessions
 - [ ] Each demo: `./kit ci-secrets` within 72 hours. It stores four Libraries pull tokens as repo secrets for **Run CI**. Delete them afterwards (RUNBOOK.md, Part 5)
 

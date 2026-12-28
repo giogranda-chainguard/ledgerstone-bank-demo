@@ -25,7 +25,7 @@ Every code block in this guide is safe to paste into zsh as is. There are no inl
 
 ### One time, per presenter (about an hour)
 
-The org and repo setup is already done for `fakecorp.meme` and `brumef2g2/ledgerstone-bank-demo`. What's left is your own laptop. [CHECKLIST.md](CHECKLIST.md) has every item; these are the steps in order.
+The org and repo setup is already done for `fakecorp.meme` and `giogranda-chainguard/ledgerstone-bank-demo`. What's left is your own laptop. [CHECKLIST.md](CHECKLIST.md) has every item; these are the steps in order.
 
 1. Sign in, and clone this repo. The Libraries validation scripts are in it, in `libraries-validation/`:
 
@@ -33,7 +33,7 @@ The org and repo setup is already done for `fakecorp.meme` and `brumef2g2/ledger
 chainctl auth login
 gh auth login
 cd ~/Downloads
-gh repo clone brumef2g2/ledgerstone-bank-demo
+gh repo clone giogranda-chainguard/ledgerstone-bank-demo
 cd ledgerstone-bank-demo
 ```
 
@@ -358,7 +358,7 @@ sed -n '/^permissions:/,/^$/p' .github/workflows/ci.yml
 ```
 
 ```sh
-gh secret list --repo brumef2g2/ledgerstone-bank-demo
+gh secret list --repo giogranda-chainguard/ledgerstone-bank-demo
 ```
 
 The first prints `contents: read` and `packages: write`. The second lists the four Chainguard pull-token names, never their values. **Say:** "Every job gets a GitHub token that can push images to the bank's registry, and with Libraries on, it also holds these pull tokens. The tj-actions payload read secrets straight out of the runner's memory. A step doesn't have to be handed a secret to steal it."
@@ -433,7 +433,7 @@ gh api user --jq .login
 claude
 ```
 
-The first prints `brumef2g2`. **Say:** "GitHub answers as me, and Claude Code runs. The agent gets everything it needs, and a bad package or a bad skill in here can steal only a placeholder."
+The first prints `giogranda-chainguard`. **Say:** "GitHub answers as me, and Claude Code runs. The agent gets everything it needs, and a bad package or a bad skill in here can steal only a placeholder."
 
 Press Ctrl+] to detach. The session pauses after 10 minutes idle and resumes when you reconnect.
 
@@ -526,10 +526,10 @@ In every cut, keep each station's "Ask any vendor" line. It's 10 seconds, and it
 2. Delete the CI secrets:
 
 ```sh
-gh secret delete CHAINGUARD_JAVA_IDENTITY_ID --repo brumef2g2/ledgerstone-bank-demo
-gh secret delete CHAINGUARD_JAVA_TOKEN       --repo brumef2g2/ledgerstone-bank-demo
-gh secret delete CHAINGUARD_PYTHON_IDENTITY_ID --repo brumef2g2/ledgerstone-bank-demo
-gh secret delete CHAINGUARD_PYTHON_TOKEN     --repo brumef2g2/ledgerstone-bank-demo
+gh secret delete CHAINGUARD_JAVA_IDENTITY_ID --repo giogranda-chainguard/ledgerstone-bank-demo
+gh secret delete CHAINGUARD_JAVA_TOKEN       --repo giogranda-chainguard/ledgerstone-bank-demo
+gh secret delete CHAINGUARD_PYTHON_IDENTITY_ID --repo giogranda-chainguard/ledgerstone-bank-demo
+gh secret delete CHAINGUARD_PYTHON_TOKEN     --repo giogranda-chainguard/ledgerstone-bank-demo
 ```
 
 3. Detach the Workspaces session if it's still attached (Ctrl+], `d`, Enter). It pauses by itself and is deleted after 5 days idle. To delete it now: `chainctl develop list --parent fakecorp.meme` for its name, then `chainctl develop delete NAME --parent fakecorp.meme`.
