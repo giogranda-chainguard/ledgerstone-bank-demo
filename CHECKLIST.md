@@ -30,7 +30,7 @@ Two kinds of item:
 
 - [x] The repo is private on GitHub, with `main` as the demo's **Today** state (December 8). With every console switch off, `python3 demo/kit/compose.py` prints `baseline matches today's files`
 - [x] The Chainguard App (chainguard-guardener) is installed on `brumef2g2` and linked: `chainctl guardener github status` (December 7)
-- [x] Pull request [#4](https://github.com/brumef2g2/ledgerstone-bank-demo/pull/4), opened by the App, has four passing checks (December 8). Leave it open and never merge it. If `main` changes, `gh pr update-branch 4 --rebase --repo brumef2g2/ledgerstone-bank-demo`
+- [ ] Pull request [#1](https://github.com/giogranda-chainguard/ledgerstone-bank-demo/pull/1), opened by the App (December 28), has passing checks. Leave it open and never merge it. If `main` changes, `gh pr update-branch 1 --rebase --repo giogranda-chainguard/ledgerstone-bank-demo`
 - [x] The chainguard-develop GitHub App is installed on `brumef2g2` for this repo, so Workspaces sessions can use GitHub (December 8)
 - [ ] Your laptop: `chainctl develop github login`, to connect your own GitHub account to sessions
 - [ ] Each demo: `./kit ci-secrets` within 72 hours. It stores four Libraries pull tokens as repo secrets for **Run CI**. Delete them afterwards (RUNBOOK.md, Part 5)
@@ -82,7 +82,7 @@ Never open a pull request from a `demo/…` branch. **Run CI** pushes one each t
 
 RUNBOOK.md, Part 1, has the exact steps for the day before and the 30 minutes before, and Part 5 has the cleanup. In short:
 
-- [ ] The day before: `git pull`, `./kit doctor`, `./kit warm`, `./kit ci-secrets`, `./kit up`, then rebuild **Today** and **All Chainguard**, run the breach check, and **Run CI**. Check pull request #4 still has four passing checks
+- [ ] The day before: `git pull`, `./kit doctor`, `./kit warm`, `./kit ci-secrets`, `./kit up`, then rebuild **Today** and **All Chainguard**, run the breach check, and **Run CI**. Check pull request #1 still has passing checks
 - [ ] The day before: wake the Workspaces session and `git pull` inside it. A paused session is deleted after 5 days; if it's gone, the next `chainctl develop` opens a new one (section 6)
 - [ ] 30 minutes before: `chainctl auth status` is valid, `./kit up` is running on **Today**, and every screen is open in order
 - [ ] After: stop the services, delete the CI secrets, detach the session

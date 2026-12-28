@@ -37,7 +37,7 @@ Then open the link `./kit up` prints, and follow RUNBOOK.md.
 |---|---|---|---|
 | Containers | `python:3.12`, `eclipse-temurin:21-jre`, `maven:3.9-eclipse-temurin-21` from Docker Hub | `cgr.dev/chainguard/python`, `jre`, `maven` | Console switch **1**, and `docker run` against both base images |
 | Libraries | PyPI and Maven Central, live | Chainguard Repository (`libraries.cgr.dev`), same pins; remediated builds on the same version line | Console switches **2** and **3**, the malware lookup, and the policy list |
-| Actions | Community actions named by tags: `actions/*`, `docker/*`, `aquasecurity/trivy-action`, `tj-actions/changed-files` | `chainguard-actions/*` drop-ins, pinned to a commit | Console switch **4**, `git ls-remote` on a tag, and the Chainguard App's pull request [#4](https://github.com/brumef2g2/ledgerstone-bank-demo/pull/4) |
+| Actions | Community actions named by tags: `actions/*`, `docker/*`, `aquasecurity/trivy-action`, `tj-actions/changed-files` | `chainguard-actions/*` drop-ins, pinned to a commit | Console switch **4**, `git ls-remote` on a tag, and the Chainguard App's pull request [#1](https://github.com/giogranda-chainguard/ledgerstone-bank-demo/pull/1) |
 | Workspaces | A coding agent on the laptop, next to SSH keys and cloud credentials | The agent in a `chainctl develop` microVM, where every token is a placeholder | `demo/reach.sh` on the laptop, then in the session |
 | Agent Skills | A skill copied from Slack into `.claude/skills/` | Installed from `skills.cgr.dev`, signed and hardened | `chainctl skills list`, `describe` and `install` |
 
@@ -60,7 +60,7 @@ Then open the link `./kit up` prints, and follow RUNBOOK.md.
 |---|---|---|
 | `main` | Ledgerstone today. With every console switch off, the kit generates exactly these files | Keep it in the Today state |
 | `demo/…` | Pushed by **Run CI**, one per switch combination | Never open or merge a pull request from one. GitHub's "Compare & pull request" banner offers it; ignore it |
-| `guardener/_dot_github/workflows` | Pull request #4, opened by the Chainguard App | Leave it open. Never merge it |
+| `guardener/_dot_github/workflows` | Pull request #1, opened by the Chainguard App | Leave it open. Never merge it |
 
 There is no separate "after" branch. The console's **What changes** shows the full migration for any switch combination. Delete a feature branch once its pull request is merged.
 

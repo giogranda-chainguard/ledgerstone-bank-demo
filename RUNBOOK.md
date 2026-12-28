@@ -129,7 +129,7 @@ When Run CI pushes a `demo/…` branch, GitHub offers a "Compare & pull request"
    2. The kit console, on **Today**
    3. Terminal A, "laptop": this repo, on `main`
    4. Terminal B, "Chainguard": this repo, ready for `chainctl develop --parent fakecorp.meme`. Run it once now to wake the session, then detach, so it resumes in seconds on stage
-   5. GitHub: pull request #4 in one tab, and the HARDENING.md for `chainguard-actions/aquasecurity-trivy-action` in another
+   5. GitHub: pull request [#1](https://github.com/giogranda-chainguard/ledgerstone-bank-demo/pull/1) in one tab, and the HARDENING.md for `chainguard-actions/aquasecurity-trivy-action` in another
    6. The fallback recording of Station 4
 5. Run `chainctl auth status` in Terminal A. If it says the session expired, `chainctl auth login` now, not on stage.
 
@@ -365,7 +365,7 @@ The first prints `contents: read` and `packages: write`. The second lists the fo
 
 **After, live.**
 
-1. In the console, press **4** (Chainguard Actions). **What your team changes** adds `ci.yml`: only the `uses:` lines, each pinned to a commit with the tag as a comment, the same lines the App writes in pull request #4.
+1. In the console, press **4** (Chainguard Actions). **What your team changes** adds `ci.yml`: only the `uses:` lines, each pinned to a commit with the tag as a comment, the same lines the App writes in pull request #1.
 2. Press **More**, then **Run CI**, now. It takes about 8 minutes; you come back to it at the end of Station 4.
 3. In Terminal A:
 
@@ -375,11 +375,11 @@ chainctl actions discover .
 
 **Say:** "Every community action in Ledgerstone's CI has a Chainguard equivalent, at the same version."
 
-4. Switch to GitHub, pull request #4. Open the diff and find the tj-actions line: `tj-actions/changed-files@v47` became `chainguard-actions/tj-actions-changed-files@cc1745b… # v47`.
+4. Switch to GitHub, pull request #1. Open the diff and find the tj-actions line: `tj-actions/changed-files@v47` became `chainguard-actions/tj-actions-changed-files@cc1745b… # v47`.
 
 **Say:** "Same version, but pinned to one exact commit that Chainguard built and checked. Nobody can move that. When upstream changes, Chainguard checks the new code first, and the App opens a pull request like this one for your team to review. Nobody at Ledgerstone wrote this one: the Chainguard App opened it, both services built and passed, and merging it is the whole migration."
 
-#4 shows as merged: it was merged by mistake on Dec 10 and then reverted, so `main` is still the demo's "before". If someone asks, say exactly that. If the Chainguard App has opened a new migration pull request since, show that one instead, and don't merge it.
+#1 stays open: merging it would move `main` off the demo's "before". If the Chainguard App has opened a new migration pull request since, show that one instead, and don't merge it.
 
 5. Open the HARDENING.md for `chainguard-actions/aquasecurity-trivy-action@v0.36.0`: 7 findings, including script injection and environment-file injection. Walk two of them. **Say:** "These are in the upstream code. Pinning that code to a SHA would keep every one of them."
 
@@ -491,7 +491,7 @@ After the call, send the follow-up with the criteria drafted from go/pov-differe
 | Worth, ship and prove, how we'd prove it, 90 days | 8 | 6 | Skip the 90-day slide. Never skip "how we'd prove it" or its go/no-go question |
 | Containers | 12 | 8 | Skip the rebuild: flip **1** and show the saved numbers. Keep the two `docker run` commands and `cosign verify` |
 | Libraries and risk | 16 | 10 | Skip the test script, the switch-flipping and the policy list; keep remediated, the malware lookup, risk and breach |
-| Actions | 12 | 8 | Skip `discover` and Run CI; keep the tag check, the secrets, the HARDENING.md and PR #4 |
+| Actions | 12 | 8 | Skip `discover` and Run CI; keep the tag check, the secrets, the HARDENING.md and PR #1 |
 | Workspaces and Skills | 12 | 9 | Skip `describe`, and open the session before the demo so it attaches at once |
 | Recap | 3 | 2 | |
 | Next step and Q&A | 17 | 10 | |
