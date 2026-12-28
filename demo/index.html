@@ -115,18 +115,22 @@ function containers(){
   const hb=C.reduce((a,c)=>a+ch(c.before),0),ha=C.reduce((a,c)=>a+ch(c.after),0);
   const mb=C.reduce((a,c)=>a+c.before.size_mb,0),ma=C.reduce((a,c)=>a+c.after.size_mb,0);
   const rows=side=>C.map(c=>{const x=c[side];return `<div class="row"><div class="hd"><code>${esc(x.image)}</code><span>${n(x.total)} findings · ${n(Math.round(x.size_mb))} MB · ${x.has_shell?'shell':'no shell'}</span></div><div class="note" style="margin:2px 0 0">${esc(c.role)}</div>${sevBar(x.by_severity,max)}</div>`}).join('');
-  const cg=C.flatMap(c=>c.after.critical_high);
+  const cg=C.flatMap(c=>c.after.critical_high),cgPk=[...new Set(cg.map(x=>x.pkg))],fx=C.reduce((a,c)=>a+(c.after.fixable||0),0);
   return `<h2>Build the image: the same three base images, scanned on the same day</h2>
 <p class="lead">Each bar is on one shared scale, so the Chainguard bars are drawn to the same ruler as the Docker Hub ones.</p>
 <div class="pair">${side('var(--risk)','Today: Docker Hub',`<div class="big"><div><b>${n(tb)}</b><span>findings across 3 images</span></div><div><b>${n(hb)}</b><span>critical or high</span></div></div>${rows('before')}`)}
-${side('var(--cob)','With Chainguard Containers',`<div class="big"><div><b>${n(ta)}</b><span>findings across 3 images</span></div><div><b>${n(ha)}</b><span>critical or high</span></div></div>${rows('after')}<p class="note">${n(Math.round(mb-ma))} MB less to ship and store per build. ${cg.length?'':'No critical or high findings.'} The remaining findings are medium or lower and have no upstream fix yet; Chainguard's remediation SLA is 7 days for critical and 14 days for the rest. <code>latest</code> tracks the newest release (Python 3.15 today); an entitled org can pin a version line instead.</p>`)}</div>${legend}
+${side('var(--cob)','With Chainguard Containers',`<div class="big"><div><b>${n(ta)}</b><span>findings across 3 images</span></div><div><b>${n(ha)}</b><span>critical or high</span></div></div>${rows('after')}<p class="note">${n(Math.round(mb-ma))} MB less to ship and store per build. ${cg.length?`The ${n(cg.length)} critical or high ${cg.length===1?'is':'are'} in ${cgPk.map(p=>`<code>${esc(p)}</code>`).join(', ')}.`:'No critical or high findings.'} ${fx?`${n(fx)} remaining ${fx===1?'finding has':'findings have'} an upstream fix.`:'None of the remaining findings has an upstream fix yet.'} Chainguard's remediation SLA is 7 days for critical and 14 days for the rest, counted from when a fix exists. <code>latest</code> tracks the newest release (Python 3.15 today); an entitled org can pin a version line instead.</p>`)}</div>${legend}
 ${diffs(['payments-api/Dockerfile','fraud-scoring/Dockerfile'])}`;
 }
 
 function deps(){
   const A=R.apps||[],pay=A.find(a=>a.id==='payments-api'),fr=A.find(a=>a.id==='fraud-scoring');
-  const lang=x=>x&&x.by_layer.language?((x.by_layer.language.Critical||0)+(x.by_layer.language.High||0)):0;
-  const L=R.libraries,list=(pay?pay.before.critical_high:[]).filter(x=>x.layer==='language').slice(0,8);
+  // The application dependencies are what the Dockerfile adds, split by image layer as the console does.
+  // Older captures have no layer split, so fall back to non-OS packages there.
+  const dp=x=>x&&x.parts&&x.parts.deps;
+  const lang=x=>dp(x)?dp(x).critical_high:x&&x.by_layer.language?((x.by_layer.language.Critical||0)+(x.by_layer.language.High||0)):0;
+  const inDeps=x=>{const d=dp(pay?.before);return d&&d.packages?d.packages.some(p=>p.pkg===x.pkg&&p.ver===x.ver):x.layer==='language'};
+  const L=R.libraries,list=(pay?pay.before.critical_high:[]).filter(inDeps).slice(0,8);
   const today=`<div class="big"><div><b>${n(lang(pay?.before))}</b><span>critical or high in payments-api's Java dependencies</span></div><div><b>${n(lang(fr?.before))}</b><span>in fraud-scoring's Python dependencies</span></div></div>
 <p>The pins never move without a change board, and <code>mvn</code> and <code>pip</code> install whatever Maven Central and PyPI serve at that moment. Nothing between the build and the registry checks for malware.</p>
 ${list.map(x=>`<div class="cve"><code>${esc(x.id)}</code><code>${esc(x.pkg)} ${esc(x.ver)}</code><em class="${x.sev==='Critical'?'c':''}">${esc(x.sev)}</em></div>`).join('')}`;
