@@ -16,13 +16,13 @@ Scripts exit `0` when clean and `2` when an anomaly is detected (a blocklisted
 version was served, or a clean eligible package was withheld). This makes them
 suitable as CI gates — a non-zero exit fails the pipeline.
 
-> **In the Ledgerstone demo kit.** The demo org `fakecorp.meme` is already
+> **In the Ledgerstone demo kit.** The demo org `0-cve.com` is already
 > entitled to all three ecosystems, so skip step 2c. Run the scripts from the
 > repo root:
 >
 > ```sh
-> ORG=fakecorp.meme ./libraries-validation/libraries-test-python.sh
-> ORG=fakecorp.meme ./libraries-validation/libraries-bulk-test-python.sh
+> ORG=0-cve.com ./libraries-validation/libraries-test-python.sh
+> ORG=0-cve.com ./libraries-validation/libraries-bulk-test-python.sh
 > python3 demo/capture.py
 > ```
 >
@@ -52,7 +52,7 @@ by `python3` using only the standard library.
 # a) Authenticate
 chainctl auth login --identity-provider=google
 
-# b) Set your org (scripts default to fakecorp.meme; override for your environment):
+# b) Set your org (scripts default to 0-cve.com; override for your environment):
 export ORG="your-org.example.com"
 
 # c) Ensure your org is entitled to each ecosystem with the fallback policy
@@ -176,7 +176,7 @@ Every bulk run writes a timestamped set to `./reports/`:
 
 | Variable | Default | Applies to | Meaning |
 |----------|---------|------------|---------|
-| `ORG` | `fakecorp.meme` | all | Your Chainguard org. **Override for your environment.** |
+| `ORG` | `0-cve.com` | all | Your Chainguard org. **Override for your environment.** |
 | `N_COMMON` | 400 (Java 100) | bulk | # commonly-used packages to sample |
 | `N_UNCOMMON` | 400 | bulk | # long-tail packages to sample |
 | `N_MALWARE` | 200 | bulk | # known-malicious packages (`0` disables) |

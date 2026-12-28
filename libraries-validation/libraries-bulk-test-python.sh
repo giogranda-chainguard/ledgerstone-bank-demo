@@ -9,7 +9,7 @@
 #
 set -u
 
-ORG="${ORG:-fakecorp.meme}"
+ORG="${ORG:-0-cve.com}"
 TTL="${TTL:-4h}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 

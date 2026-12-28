@@ -90,7 +90,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     out_dir = os.environ.get("OUT_DIR", os.path.join(here, "reports"))
     cfg = {
-        "ORG": os.environ.get("ORG", "fakecorp.meme"),
+        "ORG": os.environ.get("ORG", "0-cve.com"),
         "N_COMMON": int(os.environ.get("N_COMMON", "400")),
         "N_UNCOMMON": int(os.environ.get("N_UNCOMMON", "400")),
         "N_MALWARE": int(os.environ.get("N_MALWARE", "200")),

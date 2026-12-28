@@ -11,7 +11,7 @@
 set -u
 
 # ------------------------------------------------------------------ config ----
-ORG="${ORG:-fakecorp.meme}"
+ORG="${ORG:-0-cve.com}"
 ECOSYSTEM="python"                       # registry path segment
 REGISTRY="libraries.cgr.dev"
 CONSOLE_API="https://console-api.enforce.dev"

@@ -43,7 +43,7 @@ BLOCKLIST_ECO = "pypi"
 TOP_PYPI_URL  = "https://hugovk.github.io/top-pypi-packages/top-pypi-packages.min.json"
 USER_AGENT    = "cg-libraries-bulk-test/1.0"
 
-ORG           = os.environ.get("ORG", "fakecorp.meme")
+ORG           = os.environ.get("ORG", "0-cve.com")
 N_COMMON      = int(os.environ.get("N_COMMON", "400"))
 N_UNCOMMON    = int(os.environ.get("N_UNCOMMON", "400"))
 N_MALWARE     = int(os.environ.get("N_MALWARE", "200"))

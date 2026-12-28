@@ -25,7 +25,7 @@ Every code block in this guide is safe to paste into zsh as is. There are no inl
 
 ### One time, per presenter (about an hour)
 
-The org and repo setup is already done for `fakecorp.meme` and `giogranda-chainguard/ledgerstone-bank-demo`. What's left is your own laptop. [CHECKLIST.md](CHECKLIST.md) has every item; these are the steps in order.
+The org and repo setup is already done for `0-cve.com` and `giogranda-chainguard/ledgerstone-bank-demo`. What's left is your own laptop. [CHECKLIST.md](CHECKLIST.md) has every item; these are the steps in order.
 
 1. Sign in, and clone this repo. The Libraries validation scripts are in it, in `libraries-validation/`:
 
@@ -58,7 +58,7 @@ sh demo/reach.sh
 5. Open a Workspaces session, so the first-time questions happen now and not on stage:
 
 ```sh
-chainctl develop --parent fakecorp.meme
+chainctl develop --parent 0-cve.com
 ```
 
 When it asks which claude.ai connectors the session may use, press `n` to deselect all, then Enter. If it asks you to accept terms, stop: that's the org owner's call. Inside the session, run these one at a time:
@@ -76,7 +76,7 @@ gh api user --jq .login
 6. Check the Station 2 script, from the repo root:
 
 ```sh
-ORG=fakecorp.meme ./libraries-validation/libraries-test-python.sh
+ORG=0-cve.com ./libraries-validation/libraries-test-python.sh
 ```
 
 7. Record a 2-minute fallback video of steps 4 and 5, with QuickTime or Cmd+Shift+5.
@@ -115,7 +115,7 @@ Open the link `./kit up` printed, then in the console:
 3. Scroll to "Assume breach" and press **Run the breach check**.
 4. Press **More**, then **Run CI**, and let it finish (about 8 minutes). The "CI on GitHub" section then links a passing run for the All Chainguard combination.
 5. Check that `main` is still the "before": `grep -c chainguard-actions/ .github/workflows/ci.yml` prints 0. If it doesn't, someone merged a Chainguard App pull request; revert it before the demo.
-6. Wake the Workspaces session and update it. In a second terminal, `chainctl develop --parent fakecorp.meme`, then `git pull` inside it, then detach (Ctrl+], `d`, Enter). A paused session is deleted after 5 days without an attach; if it's gone, this opens a new one, so answer the first-time questions as in the one-time steps.
+6. Wake the Workspaces session and update it. In a second terminal, `chainctl develop --parent 0-cve.com`, then `git pull` inside it, then detach (Ctrl+], `d`, Enter). A paused session is deleted after 5 days without an attach; if it's gone, this opens a new one, so answer the first-time questions as in the one-time steps.
 
 When Run CI pushes a `demo/…` branch, GitHub offers a "Compare & pull request" banner. Ignore it. Never open or merge a pull request from a `demo/…` branch: it would replace `main`'s Today files.
 
@@ -128,7 +128,7 @@ When Run CI pushes a `demo/…` branch, GitHub offers a "Compare & pull request"
    1. The deck
    2. The kit console, on **Today**
    3. Terminal A, "laptop": this repo, on `main`
-   4. Terminal B, "Chainguard": this repo, ready for `chainctl develop --parent fakecorp.meme`. Run it once now to wake the session, then detach, so it resumes in seconds on stage
+   4. Terminal B, "Chainguard": this repo, ready for `chainctl develop --parent 0-cve.com`. Run it once now to wake the session, then detach, so it resumes in seconds on stage
    5. GitHub: pull request [#1](https://github.com/giogranda-chainguard/ledgerstone-bank-demo/pull/1) in one tab, and the HARDENING.md for `chainguard-actions/aquasecurity-trivy-action` in another
    6. The fallback recording of Station 4
 5. Run `chainctl auth status` in Terminal A. If it says the session expired, `chainctl auth login` now, not on stage.
@@ -138,13 +138,13 @@ When Run CI pushes a `demo/…` branch, GitHub offers a "Compare & pull request"
 - **Four switches**, keys 1 to 4, each with its product icon: Containers, Libraries, Remediated (needs Libraries on), Actions. **Today** and **All Chainguard** set them all at once.
 - **Every combination is already built.** Flipping a switch shows that combination's saved results at once: the left column is always Today, the right column is "This build", or "With Chainguard" when the three image switches are on. **Rebuild and run** rebuilds, rescans and restarts the services for real; from the cache it takes about a minute, and the drawer shows each step and the log.
 - **Three tabs**, under the switches. Each one says one thing, in one sentence, with four figures under it. The switches work the same on every tab.
-  - **Current state**: "589 critical and high CVEs. 2 being exploited in real attacks." Figures: critical or high, exploited, services with a shell, image size. Then **Where the software comes from**: three source lanes (base images, libraries, CI actions), each red with the risk it brings in and its critical or high count, flowing through Ledgerstone's own pipeline: artifact manager, build and CI with its scan step, registry, production. Ledgerstone's artifact manager is JFrog Artifactory, drawn with JFrog's own logo: today it caches whatever Docker Hub, PyPI and Maven Central serve, so the red lines run through it unchanged ("Same risk, stored"). Its Trivy step reports and never blocks, so 589 critical or high reach the registry. Then **The images**: each service's base image and where it's from, where its libraries come from, size, shell, and critical or high in the base image and in the libraries.
-  - **Before and after**: "Same code. 92% fewer critical and high CVEs. None being exploited." The same four figures, Today → this build. Then the same map, following the switches: a lane turns green (✓ Secured) when its switch is on, amber (◐ Partly secured) for Libraries without Remediated, since the same versions keep their CVEs. The pipeline stages stay where they are; only the sources change, and the Artifactory box now proxies Chainguard ("One remote per ecosystem": container images, Maven and pip each have their own). The scan step and the production panel show the totals. Then side by side: **What your team changes** (the key lines of each changed file: the `FROM` lines for a Dockerfile, the repository URLs for Libraries, with a note that at a bank they go on the Artifactory remote) and **What each product removes** (one bar per product: 589, Containers −492, Libraries no change, Remediated −52, 45).
-  - **Cost impact**: "2,606 engineering hours back in the first year", on [gauge](https://github.com/chainguard-dev/gauge)'s cost model, critical and high only to start (see the Recap). Under the figures, **Remediation cost, year by year**: one pair of bars per period (the existing backlog, fixed once, then the new CVEs of years 1, 2 and 3), Today beside Chainguard, with what each period saves under it. The backlog and year 1 together are the first-year figure; all four add up to the three-year one. Hover a period for hours and dollars.
+  - **Current state**: "702 critical and high CVEs. 2 being exploited in real attacks." Figures: critical or high, exploited, services with a shell, image size. Then **Where the software comes from**: three source lanes (base images, libraries, CI actions), each red with the risk it brings in and its critical or high count, flowing through Ledgerstone's own pipeline: artifact manager, build and CI with its scan step, registry, production. Ledgerstone's artifact manager is JFrog Artifactory, drawn with JFrog's own logo: today it caches whatever Docker Hub, PyPI and Maven Central serve, so the red lines run through it unchanged ("Same risk, stored"). Its Trivy step reports and never blocks, so 702 critical or high reach the registry. Then **The images**: each service's base image and where it's from, where its libraries come from, size, shell, and critical or high in the base image and in the libraries.
+  - **Before and after**: "Same code. 90% fewer critical and high CVEs. None being exploited." The same four figures, Today → this build. Then the same map, following the switches: a lane turns green (✓ Secured) when its switch is on, amber (◐ Partly secured) for Libraries without Remediated, since the same versions keep their CVEs. The pipeline stages stay where they are; only the sources change, and the Artifactory box now proxies Chainguard ("One remote per ecosystem": container images, Maven and pip each have their own). The scan step and the production panel show the totals. Then side by side: **What your team changes** (the key lines of each changed file: the `FROM` lines for a Dockerfile, the repository URLs for Libraries, with a note that at a bank they go on the Artifactory remote) and **What each product removes** (one bar per product: 702, Containers −583, Libraries no change, Remediated −52, 67).
+  - **Cost impact**: "3,041 engineering hours back in the first year", on [gauge](https://github.com/chainguard-dev/gauge)'s cost model, critical and high only to start (see the Recap). Under the figures, **Remediation cost, year by year**: one pair of bars per period (the existing backlog, fixed once, then the new CVEs of years 1, 2 and 3), Today beside Chainguard, with what each period saves under it. The backlog and year 1 together are the first-year figure; all four add up to the three-year one. Hover a period for hours and dollars.
 - **Show the evidence**, at the bottom of each tab, opens everything an engineer might ask for: the per-service cards, every CVE, How this was scanned, and on Before and after also the breach check, the full **What changes** diff and CI. It stays open across tabs until you press **Hide the evidence**. Keep it closed for the story; open it when someone asks "which CVE?" or "what scanner?"
 - **Rebuild and run** is next to the switches. **Run CI** and **Stop services** are under **More**.
 - **The pipeline in the map** comes from `kit.ini` `[pipeline]`: the CI system, artifact manager, scanner (and whether it blocks), registry and deploy tool. For another customer, name their tools there and restart `./kit up`; leave a stage blank and the map shows it as missing rather than inventing one. With an artifact manager named, the map says it caches what upstream serves today, and proxies Chainguard once the switches are on. JFrog Artifactory is drawn with JFrog's official logo (light and dark files from the partner logos in Drive); any other name is shown as text. The demo's own builds pull directly, not through an artifact manager, and the caption says so: the counts would be the same, because an artifact manager caches the same packages. The CVE counts are always grype's, from this laptop, and the caption says so; the customer's scanner will report its own.
-- **Why some CVEs remain with Libraries on.** With Remediated on, the Libraries lane reads "52 CVEs fixed, same release lines" and "45 still open". Under the map, **ⓘ Why 45 critical or high remain in the libraries** is closed by default; open it when someone asks "if you're using Chainguard Libraries, why are there still 45?" One bar splits the 97 into three: 52 fixed by Chainguard builds on the release lines they use (green), 39 fixed upstream in a newer release (amber), and 6 with no fix listed for their release line (grey). Most of the green, 42, is Tomcat moving from 10.1.33 to Chainguard's 10.1.55 build, a newer patch release on the same line; the other 10 are fixes Chainguard added to its builds. So don't call the green "no upgrade". Then it lists the packages that hold the 45, with the upstream version that fixes each and whether Chainguard Libraries builds that version yet. With Remediated off there's no green, and the legend says to turn it on. A version ending in `-0.cgr.N` is a remediated build, revision N; it doesn't mean every CVE in that version is fixed. The package list needs results from `./kit warm` or `./kit rescan` made after this change; older results show a line asking for a rescan, and results from before the Chainguard column show "–" in it. The column needs `chainctl` signed in when you scan. In the evidence, each dependency CVE is tagged "Chainguard, remediated" or "Chainguard build".
+- **Why some CVEs remain with Libraries on.** With Remediated on, the Libraries lane reads "52 CVEs fixed, same release lines" and "65 still open". Under the map, **ⓘ Why 65 critical or high remain in the libraries** is closed by default; open it when someone asks "if you're using Chainguard Libraries, why are there still 65?" One bar splits the 117 into three: 52 fixed by Chainguard builds on the release lines they use (green), 55 fixed upstream in a newer release (amber), and 10 with no fix listed for their release line (grey). Most of the green is Tomcat moving from 10.1.33 to Chainguard's 10.1.55 build, a newer patch release on the same line: 47 findings go with that move, and 10 are fixes Chainguard added to its builds. The newer Tomcat also brings 6 findings that 10.1.33 didn't have, which is why those add up to more than 52; the panel spells out the arithmetic. So don't call the green "no upgrade". Then it lists the packages that hold the 65, with the upstream version that fixes each and whether Chainguard Libraries builds that version yet. With Remediated off there's no green, and the legend says to turn it on. A version ending in `-0.cgr.N` is a remediated build, revision N; it doesn't mean every CVE in that version is fixed. The package list needs results from `./kit warm` or `./kit rescan` made after this change; older results show a line asking for a rescan, and results from before the Chainguard column show "–" in it. The column needs `chainctl` signed in when you scan. In the evidence, each dependency CVE is tagged "Chainguard, remediated" or "Chainguard build".
 - **In the evidence**, a "Both services" table, Today → this build, with one row for the base images, one for the application dependencies, and a small row for the whole images (the numbers on the slides). Columns: CVEs expected to be exploited worldwide in the next 30 days (the EPSS sum; a measure of how attractive the CVEs are, not a forecast of attacks on the bank), CVEs with a 1% or higher chance of exploit, known exploited, critical or high.
 - **Each service card** keeps the two parts of the image apart. **Base image** is everything from the `FROM` image: OS packages, the runtime and its tools; Chainguard Containers changes it. **Application dependencies** is what the Dockerfile adds: the Maven jars or pip packages; Chainguard Libraries and Remediated change it. A package belongs to the part whose image layers it sits in. Each part has its own critical and high, total findings, risk row (expected exploits, CVEs with a 1%+ chance, known exploited, critical or high with a fix out over a year), severity bar and CVE list. The base image row names the base and build-stage images, each linked to its Docker Hub or Chainguard Directory page. The dependencies row names where the libraries came from (Maven Central, PyPI or Chainguard Libraries) and any remediated builds.
 - **The CVE lists** show the 25 highest-risk CVEs per part, five at a time: CVSS score, EPSS and severity for each. Only critical and high are colored. Where Debian or Ubuntu rated a CVE for its own package, the severity says so: that's why an exploited OpenSSH CVE shows "Negligible · Debian". Each CVE ID opens its NVD or GitHub advisory, and a **KEV** tag opens CISA's catalog entry. Links open in a new tab. Below the cards, a spotlight shows today's worst finding, which part it's in, and whether this build still has it.
@@ -197,7 +197,7 @@ The original before and after pipeline diagrams are in the appendix, if the room
 **Before, live.**
 
 1. Switch to the console, on **Today**, on the **Current state** tab. Point at **Where the software comes from**: every lane is red. **Say:** "Three ways open source gets into this bank, and all three come from the public internet. Artifactory caches the images and libraries, but a cache keeps whatever upstream serves, and Trivy in CI reports what it finds but never stops a release."
-2. **Say:** "This is Ledgerstone today: two services, built and scanned on this laptop a few minutes ago. fraud-scoring has 491 critical and high findings, and the image is 1.6 GB."
+2. **Say:** "This is Ledgerstone today: two services, built and scanned on this laptop a few minutes ago. fraud-scoring has 578 critical and high findings, and the image is 408 MB."
 3. In Terminal A, ask today's base image, from Docker Hub, what an attacker would find:
 
 ```sh
@@ -210,11 +210,11 @@ It prints `hi`, then `uid=0(root)`, then the path to each tool: bash, curl, wget
 
 1. Press **1** (Chainguard Containers) and open **Before and after**. The base images lane turns green; the other two stay red until their stations. **What your team changes** shows only the `FROM` lines.
 2. Press **Rebuild and run**. While the drawer runs (about a minute), talk through the diff.
-3. When it finishes, point at **What each product removes**: the **Chainguard Containers** bar takes 492 off.
+3. When it finishes, point at **What each product removes**: the **Chainguard Containers** bar takes 583 off.
 
-**Say:** "Same code, same scanner, a different base image. fraud-scoring goes from 491 critical and high to 3, and from 1.6 GB to 137 MB. It runs as a non-root user, with no shell. And the service still answers: here's the live call to /v1/score."
+**Say:** "Same code, same scanner, a different base image. fraud-scoring goes from 578 critical and high to 5, and from 408 MB to 34 MB. It runs as a non-root user, with no shell. And the service still answers: here's the live call to /v1/score."
 
-**Then point at payments-api:** "payments-api barely moved: still 94. Look where they are: its base image has none today. All 94 are in its application dependencies, the Maven jars. Hold that thought."
+**Then point at payments-api:** "payments-api barely moved: 124 to 114. Look where they are: the 10 that went were in its base image. The other 114 are in its application dependencies, the Maven jars. Hold that thought."
 
 4. In Terminal A, ask Chainguard's image the same question:
 
@@ -242,9 +242,11 @@ cosign download attestation --platform linux/amd64 --predicate-type https://spdx
 
 The SLA clock starts when an upstream fix exists, for every vendor. Chainguard can backport or write a patch as an exception, but don't promise it. For presenters only: DHI commits 7 days for critical and high on paid tiers and none on the free tier; Red Hat Hardened Images has no remediation SLA; Echo's SLA counts business days.
 
-**What it means.** **Say:** "The 3 left aren't in the image. They're in fraud-scoring's own Python dependencies, which is Station 2. Everything Chainguard ships in the image is covered by its SLA: 7 days for critical, 14 for everything else."
+**What it means.** **Say:** "Of the 5 left, 3 are in fraud-scoring's own Python dependencies, gunicorn and Werkzeug, which is Station 2. The other 2 are in SQLite, inside our image, and SQLite hasn't shipped a fix yet. Everything Chainguard ships in the image is covered by its SLA: 7 days for critical, 14 for everything else, counted from when the fix exists."
 
-**Bank tie-in, FIPS:** `fakecorp.meme` has `adoptium-jdk-fips` and `custom-python-fips`, but no plain FIPS JRE. If FIPS comes up, show one of those in the Chainguard Console.
+The image sizes are what the console shows: `docker image inspect` on this laptop's Docker reports the compressed size. `docker images` shows the unpacked sizes, 1.63 GB and 142 MB. If someone quotes the other figure, that's the difference.
+
+**Bank tie-in, FIPS:** `0-cve.com` has FIPS images for both services' runtimes: `jre-fips` and `adoptium-jre-fips` for payments-api, and `python-fips` for fraud-scoring. If FIPS comes up, show one of those in the Chainguard Console.
 
 ### 0:30 to 0:46: Station 2, dependencies: Chainguard Libraries, then score to risk (slides 12 and 13, then live)
 
@@ -265,7 +267,7 @@ It shows `pip install -r requirements.txt` and two `mvn` lines, with no index or
 3. In Terminal A, from the repo root:
 
 ```sh
-ORG=fakecorp.meme ./libraries-validation/libraries-test-python.sh
+ORG=0-cve.com ./libraries-validation/libraries-test-python.sh
 chainctl libraries packages malware list --ecosystem PYTHON --package litellm --version 1.82.8
 ```
 
@@ -278,9 +280,9 @@ Never install a malicious package, on any machine. The malware demo is an index 
 1. Press **3** (Remediated libraries). **What your team changes** adds `pom.xml`. The Spring Boot parent moves from `3.2.12` to `3.2.12-0.cgr.1`, and a short block names Chainguard's remediated builds on the Tomcat, Jackson and Micrometer lines that parent uses: Jackson and Micrometer at the same version, Tomcat at 10.1.55, a newer patch release on its 10.1 line.
 2. Press **Rebuild and run**.
 
-**Say:** "payments-api's 94 critical and high findings are in Spring Boot 3.2.12 and the libraries it brings in, like Tomcat and Jackson: pins your change board hasn't moved. Chainguard's builds stay on the release lines you run, with the fixes added. The parent line changes, a few lines name the patched Tomcat, Jackson and Micrometer, and payments-api goes from 94 to 43."
+**Say:** "payments-api's 114 critical and high findings are in Spring Boot 3.2.12 and the libraries it brings in, like Tomcat and Jackson: pins your change board hasn't moved. Chainguard's builds stay on the release lines you run, with the fixes added. The parent line changes, a few lines name the patched Tomcat, Jackson and Micrometer, and payments-api goes from 114 to 63."
 
-Don't say "all fixed", and don't say "there's no remediated build for that version": 38 of the 43 are in one. 32 are in Tomcat 10.1.55-0.cgr.2, 5 in Jackson 2.15.4-0.cgr.1 and 1 in the Spring Boot parent. Each remediated build fixes the CVEs Chainguard lists for it in its public VEX feed: 18 in Spring Boot, 3 critical in Tomcat, 4 in Jackson, 1 in Micrometer. Their other CVEs are fixed upstream only in newer releases. Of the 51 that go, 42 come from the Tomcat move from 10.1.33 to 10.1.55, including the KEV, CVE-2025-24813, which upstream fixed in 10.1.35. The last 5 are in Spring Framework 6.1.15, which has no remediated build, and grype lists no fix for them on the 6.1 line. The scanner isn't missing anything: grype reads that feed through its own database, so every fix in it is already off the count. If someone asks, show it:
+Don't say "all fixed", and don't say "there's no remediated build for that version": 56 of the 63 are in one. 48 are in Tomcat 10.1.55-0.cgr.2, 5 in Jackson 2.15.4-0.cgr.1 and 3 in the Spring Boot 3.2.12-0.cgr.1 modules. Each remediated build fixes the CVEs Chainguard lists for it in its public VEX feed; their other CVEs are fixed upstream only in newer releases. Most of the drop is the Tomcat move from 10.1.33 to 10.1.55: 47 findings go with it, including the KEV, CVE-2025-24813, which upstream fixed in 10.1.35. Chainguard's own fixes take out 9 more, in Tomcat, Jackson and Micrometer. The newer Tomcat also brings a few findings that 10.1.33 didn't have; the console marks them "new in this version". The last 7 are in Spring Framework 6.1.15, which has no remediated build, and grype lists no fix for them. The scanner isn't missing anything: grype reads that feed through its own database, so every fix in it is already off the count. If someone asks, show it:
 
 ```sh
 grype db providers | grep chainguard-libraries
@@ -292,26 +294,26 @@ grype db providers | grep chainguard-libraries
 
 | Both services | Today | All Chainguard |
 |---|---|---|
-| CVEs expected to be exploited in 30 days (sum of EPSS) | 10.1 | 0.50 |
-| CVEs with a 1%+ chance of exploit | 117 | 7 |
+| CVEs expected to be exploited in 30 days (sum of EPSS) | 11.5 | 0.69 |
+| CVEs with a 1%+ chance of exploit | 129 | 10 |
 | Known exploited (CISA KEV) | 2 | 0 |
 | Critical or high, fix out over a year | 16 | 2 |
-| payments-api critical and high | 94 | 43 |
+| payments-api critical and high | 124 | 63 |
 
 Split by part, from the same scans (both services):
 
 | | Base images | Application dependencies |
 |---|---|---|
-| Expected exploits in 30 days | 6.1 → 0.01 | 4.0 → 0.49 |
-| CVEs with a 1%+ chance | 88 → 0 | 29 → 7 |
+| Expected exploits in 30 days | 6.9 → 0.02 | 4.6 → 0.67 |
+| CVEs with a 1%+ chance | 97 → 0 | 32 → 10 |
 | Known exploited (KEV) | 1 → 0 | 1 → 0 |
-| Critical or high | 492 → 0 | 97 → 45 |
+| Critical or high | 585 → 2 | 117 → 65 |
 
 The base image's known-exploited CVE is the OpenSSH one in fraud-scoring (see the Q&A); the dependencies' one is CVE-2025-24813 in Tomcat. Turning on Libraries alone doesn't change the dependency numbers: it rebuilds the same versions from source, so the same CVEs apply. Remediated is what moves them.
 
-**Say:** "Here's how to read the 43. First, the count: 43 left in payments-api, mostly Tomcat and Spring Framework, and they're fixed upstream in newer releases or not fixed yet. Second, the risk. EPSS is the industry's estimate of the chance each CVE gets exploited somewhere in the next 30 days. Add it up across both services: today, expect about 10 of your CVEs to be exploited in the wild this month. On Chainguard, about half of one. That's 95% less. 117 CVEs today have a real, 1%-or-higher chance; 7 do on Chainguard. Two are already on CISA's list of CVEs used in real attacks, including CVE-2025-24813, remote code execution in Tomcat; both are gone. And 16 critical and high findings today have had a fix available for over a year. On Chainguard, 2 do, both in gunicorn 21.2.0, a version your team pinned, where the fix is an upgrade."
+**Say:** "Here's how to read the 63. First, the count: 63 left in payments-api, mostly Tomcat, and they're fixed upstream in newer releases or not fixed yet. Second, the risk. EPSS is the industry's estimate of the chance each CVE gets exploited somewhere in the next 30 days. Add it up across both services: today, expect about 11 of your CVEs to be exploited in the wild this month. On Chainguard, less than one. That's 94% less. 129 CVEs today have a real, 1%-or-higher chance; 10 do on Chainguard. Two are already on CISA's list of CVEs used in real attacks, including CVE-2025-24813, remote code execution in Tomcat; both are gone. And 16 critical and high findings today have had a fix available for over a year. On Chainguard, 2 do, both in gunicorn 21.2.0, a version your team pinned, where the fix is an upgrade."
 
-Say "exploited in the wild", never "you'll be breached": EPSS counts exploitation anywhere, not against the bank, and the sum is an estimate. Round to "about 10" and "about half of one" out loud.
+Say "exploited in the wild", never "you'll be breached": EPSS counts exploitation anywhere, not against the bank, and the sum is an estimate. Round to "about 11" and "less than one" out loud.
 
 **Show, if asked "is that real?":** click **CVE-2025-24813** in payments-api's Today list to open NVD (CVSS 9.8), then its **KEV** tag to open CISA's entry. Then point at **Libraries from** on each side: Maven Central today, Chainguard Libraries in this build.
 
@@ -324,10 +326,10 @@ Say "exploited in the wild", never "you'll be breached": EPSS counts exploitatio
 **What it means, part 3: policy that's already on.** Read-only:
 
 ```sh
-chainctl libraries policy binding list --parent fakecorp.meme
+chainctl libraries policy binding list --parent 0-cve.com
 ```
 
-It lists `default-7d-cooldown` in `ENFORCE` mode for every ecosystem. **Say:** "Every library Ledgerstone pulls waits 7 days after an upstream release, and passes the malware gate, before it's served. A new policy your team writes starts in preview, so you see what it would block before it blocks anything."
+It lists `default-7d-cooldown` in `ENFORCE` mode for Python and Java, the two ecosystems Ledgerstone pulls, and for .NET. JavaScript shows `migrated-cooldown`, which has no cooldown; if someone asks about it, say so. **Say:** "Every library Ledgerstone pulls waits 7 days after an upstream release, and passes the malware gate, before it's served. A new policy your team writes starts in preview, so you see what it would block before it blocks anything."
 
 Never run `policy enable` live on this org: the cooldown is already enforced, and enabling it again in preview mode can change that binding's mode.
 
@@ -408,7 +410,7 @@ head -8 .claude/skills/pr-risk-summary/SKILL.md
 **After, live: Workspaces.** In Terminal B:
 
 ```sh
-chainctl develop --parent fakecorp.meme
+chainctl develop --parent 0-cve.com
 ```
 
 That opens, or resumes, a microVM session with this repo in it. Open it once before the demo: the first time, it asks which of your claude.ai connectors the session may use. Press `n` to deselect all, then Enter.
@@ -467,7 +469,7 @@ chainctl skills install skills.cgr.dev/public/github.com/github/awesome-copilot/
 
 **Then the result (slide 17, or the console):** Slide 17 is a screenshot of the console's **Before and after** tab on **All Chainguard**: the headline, the four figures and the map through JFrog Artifactory. If the console is up, show it live instead and skip the slide; keep the slide for when the console misbehaves, time is short, or as the leave-behind. If you rescan and the numbers move, re-capture it: **Before and after**, **All Chainguard**, light mode.
 
-**Then the cost (console, Cost impact tab):** On **All Chainguard**. It opens on critical and high CVEs only, the figure nobody disputes: "On these two services alone, about 2,600 engineering hours back in the first year, around $261K." Then hand it to them: ask for their hours per CVE and loaded hourly rate, and type them into **The customer's numbers**; the figures update as you type. **Which CVEs: All except Negligible** is gauge's own default, about $1.1M; use it only if they ask what else could be counted. Fill in **Annual price** only if pricing has been shared with them.
+**Then the cost (console, Cost impact tab):** On **All Chainguard**. It opens on critical and high CVEs only, the figure nobody disputes: "On these two services alone, about 3,000 engineering hours back in the first year, around $304K." Then hand it to them: ask for their hours per CVE and loaded hourly rate, and type them into **The customer's numbers**; the figures update as you type. **Which CVEs: All except Negligible** is gauge's own default, about $1.1M; use it only if they ask what else could be counted. Fill in **Annual price** only if pricing has been shared with them.
 
 Keep it apart from slide 6. Slide 6 is the org-wide model for a 600-engineer bank (28 engineer-years); this tab is just the two services on screen, on gauge's model: CVEs × hours per CVE × hourly rate, plus the new CVEs each month. Say which one you're quoting.
 
@@ -513,7 +515,7 @@ In every cut, keep each station's "Ask any vendor" line. It's 10 seconds, and it
 | Run CI says another job is running | A rebuild is still going. Wait for the drawer, then press it again |
 | `chainctl develop` hangs | Play the recording |
 | `chainctl develop` opens a new session instead of resuming | The old one was deleted after 5 days idle. Answer the connector question with `n`, run `git pull` inside, and carry on |
-| The session says "your answers were not kept" for connectors | After the demo: `chainctl develop creds SESSION --parent fakecorp.meme --source claude-connectors=off` |
+| The session says "your answers were not kept" for connectors | After the demo: `chainctl develop creds SESSION --parent 0-cve.com --source claude-connectors=off` |
 | After detaching, the terminal says it "keeps serving from this terminal" | You picked "keep running". Press Ctrl-C. Next time use Ctrl+], `d`, Enter |
 | `gh` in the session refuses a repo | Its message names the fix, usually installing the chainguard-develop App on the repo's owner. Read it out, and use the recording |
 | Any command hangs for 20 seconds | Move on to the console, which shows the same evidence |
@@ -532,7 +534,7 @@ gh secret delete CHAINGUARD_PYTHON_IDENTITY_ID --repo giogranda-chainguard/ledge
 gh secret delete CHAINGUARD_PYTHON_TOKEN     --repo giogranda-chainguard/ledgerstone-bank-demo
 ```
 
-3. Detach the Workspaces session if it's still attached (Ctrl+], `d`, Enter). It pauses by itself and is deleted after 5 days idle. To delete it now: `chainctl develop list --parent fakecorp.meme` for its name, then `chainctl develop delete NAME --parent fakecorp.meme`.
+3. Detach the Workspaces session if it's still attached (Ctrl+], `d`, Enter). It pauses by itself and is deleted after 5 days idle. To delete it now: `chainctl develop list --parent 0-cve.com` for its name, then `chainctl develop delete NAME --parent 0-cve.com`.
 4. Ctrl-C `./kit up`.
 
 Don't merge any pull request the Chainguard App opens on this repo (`main` is the demo's "before"), and don't merge anything from the `demo/…` branches that Run CI pushed; each Run CI overwrites its own branch.
@@ -541,9 +543,9 @@ Don't merge any pull request the Chainguard App opens on this repo (`main` is th
 
 ## Part 6: Questions to expect
 
-**"Why are there still 43 critical and high in payments-api?"** They're in the versions the bank pinned. 38 are in Chainguard remediated builds of Tomcat, Jackson and Spring Boot. Each build fixes the CVEs Chainguard lists for it in its public VEX feed; the rest are fixed upstream only in newer releases. The other 5 are in Spring Framework 6.1.15, which has no remediated build and no fix on its 6.1 line, so the next step there is the bank's upgrade plan (next question). **Say:** "These 43 are in the versions you pinned. Our remediated builds fix the CVEs we list for those versions; the rest are fixed upstream only in newer releases, or not yet on your line. None of them is on CISA's exploited list." None of the 43 is on CISA's KEV list, and none has an EPSS above 2.4%.
+**"Why are there still 63 critical and high in payments-api?"** They're in the versions the bank pinned. 56 are in Chainguard remediated builds of Tomcat, Jackson and Spring Boot. Each build fixes the CVEs Chainguard lists for it in its public VEX feed; the rest are fixed upstream only in newer releases. The other 7 are in Spring Framework 6.1.15, which has no remediated build, and grype lists no fix for them, so the next step there is the bank's upgrade plan (next question). **Say:** "These 63 are in the versions you pinned. Our remediated builds fix the CVEs we list for those versions; the rest are fixed upstream only in newer releases, or not yet on your line. None of them is on CISA's exploited list." None of the 63 is on CISA's KEV list, and none has an EPSS above 1.5%.
 
-**"You fixed 51. Why not the rest on the version I'm on? I don't want to upgrade."** Be straight: Chainguard doesn't patch every version. For each library it keeps up to three patch lines fixed, the latest release plus the newest release of older major lines, and every critical and high fix lands there. Of the 51, 42 came from moving Tomcat from 10.1.33 to Chainguard's 10.1.55 build, a newer patch release on the same line; 9 are fixes Chainguard added to its builds. The 43 left, by group: 32 are in Tomcat, fixed upstream in 10.1.62, later on the same 10.1 line; 5 are in Jackson, fixed upstream on 2.18; 5 are in Spring Framework, fixed upstream on 6.2 and 7.0; 1 is in Spring Boot, where grype lists no fix. **Say:** "We don't patch every version. For each library we keep a few patch lines fixed: the latest release, plus the newest release of older major lines, and every critical and high fix lands there. So the move is to the patch line for the major line you're on, which is usually far less work than jumping to latest. I won't promise it's free of breaking changes, so test it. If there's a version you're truly blocked on, your account team reviews that case." Don't promise a fix on a specific version, and don't name patch-line versions until they're confirmed: the kit's pins aren't yet. Don't offer one-off patch requests.
+**"You fixed 51. Why not the rest on the version I'm on? I don't want to upgrade."** Be straight: Chainguard doesn't patch every version. For each library it keeps up to three patch lines fixed, the latest release plus the newest release of older major lines, and every critical and high fix lands there. Most of the 51 came from moving Tomcat from 10.1.33 to Chainguard's 10.1.55 build, a newer patch release on the same line: 47 findings went with it. 9 are fixes Chainguard added to its builds. The newer Tomcat brought a few findings of its own, which is why those add up to more than 51. The 63 left, by group: 48 are in Tomcat, fixed upstream in 10.1.63, later on the same 10.1 line; 5 are in Jackson, fixed upstream on 2.18; 7 are in Spring Framework and 3 in Spring Boot, where grype lists no fix. **Say:** "We don't patch every version. For each library we keep a few patch lines fixed: the latest release, plus the newest release of older major lines, and every critical and high fix lands there. So the move is to the patch line for the major line you're on, which is usually far less work than jumping to latest. I won't promise it's free of breaking changes, so test it. If there's a version you're truly blocked on, your account team reviews that case." Don't promise a fix on a specific version, and don't name patch-line versions until they're confirmed: the kit's pins aren't yet. Don't offer one-off patch requests.
 
 **"Does grype even know about Chainguard's fixes?"** Yes. Grype 0.100 and later reads Chainguard's public Libraries VEX feed (libraries.cgr.dev/openvex/v1) through its own database: `grype db providers` lists `chainguard-libraries`. Passing the feed's documents to grype with `--vex` changes nothing here, because they're already applied. `./kit doctor` checks that the database has the feed and is under 3 days old. Trivy needs the feed added as a VEX repository first.
 

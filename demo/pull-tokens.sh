@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Mint short-lived Chainguard Libraries pull tokens for the `after` image builds.
-# Usage:  export ORG=fakecorp.meme; source demo/pull-tokens.sh
-: "${ORG:?export ORG first, for example ORG=fakecorp.meme}"
+# Usage:  export ORG=0-cve.com; source demo/pull-tokens.sh
+: "${ORG:?export ORG first, for example ORG=0-cve.com}"
 TTL="${TTL:-8h}"
 eval "$(chainctl auth pull-token --parent="$ORG" --repository=python --ttl="$TTL" --output env)"
 eval "$(chainctl auth pull-token --parent="$ORG" --repository=java --ttl="$TTL" --output env)"
