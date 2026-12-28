@@ -19,18 +19,18 @@ jobs:
       payments: ${{ steps.payments.outputs.any_changed }}
       fraud: ${{ steps.fraud.outputs.any_changed }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
         with:
           fetch-depth: 0
       - id: payments
-        uses: tj-actions/changed-files@v47
+        uses: chainguard-actions/tj-actions-changed-files@cc1745b4c344f0a4253aa4ef775dd4f17858e1ba # v47
         with:
           # A change to CI itself rebuilds both services, so the new steps are exercised.
           files: |
             payments-api/**
             .github/workflows/ci.yml
       - id: fraud
-        uses: tj-actions/changed-files@v47
+        uses: chainguard-actions/tj-actions-changed-files@cc1745b4c344f0a4253aa4ef775dd4f17858e1ba # v47
         with:
           # A change to CI itself rebuilds both services, so the new steps are exercised.
           files: |
@@ -42,25 +42,25 @@ jobs:
     if: needs.changes.outputs.payments == 'true' || github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-java@v6.3.0
+      - uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
+      - uses: chainguard-actions/actions-setup-java@85062aee0f74838a204ba15f5ffcf69e60651582 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
           cache: maven
       - run: mvn -B -f payments-api/pom.xml verify
-      - uses: docker/login-action@v4.8.0
+      - uses: chainguard-actions/docker-login-action@e866ef65062739486ea6d830a9cd5957df29abea # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v7.4.0
+      - uses: chainguard-actions/docker-build-push-action@7a9792a1d0d1c43df643ef18b1f3a4a495833b23 # v7.4.0
         with:
           context: payments-api
           push: ${{ github.ref == 'refs/heads/main' }}
           load: true
           tags: ghcr.io/${{ github.repository }}/payments-api:${{ github.sha }}
-      - uses: aquasecurity/trivy-action@v0.36.0
+      - uses: chainguard-actions/aquasecurity-trivy-action@48605fdca0f5553f0ddedf3301fce2681397ff3d # v0.36.0
         with:
           image-ref: ghcr.io/${{ github.repository }}/payments-api:${{ github.sha }}
           severity: CRITICAL,HIGH
@@ -71,25 +71,25 @@ jobs:
     if: needs.changes.outputs.fraud == 'true' || github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-python@v7.1.0
+      - uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
+      - uses: chainguard-actions/actions-setup-python@54626a9f20a67b48c7f84a1362272e3a2e22000c # v7.1.0
         with:
           python-version: "3.12"
       - run: |
           pip install -r fraud-scoring/requirements.txt
           python -m py_compile fraud-scoring/app.py
-      - uses: docker/login-action@v4.8.0
+      - uses: chainguard-actions/docker-login-action@e866ef65062739486ea6d830a9cd5957df29abea # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v7.4.0
+      - uses: chainguard-actions/docker-build-push-action@7a9792a1d0d1c43df643ef18b1f3a4a495833b23 # v7.4.0
         with:
           context: fraud-scoring
           push: ${{ github.ref == 'refs/heads/main' }}
           load: true
           tags: ghcr.io/${{ github.repository }}/fraud-scoring:${{ github.sha }}
-      - uses: aquasecurity/trivy-action@v0.36.0
+      - uses: chainguard-actions/aquasecurity-trivy-action@48605fdca0f5553f0ddedf3301fce2681397ff3d # v0.36.0
         with:
           image-ref: ghcr.io/${{ github.repository }}/fraud-scoring:${{ github.sha }}
           severity: CRITICAL,HIGH
